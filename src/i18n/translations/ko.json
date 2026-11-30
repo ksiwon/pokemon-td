@@ -666,9 +666,6 @@
     "tabMap": "맵 기록",
     "tabAP": "AP 랭킹",
     "tabRating": "레이팅 랭킹",
-    "tabTower": "타워 층",
-    "tabCardPvp": "대전",
-    "tabCollection": "수집",
     "tabClearTime": " 최단 클리어",
     "tabHighestWave": " 최고 Wave",
     "myRank": "내 순위: {rank}위",
@@ -681,16 +678,9 @@
     "colHighestWave": "최고 Wave",
     "colAchCount": "달성 수",
     "colAP": "AP",
-    "colFloor": "최고 층",
-    "colDex": "수집 종",
     "rankSuffix": "#{rank}위",
     "waveSuffix": "Wave {wave}",
-    "floorSuffix": "{n}층",
-    "dexSuffix": "{n}종",
-    "colWins": "승수",
-    "winsSuffix": "{n}승",
-    "quotaNotice": "지금은 서버 사용량 한도에 걸려 최신 랭킹을 불러올 수 없습니다. 마지막으로 받아둔 기록을 보여주는 중이며, 잠시 후 자동으로 복구됩니다.",
-    "seasonNote": "🗓 이번 주 시즌 · 리셋까지 {n}일 · 매주 초기화"
+    "quotaNotice": "지금은 서버 사용량 한도에 걸려 최신 랭킹을 불러올 수 없습니다. 마지막으로 받아둔 기록을 보여주는 중이며, 잠시 후 자동으로 복구됩니다."
   },
   "hallOfFame": {
     "title": " 전당등록",
@@ -946,37 +936,6 @@
         "d1": "길·입출구 근처만 빼면 자유 배치, 테라스탈·프렌들리숍 타일 활용 (싱글과 동일)",
         "d2": "레벨업·진화·기술 습득으로 영웅을 강화"
       }
-    },
-    "cards": {
-      "label": "미니 포켓",
-      "slide0": {
-        "title": "미니 포켓이란?",
-        "desc": "Pocket TCG 감성의 미니 오토배틀!\n카드를 모아 6장 덱을 짜고 자동 전투로 타워를 오릅니다.",
-        "d0": "타워 디펜스 본편과 완전히 분리된 독립 콘텐츠",
-        "d1": "온라인·오프라인 어디서나 플레이 가능",
-        "d2": "전투는 자동 진행 — 덱 구성이 곧 실력"
-      },
-      "slide1": {
-        "title": "팩 뽑기 & 도감",
-        "desc": "처음 오면 스타터 카드 6장과 코인을 드려요! 바로 타워에 도전하거나 팩을 열어 더 모으세요.\n같은 카드가 겹치면 별이 올라 더 강해집니다.",
-        "d0": "일반 / 타입 / 고급 3종 팩 — 위로 갈수록 고레어 확률 ↑",
-        "d1": "중복 카드는 자동 합성 → ⭐ 등급 상승",
-        "d2": "코인·별조각은 본편 플레이로 크게, 타워로 조금씩 모아요"
-      },
-      "slide2": {
-        "title": "덱 편성 & 시너지",
-        "desc": "전열 3 · 후열 3, 총 6칸에 카드를 배치하세요.\n같은 타입을 모으면 시너지 버프가 발동합니다.",
-        "d0": "전열은 앞에서 버티고, 후열은 뒤에서 딜",
-        "d1": "같은 타입 2 / 4 / 6마리 → 공·방 ×1.1 / ×1.3 / ×1.5",
-        "d2": "일부 타입은 '관통' — 적 후열을 직접 타격"
-      },
-      "slide3": {
-        "title": "트레이너 타워",
-        "desc": "짠 덱으로 상대 트레이너와 자동 전투!\n층을 오를수록 적이 강해지고 보스 층이 등장합니다.",
-        "d0": "전투는 시드 기반 결정적 진행 — 같은 덱은 같은 결과",
-        "d1": "층 클리어 시 코인·별조각 보상",
-        "d2": "보상으로 다시 팩을 열어 덱을 강화하세요"
-      }
     }
   },
   "mainMenu": {
@@ -990,6 +949,8 @@
     "singlePlayDesc": "포켓몬 타워 디펜스",
     "multiPlay": "멀티 플레이",
     "multiPlayDesc": "디펜스 X TFT 배틀",
+    "walletCoins": "코인",
+    "walletShards": "별조각",
     "myInfo": "내 정보",
     "achievements": "업적",
     "hallOfFame": "전당",
@@ -999,7 +960,6 @@
     "helpSingle": "싱글 플레이 가이드",
     "helpStory": "스토리 모드 가이드",
     "helpMulti": "멀티 플레이 가이드",
-    "helpCards": "미니 포켓 가이드",
     "helpDocs": "자료실",
     "otherGames": "이런 게임은 어떠세요?",
     "gameTitle": "포켓몬 아이기스",
@@ -1084,202 +1044,6 @@
     "worldTitle": "사람이 사라진 성도지방",
     "worldSub": "포대장의 성도 표류기 · Story Mode",
     "worldSubShort": "포대장의 성도 표류기"
-  },
-  "cards": {
-    "menu": {
-      "title": "미니 포켓",
-      "desc": "Pocket TCG 감성의 오토배틀"
-    },
-    "rarity": {
-      "Bronze": "브론즈",
-      "Silver": "실버",
-      "Gold": "골드",
-      "Diamond": "다이아",
-      "Master": "마스터",
-      "Legend": "레전드"
-    },
-    "filter": {
-      "searchPlaceholder": "이름·번호 검색",
-      "clear": "초기화",
-      "sortPrefix": "정렬",
-      "allTypes": "모든 타입",
-      "allRarities": "모든 레어도",
-      "resultCount": "{n}/{total}",
-      "sort": {
-        "number": "도감번호",
-        "rarity": "레어도",
-        "stars": "별",
-        "recent": "최근 획득",
-        "name": "이름"
-      }
-    },
-    "detail": {
-      "loading": "불러오는 중...",
-      "failed": "정보를 불러오지 못했습니다.",
-      "baseStats": "종족값",
-      "statTotal": "총합",
-      "battleStats": "전투 스탯",
-      "height": "키",
-      "weight": "몸무게",
-      "beforeSynergy": "시너지 적용 전",
-      "mergeNext": "다음 별까지 {n}/{of}",
-      "mergeMax": "★ 최대 단계"
-    },
-    "common": {
-      "back": "뒤로"
-    },
-    "packNames": {
-      "normal": "일반 팩",
-      "type": "타입 팩",
-      "premium": "고급 팩"
-    },
-    "packDesc": {
-      "normal": "기본 5장",
-      "type": "선택한 타입만",
-      "premium": "고레어 확률 ↑"
-    },
-    "alerts": {
-      "openFail": "개봉에 실패했습니다. 잠시 후 다시 시도해주세요.",
-      "deckEmpty": "먼저 덱을 편성하세요!",
-      "deckLoadFail": "덱 카드를 불러오지 못했습니다.",
-      "battlePrepError": "전투 준비 중 오류가 발생했습니다."
-    },
-    "lab": {
-      "backToMenu": "메뉴",
-      "packShop": "팩 상점",
-      "autobattle": "오토배틀",
-      "trainerTower": "트레이너 타워",
-      "randomBattle": "랜덤 대전",
-      "pvpRecord": "{w}승 {l}패",
-      "deckBuild": "덱 편성",
-      "dex": "도감",
-      "collected": "수집 {n}종",
-      "emptyDex": "아직 카드가 없습니다. 팩을 열어 첫 카드를 모아보세요!",
-      "noResults": "조건에 맞는 카드가 없습니다.",
-      "devGrant": "+ 테스트 화폐",
-      "drawing": "추첨 중...",
-      "floor": "{n}층",
-      "slots": "{n}/6"
-    },
-    "rank": {
-      "title": "랭킹",
-      "season": "이번 주 시즌",
-      "resetIn": "리셋까지 {n}일",
-      "viewAll": "전체 보기",
-      "tower": "타워",
-      "coll": "수집",
-      "rankSuffix": "#{n}",
-      "unranked": "미등록",
-      "floor": "{n}층",
-      "loginHint": "로그인하면 시즌 랭킹에 참여할 수 있어요"
-    },
-    "pack": {
-      "cardCount": "{n}장",
-      "pickType": "타입 선택",
-      "tapToOpen": "탭하여 개봉",
-      "tapResult": "탭하여 결과 보기",
-      "tapNext": "탭하여 다음",
-      "tapReveal": "탭하여 공개",
-      "skip": "건너뛰기 ≫",
-      "resultTitle": "개봉 결과",
-      "newCount": "신규 {n}",
-      "starUpCount": "별 상승 {n}",
-      "mergeCount": "합성 진행 {n}",
-      "mergeProgress": "합성 {n}/{of}",
-      "refundCount": "환급 {n} 코인",
-      "confirm": "확인",
-      "plusCoins": "+{n} 코인"
-    },
-    "deck": {
-      "title": "덱 편성",
-      "front": "전열",
-      "back": "후열",
-      "placeHere": "여기 배치",
-      "save": "저장",
-      "saved": "저장됨",
-      "synergyTitle": "활성 시너지",
-      "synergyEmpty": "같은 타입 2마리 이상 모으면 시너지가 발동합니다",
-      "penetrate": "관통 활성 — {types} 유닛이 적 후열 직격",
-      "effectLegend": "타입 시너지 특수효과 — 불: 화상 / 독: 독 / 전기: 마비 / 얼음: 빙결 / 풀: 흡혈 / 격투: 급소율↑ / 악: 급소 배율↑ / 비행·고스트: 관통",
-      "owned": "보유 카드 {n}",
-      "poolEmpty": "먼저 팩을 열어 카드를 모으세요",
-      "placed": "출전"
-    },
-    "tower": {
-      "title": "트레이너 타워",
-      "floor": "{n}층",
-      "bossSuffix": " · 보스",
-      "noDeck": "출전할 덱이 없습니다. 먼저 덱을 편성하세요.",
-      "deckReady": "편성된 {n}마리로 도전합니다.",
-      "bossFloor": "보스 층",
-      "start": "전투 시작",
-      "bestReach": "최고 도달: {n}층",
-      "preparing": "상대 트레이너 준비 중...",
-      "enemyTrainer": "상대 트레이너",
-      "myDeck": "내 덱",
-      "skip": "건너뛰기",
-      "victory": "승리!",
-      "defeat": "패배",
-      "clearResult": "{n}층 클리어 · 잔존 {alive}마리",
-      "defeatResult": "잔존 {p} vs {e}",
-      "firstClear": "첫 클리어",
-      "coins": "+{n} 코인",
-      "shards": "+{n} 별조각",
-      "nextFloor": "다음 층",
-      "retry": "다시 도전",
-      "exit": "나가기"
-    },
-    "pvp": {
-      "title": "랜덤 대전",
-      "desc": "편성된 {n}마리로 무작위 플레이어의 덱에 도전합니다.",
-      "find": "상대 찾기",
-      "searching": "상대를 찾는 중...",
-      "noOpponent": "아직 매칭 가능한 상대가 없습니다. 다른 플레이어가 덱을 등록하면 대전할 수 있어요.",
-      "opponentLoadFail": "상대 덱을 불러오지 못했습니다. 다시 시도해주세요.",
-      "loginNeeded": "로그인하면 다른 플레이어와 대전할 수 있어요",
-      "hint": "매칭하면 내 덱이 대전 풀에 등록돼 다른 플레이어의 상대로 등장합니다. 전투는 자동으로 진행돼요.",
-      "record": "{w}승 {l}패",
-      "opponentDeck": "{name}의 덱",
-      "unknownPlayer": "이름없는 트레이너",
-      "vsResult": "vs {name} · 잔존 {p} : {e}",
-      "rematch": "다시 매칭",
-      "dailyLimitReached": "오늘의 랜덤 대전을 모두 소화했습니다 (하루 {n}판). 자정(KST)에 초기화돼요.",
-      "dailyLeft": "오늘 남은 대전 {n}/{total}판"
-    },
-    "daily": {
-      "firstWin": "일일 첫 승"
-    },
-    "notice": {
-      "dexMilestone": "📖 도감 {n}종 달성! +{c} 코인 +{s} 별조각",
-      "seasonReward": "🏆 지난주 시즌 보상 — {detail} → +{c} 코인 +{s} 별조각",
-      "seasonTowerPart": "타워 {rank}위({n}층)",
-      "seasonPvpPart": "대전 {rank}위({n}승)"
-    },
-    "backup": {
-      "last": "마지막 백업: {time}",
-      "never": "아직 백업 없음 — 기기 변경 대비 백업을 권장해요",
-      "backupBtn": "지금 백업",
-      "restoreBtn": "복원",
-      "backupFail": "백업에 실패했습니다. 네트워크를 확인해주세요.",
-      "noBackup": "클라우드에 저장된 백업이 없습니다.",
-      "restoreConfirm": "클라우드 백업({time})으로 복원할까요?\n\n백업: 도감 {bOwned}종 · 타워 {bFloor}층\n현재: 도감 {lOwned}종 · 타워 {lFloor}층\n\n복원하면 현재 로컬 데이터를 덮어씁니다."
-    },
-    "battleLog": {
-      "title": "전투 기록",
-      "turn": "{n}턴",
-      "crit": "급소!",
-      "superEffective": "효과 굉장",
-      "notEffective": "효과 별로",
-      "immune": "효과 없음",
-      "fainted": "{name} 쓰러짐!",
-      "waiting": "전투 시작을 기다리는 중...",
-      "statusBurn": "화상",
-      "statusPoison": "독",
-      "statusParalyze": "마비",
-      "statusFreeze": "빙결",
-      "skipAction": "행동 불가",
-      "heal": "회복"
-    }
   },
   "boss": {
     "incoming": "보스 출현",
@@ -1751,13 +1515,11 @@
     "updated": "최종 갱신 {date}",
     "tab": {
       "single": "싱글·스토리",
-      "multi": "멀티",
-      "cards": "미니 포켓"
+      "multi": "멀티"
     },
     "lead": {
       "single": "타워 디펜스(싱글·스토리)의 계산식과 수치입니다. 스토리 모드는 적 성장률만 다르고 나머지는 싱글과 같습니다.",
-      "multi": "멀티플레이의 진행과 배틀 정산입니다. 데미지 계산은 싱글과 같은 공식을 씁니다.",
-      "cards": "미니 포켓의 팩 확률, 별 합성, 전투 계산, 재화 수급표입니다."
+      "multi": "멀티플레이의 진행과 배틀 정산입니다. 데미지 계산은 싱글과 같은 공식을 씁니다."
     },
     "single": {
       "damage": "데미지 계산",
@@ -1817,53 +1579,6 @@
       "myZone": "내 배치 열",
       "aiGrowth": "AI 성장 효율 (쉬움 · 보통 · 어려움)",
       "arenaFoot": "데미지 공식·타입 상성·시너지는 싱글과 완전히 같습니다. AI 봇도 사람과 같은 방식으로 성장하고(레벨당 전 스탯 +5%), 난이도에 따라 그 속도만 달라집니다."
-    },
-    "cards": {
-      "pack": "팩",
-      "packNormal": "일반팩 (코인)",
-      "packType": "타입팩 (코인)",
-      "packPremium": "고급팩 (별조각)",
-      "packSize": "팩당 장수",
-      "packMin": "최소 보장 (일반 · 타입 · 고급)",
-      "packBoost": "고레어 보정 (일반 · 타입 · 고급)",
-      "packPity": "일반팩 천장 (장)",
-      "packFoot": "천장 — 일반팩에서 Gold 이상 없이 20장을 뽑으면 다음 팩에 Gold 이상이 1장 보장됩니다. 고레어 보정이 클수록 높은 등급이 잘 나옵니다.",
-      "rarity": "레어도",
-      "weights": "추첨 가중치",
-      "cutoff": "등급 종족값 하한",
-      "pool": "카드 풀",
-      "rarityFoot": "가중치가 클수록 흔합니다. 카드 레어도는 진화 단계가 아니라 그 포켓몬 자신의 종족값 합계로 정해집니다. 풀이 도감 번호로 잘려 있어서 메가진화·거다이맥스·합체·리전폼은 카드로 나오지 않습니다 — 한 종당 한 장입니다.",
-      "stars": "별",
-      "merge": "합성에 필요한 중복 (장)",
-      "maxStars": "최대 별",
-      "level": "레벨 (★1 → ★5)",
-      "perStarLv": "별당 레벨",
-      "statMult": "별당 스탯",
-      "refund": "최대 별에서 중복 시 환급 (코인)",
-      "battle": "전투 계산",
-      "power": "위력 상수",
-      "crit": "급소 (확률 · 배율)",
-      "random": "데미지 난수",
-      "immune": "무효 상성 데미지",
-      "battleFoot": "공격·특공 중 높은 쪽으로 때리고, 상대는 그에 맞는 방어·특방으로 받습니다. 기술 타입은 자기 타입 중 상대에게 가장 잘 통하는 쪽이 자동으로 뽑힙니다. 행동 순서는 스피드 내림차순이라 같은 카드라도 별이 높으면 먼저 움직입니다.",
-      "synergy": "타입 시너지 (2 · 4 · 6마리)",
-      "tier": "스탯 배율",
-      "dot": "화상·독 부여 (불꽃 · 독)",
-      "stun": "마비·빙결 부여 (전기 · 얼음)",
-      "lifesteal": "흡혈 (풀)",
-      "critAdd": "급소율 가산 (격투)",
-      "critMult": "급소 배율 (악)",
-      "synergyFoot": "화상은 매 턴 최대 체력의 5%씩 2턴, 독은 4%씩 3턴입니다. 같은 타입을 2·4·6마리 모을 때마다 한 단계씩 올라갑니다.",
-      "currency": "재화 수급 (코인 · 별조각)",
-      "tdWave": "싱글 웨이브 클리어 (코인)",
-      "tdClear": "싱글·스토리 완주",
-      "multiTop": "멀티 1위",
-      "multiLow": "멀티 최하위",
-      "tower": "트레이너 타워 층 클리어 (코인)",
-      "pvp": "카드 대전 (승 · 패, 코인)",
-      "daily": "일일 첫 승",
-      "ach": "업적 최초 달성 (등급별 별조각)",
-      "currencyFoot": "W = 웨이브, F = 층. 미니 포켓 재화는 본편 골드와 환전되지 않고 따로 지급됩니다. 크게 버는 곳은 싱글·멀티이고 오토배틀은 소액입니다 — 오토배틀은 파밍이 아니라 소비 콘텐츠로 두었습니다."
     }
   },
   "otherGames": {

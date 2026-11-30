@@ -19,7 +19,7 @@ import { join } from 'node:path';
 
 const SRC = 'src';
 /** 연출 레이어 예외 — DESIGN.md '의도적 예외' 표와 같아야 한다. */
-const FX_EXEMPT = ['CardView', 'PackOpening', 'BossCutIn', 'StoryOpening', 'StoryEnding'];
+const FX_EXEMPT = ['BossCutIn', 'StoryOpening', 'StoryEnding'];
 
 /**
  * 색 규칙(색 리터럴·Tailwind 팔레트)이 적용되지 않는 자리.

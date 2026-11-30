@@ -5,9 +5,8 @@
     "DatabaseService가 대부분 catch → [] 로 삼켜서 '랭킹이 그냥 비어 보임'으로만 나타나",
     "원인 추적이 불가능했다.",
     "",
-    "단일 필드 정렬/부등호(apRankings.totalAP, users.rating, cardRankings.collectionCount,",
-    "seasons/*/cardRankings.towerFloor, seasons/*/pvpRankings.wins,",
-    "cardDecks.rand, achievements.userId)는 Firestore가 자동 인덱싱하므로 여기 없어도 된다.",
+    "단일 필드 정렬/부등호(apRankings.totalAP, users.rating, achievements.userId)는",
+    "Firestore가 자동 인덱싱하므로 여기 없어도 된다.",
     "",
     "배포: firebase deploy --only firestore:indexes"
   ],

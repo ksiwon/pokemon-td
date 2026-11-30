@@ -2,11 +2,11 @@
 // P0d — 메커닉 × 엔진 정합성 매트릭스
 // 실행: npm run sim:parity
 //
-// 이 프로젝트에는 전투 엔진이 4개 공존한다:
+// 이 프로젝트에는 전투 엔진이 3개 공존한다:
 //   · 싱글TD    GameManager + utils/typeEffectiveness.calculateDamage
 //   · 아레나    game/arenaSim.calcDmg            (멀티 인간전)
 //   · AI서비스  services/PvPBattleService        (멀티 AI전 + 교착 강제종료)
-//   · 카드      services/CardBattleService       (미니 포켓 오토배틀)
+// (4번째였던 카드 엔진 CardBattleService는 미니 포켓과 함께 2026-12 삭제 — 열도 뺐다.)
 //
 // 지금까지 나온 버그는 거의 전부 "한 엔진에만 있고 다른 엔진엔 없는 메커닉"이었다
 // (죽은 STAB, 안 쓰는 2번째 타입, 무효 누락, 죽은 흡혈, 죽은 스피드…).
@@ -23,8 +23,6 @@ import { describe, it, expect } from 'vitest';
 import { calcDmg, Unit, buildUnits, simulateTick, attackSpeedMult } from '../../src/game/arenaSim';
 import { pvpBattleService } from '../../src/services/PvPBattleService';
 import { calculateDamage, getTypeEffectiveness } from '../../src/utils/typeEffectiveness';
-import { cardBattleService, buildBattleCard, BattleCard } from '../../src/services/CardBattleService';
-import { pokeAPI } from '../../src/api/pokeapi';
 import { BASE_CRIT_CHANCE } from '../../src/utils/abilities';
 import { TowerDetail } from '../../src/types/multiplayer';
 import { mulberry32 } from '../../src/utils/rng';
@@ -77,18 +75,8 @@ function svcDmg(atk: TowerDetail, def: TowerDetail, round = 3): number {
   return first?.damage ?? 0;
 }
 
-/**
- * 카드 데미지 — 1v1 시뮬의 첫 플레이어 '공격' 로그.
- * 로그에 side 필드는 없고 attackerUid로 진영을 판별한다. kind는 생략 시 attack(하위호환).
- */
-function cardDmg(atk: BattleCard, def: BattleCard, seed = 5): number {
-  const r = cardBattleService.simulate([{ ...atk }], [{ ...def }], seed);
-  const first = r.log.find(l => l.attackerUid?.startsWith('player-') && (l.kind ?? 'attack') === 'attack');
-  return first?.damage ?? 0;
-}
-
 type Verdict = '✅ 반영' | '❌ 미반영' | '➖ 해당없음';
-interface Row { mechanic: string; td: Verdict | string; arena: Verdict; svc: Verdict; card: Verdict; note: string }
+interface Row { mechanic: string; td: Verdict | string; arena: Verdict; svc: Verdict; note: string }
 
 /** 두 프로브 결과가 다르면 반영, 같으면 미반영. */
 const v = (a: number, b: number): Verdict => (a !== b ? '✅ 반영' : '❌ 미반영');
@@ -98,46 +86,33 @@ describe('P0d: 메커닉 × 엔진 정합성', () => {
     const rows: Row[] = [];
     const drift: string[] = [];
 
-    // 카드용 실제 종족값 — 카드 엔진은 PokemonData에서 카드를 만든다
-    const bulba = await pokeAPI.getPokemon(1);      // 풀/독
-    const charm = await pokeAPI.getPokemon(4);      // 불
-    const gengar = await pokeAPI.getPokemon(94);    // 고스트/독
-    const mkCard = (p: Parameters<typeof buildBattleCard>[0], side: 'player' | 'enemy') =>
-      buildBattleCard(p, { stars: 3, row: 'front', slot: 0, side, uid: `${side}-0` });
-
     // ── 1. 이중타입 방어 ────────────────────────────────────────────────
     // rock 기술: vs 불꽃 = 0.5, vs 불꽃/비행 = 0.5 × 2 = 1.0. 2번째 타입을 무시하면 동일해진다.
     {
       const atk = tower({ types: ['normal'], equippedMoves: [move({ type: 'rock' })] as never });
       const d1 = tower({ types: ['fire'] });
       const d2 = tower({ types: ['fire', 'flying'] });
-      const cardMono = mkCard(charm, 'enemy');                                   // 불
-      const cardDual = { ...mkCard(charm, 'enemy'), types: ['fire', 'flying'] }; // 불/비행
-      const cAtk = { ...mkCard(bulba, 'player'), types: ['rock'] };
       rows.push({
         mechanic: '이중타입 방어 (2번째 타입까지 곱)',
         td: getTypeEffectiveness('rock', ['fire']) !== getTypeEffectiveness('rock', ['fire', 'flying']) ? '✅ 반영' : '❌ 미반영',
         arena: v(arenaDmg(atk, d1), arenaDmg(atk, d2)),
         svc: v(svcDmg(atk, d1), svcDmg(atk, d2)),
-        card: v(cardDmg(cAtk, cardMono), cardDmg(cAtk, cardDual)),
         note: 'rock → 불꽃(0.5) vs 불꽃/비행(1.0)',
       });
     }
 
     // ── 2. 완전 무효 ────────────────────────────────────────────────────
-    // 노말 → 고스트. TD/멀티는 의도적으로 0.1(완전 봉쇄 방지), 카드만 원전대로 0.
+    // 노말 → 고스트. TD/멀티는 의도적으로 0.1(완전 봉쇄 방지).
     {
       const atk = tower({ types: ['normal'], equippedMoves: [move({ type: 'normal' })] as never });
       const normalD = tower({ types: ['normal'] });
       const ghostD = tower({ types: ['ghost'] });
-      const cAtk = { ...mkCard(bulba, 'player'), types: ['normal'] };
       rows.push({
         mechanic: '무효 상성 (노말 → 고스트)',
         td: `✅ ×${getTypeEffectiveness('normal', ['ghost'])}`,
         arena: v(arenaDmg(atk, normalD), arenaDmg(atk, ghostD)),
         svc: v(svcDmg(atk, normalD), svcDmg(atk, ghostD)),
-        card: cardDmg(cAtk, mkCard(gengar, 'enemy')) === 0 ? '✅ 반영' : '❌ 미반영',
-        note: 'TD/멀티는 ×0.1(봉쇄 방지), 카드만 원전 0',
+        note: 'TD/멀티는 ×0.1(봉쇄 방지)',
       });
     }
 
@@ -151,8 +126,7 @@ describe('P0d: 메커닉 × 엔진 정합성', () => {
         td: '✅ 반영 (stabMultiplier, 테라 포함)',
         arena: v(arenaDmg(stabAtk, def), arenaDmg(noStab, def)),
         svc: v(svcDmg(stabAtk, def), svcDmg(noStab, def)),
-        card: '➖ 해당없음',
-        note: '카드는 상수 1.5를 위력에 흡수 — 전원 동일 적용이라 변별 없음',
+        note: '',
       });
     }
 
@@ -162,17 +136,12 @@ describe('P0d: 메커닉 × 엔진 정합성', () => {
       const phys = tower({ equippedMoves: [move({ damageClass: 'physical' })] as never });
       const spec = tower({ equippedMoves: [move({ damageClass: 'special' })] as never });
       const def = tower({ types: ['normal'] });
-      // 카드: special = 특공 > 공격 일 때만 특수. 스탯을 뒤집어 분기를 강제한다.
-      const cd = mkCard(charm, 'enemy');
-      const cPhys = { ...mkCard(bulba, 'player'), attack: 300, specialAttack: 50 };
-      const cSpec = { ...mkCard(bulba, 'player'), attack: 50, specialAttack: 300 };
       rows.push({
         mechanic: '물리/특수 분리',
         td: '✅ 반영 (damageClass로 방어/특방 선택)',
         arena: v(arenaDmg(phys, def), arenaDmg(spec, def)),
         svc: v(svcDmg(phys, def), svcDmg(spec, def)),
-        card: v(cardDmg(cPhys, cd), cardDmg(cSpec, cd)),
-        note: '멀티는 기술의 damageClass, 카드는 공/특공 비교로 자동 선택',
+        note: '멀티는 기술의 damageClass로 방어/특방 선택',
       });
     }
 
@@ -189,10 +158,8 @@ describe('P0d: 메커닉 × 엔진 정합성', () => {
         td: tdLo !== tdHi ? '✅ 반영' : '❌ 미반영',
         arena: v(arenaDmg(lo, def), arenaDmg(hi, def)),
         svc: v(svcDmg(lo, def), svcDmg(hi, def)),
-        card: v(cardDmg({ ...mkCard(bulba, 'player'), level: 10 }, mkCard(charm, 'enemy')),
-                cardDmg({ ...mkCard(bulba, 'player'), level: 50 }, mkCard(charm, 'enemy'))),
         note: '싱글TD는 level=50 고정 — 타워 스탯이 종족값 그대로(=정통 L50 환산과 3~10% 차)라 서로 정합한다. ' +
-          `"전원 레벨50" 체계 vs 멀티·카드의 "실제 레벨" 체계 차이지 공식 차이가 아니다. ` +
+          `"전원 레벨50" 체계 vs 멀티의 "실제 레벨" 체계 차이지 공식 차이가 아니다. ` +
           `여기만 실제 레벨로 바꾸면 L15에서 ${((2 * 15 / 5 + 2) / 22).toFixed(2)}배가 되어 붕괴한다`,
       });
     }
@@ -207,8 +174,6 @@ describe('P0d: 메커닉 × 엔진 정합성', () => {
         td: calculateDamage(200, 100, 60, 1, false, 1) !== calculateDamage(200, 100, 60, 1, true, 1) ? '✅ 반영' : '❌ 미반영',
         arena: v(arenaDmg(never, def), arenaDmg(always, def)),
         svc: v(svcDmg(never, def), svcDmg(always, def)),
-        card: v(cardDmg({ ...mkCard(bulba, 'player'), critChance: 0 }, mkCard(charm, 'enemy')),
-                cardDmg({ ...mkCard(bulba, 'player'), critChance: 1 }, mkCard(charm, 'enemy'))),
         note: '',
       });
     }
@@ -223,8 +188,7 @@ describe('P0d: 메커닉 × 엔진 정합성', () => {
         td: '✅ 반영 (hitChance = accuracy/100)',
         arena: v(arenaDmg(sure, def), arenaDmg(never, def)),
         svc: v(svcDmg(sure, def), svcDmg(never, def)),
-        card: '➖ 해당없음',
-        note: '카드는 기술 개념이 없어 명중률 자체가 없다',
+        note: '',
       });
     }
 
@@ -237,8 +201,6 @@ describe('P0d: 메커닉 × 엔진 정합성', () => {
         td: '❌ 미반영',
         arena: v(arenaDmg(atk, def, [], 1), arenaDmg(atk, def, [], 999)),
         svc: v(svcDmg(atk, def, 3), svcDmg(atk, def, 11)),
-        card: v(cardDmg(mkCard(bulba, 'player'), mkCard(charm, 'enemy'), 1),
-                cardDmg(mkCard(bulba, 'player'), mkCard(charm, 'enemy'), 77)),
         note: '싱글TD의 calculateDamage에는 난수 인자가 없다 — 같은 입력이면 항상 같은 데미지',
       });
     }
@@ -265,8 +227,7 @@ describe('P0d: 메커닉 × 엔진 정합성', () => {
           };
           return v(dmgVs(six), dmgVs(five));
         })(),
-        card: '➖ 해당없음',
-        note: '카드는 6마리 타입시너지 개념이 다름(별도 시너지 표)',
+        note: '',
       });
     }
 
@@ -300,7 +261,6 @@ describe('P0d: 메커닉 × 엔진 정합성', () => {
         td: '✅ 반영 (drainPercent > ability.lifesteal)',
         arena: v(arenaHp(leech), arenaHp(plain)),
         svc: v(svcHp(leech), svcHp(plain)),
-        card: '➖ 해당없음',
         note: '흡혈 유무로 생존이 갈리는지로 판정',
       });
     }
@@ -319,8 +279,7 @@ describe('P0d: 메커닉 × 엔진 정합성', () => {
         td: '✅ 반영 (공격 쿨다운)',
         arena: attackSpeedMult(5) !== attackSpeedMult(300) ? '✅ 반영' : '❌ 미반영',
         svc: v(svcHits(slow), svcHits(fast)),
-        card: '➖ 해당없음',
-        note: `아레나·AI 공용 곡선: cd ×${attackSpeedMult(5).toFixed(2)}(spd5) vs ×${attackSpeedMult(300).toFixed(2)}(spd300). 카드는 턴제라 순서만`,
+        note: `아레나·AI 공용 곡선: cd ×${attackSpeedMult(5).toFixed(2)}(spd5) vs ×${attackSpeedMult(300).toFixed(2)}(spd300)`,
       });
     }
 
@@ -349,7 +308,6 @@ describe('P0d: 메커닉 × 엔진 정합성', () => {
         td: '✅ 반영 (proj.effect.statusInflict)',
         arena: v(arenaVictimHp(poison), arenaVictimHp(plain)),
         svc: v(svcVictimDmg(poison), svcVictimDmg(plain)),
-        card: '✅ 반영 (화상/독/마비/얼음)',
         note: '위력 1 기술 + 독 100%로 지속피해 유무 판정',
       });
     }
@@ -382,14 +340,13 @@ describe('P0d: 메커닉 × 엔진 정합성', () => {
         td: '✅ 반영 (aoeRadius + 특성 배율)',
         arena: v(arenaSecondHp(aoe), arenaSecondHp(single)),
         svc: v(svcSecondDmg(aoe), svcSecondDmg(single)),
-        card: '➖ 해당없음',
         note: '광역 기술을 들려주고 2번째 방어자 피해 유무로 판정',
       });
     }
 
     // ── 14. 기본 크리 확률이 전 엔진 동일한가 ───────────────────────────
     // critChance를 비워두고 실측 크리율을 재서 폴백 상수를 확인한다.
-    // 예전엔 싱글TD 1/24(4.17%), 아레나·AI 폴백 0.0625, 카드 0.0625로 세 값이 공존했다.
+    // 예전엔 싱글TD 1/24(4.17%), 아레나·AI 폴백 0.0625(당시 카드 엔진도 0.0625)로 값이 갈려 있었다.
     // 멀티는 buildTowerDetails가 1/24로 채워 넣으므로 폴백은 죽은 값이었지만,
     // critChance가 비는 순간 조용히 6.25%가 되는 함정이라 상수를 하나로 합쳤다.
     {
@@ -410,7 +367,6 @@ describe('P0d: 메커닉 × 엔진 정합성', () => {
         td: `✅ ${(BASE_CRIT_CHANCE * 100).toFixed(2)}%`,
         arena: ok ? '✅ 반영' : '❌ 미반영',
         svc: ok ? '✅ 반영' : '❌ 미반영',
-        card: '✅ 반영',
         note: `아레나 실측 ${(rate * 100).toFixed(2)}% vs 공용 상수 ${(BASE_CRIT_CHANCE * 100).toFixed(2)}% (전 엔진 BASE_CRIT_CHANCE 공유)`,
       });
       expect(rate).toBeCloseTo(BASE_CRIT_CHANCE, 2);
@@ -418,15 +374,14 @@ describe('P0d: 메커닉 × 엔진 정합성', () => {
 
     // ── 리포트 ──────────────────────────────────────────────────────────
     let md = `# 메커닉 × 엔진 정합성 매트릭스\n\n`;
-    md += `전투 엔진 4개가 공존한다. 지금까지 나온 버그는 대부분 "한 엔진에만 있는 메커닉"이었다.\n`;
+    md += `전투 엔진 3개가 공존한다. 지금까지 나온 버그는 대부분 "한 엔진에만 있는 메커닉"이었다.\n`;
     md += `각 메커닉마다 **그것만 다른 두 입력**을 넣어 결과가 바뀌는지로 판정한다(코드 독해가 아니라 실행).\n\n`;
     md += `- **싱글TD** GameManager + typeEffectiveness.calculateDamage\n`;
     md += `- **아레나** arenaSim (멀티 인간전)\n`;
-    md += `- **AI서비스** PvPBattleService (멀티 AI전 + 교착 강제종료)\n`;
-    md += `- **카드** CardBattleService (미니 포켓)\n\n`;
+    md += `- **AI서비스** PvPBattleService (멀티 AI전 + 교착 강제종료)\n\n`;
     md += mdTable(
-      ['메커닉', '싱글TD', '아레나', 'AI서비스', '카드', '비고'],
-      rows.map(r => [r.mechanic, r.td, r.arena, r.svc, r.card, r.note])
+      ['메커닉', '싱글TD', '아레나', 'AI서비스', '비고'],
+      rows.map(r => [r.mechanic, r.td, r.arena, r.svc, r.note])
     );
 
     // ── 아레나 ↔ AI서비스는 같은 매치를 판정하므로 반드시 일치해야 한다 ──
@@ -441,12 +396,12 @@ describe('P0d: 메커닉 × 엔진 정합성', () => {
 
     writeReport('mechanic-parity', md);
     writeMetrics('mechanic-parity', {
-      rows: rows.map(r => ({ mechanic: r.mechanic, td: r.td, arena: r.arena, svc: r.svc, card: r.card })),
+      rows: rows.map(r => ({ mechanic: r.mechanic, td: r.td, arena: r.arena, svc: r.svc })),
       arenaVsServiceDrift: drift,
     });
 
     console.log('\n=== 메커닉 정합성 ===');
-    for (const r of rows) console.log(`${r.mechanic.padEnd(30)} TD:${r.td}  아레나:${r.arena}  AI:${r.svc}  카드:${r.card}`);
+    for (const r of rows) console.log(`${r.mechanic.padEnd(30)} TD:${r.td}  아레나:${r.arena}  AI:${r.svc}`);
     if (drift.length) drift.forEach(d => console.log(`DRIFT ${d}`));
     else console.log('아레나 ↔ AI서비스 드리프트 없음');
 

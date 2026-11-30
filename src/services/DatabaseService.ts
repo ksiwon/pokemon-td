@@ -12,8 +12,7 @@ import { HallOfFameEntry, LeaderboardEntry } from '../types/multiplayer';
 import { Achievement } from '../types/game';
 import { authService } from './AuthService';
 import { quotaGuard, QuotaBlockedError } from './QuotaGuard';
-import { seasonId } from '../utils/season';
-import { CARD_STORAGE_KEY } from './CardService';
+import { walletService, Wallet } from './WalletService';
 
 // [FREE-TIER] 무료 플랜 데이터 보존 한도
 const HALL_OF_FAME_MAX_AGE_DAYS = 60;  // 이 일수보다 오래된 자신의 기록은 삭제 후보
@@ -33,39 +32,6 @@ export interface APRankingEntry {
   userName: string | null;
   totalAP: number;
   achievementCount: number; // 달성 횟수 합산
-  updatedAt: number;
-}
-
-// ─── 미니 포켓 랭킹 엔트리 타입 ────────────────────────────────────────────────
-// 두 문서가 이 타입을 공유하되 서로 다른 필드만 채움:
-//   cardRankings/{uid}                 → collectionCount (통산 수집)
-//   seasons/{주차}/cardRankings/{uid}  → towerFloor (주간 타워)
-export interface CardRankingEntry {
-  userId: string;
-  userName: string | null;
-  towerFloor?: number;      // 트레이너 타워 주간 최고 클리어 층 (시즌 문서 전용)
-  collectionCount?: number; // 도감 보유 종 수 (통산 문서 전용)
-  updatedAt: number;
-}
-
-// ─── 미니 포켓 랜덤 대전 주간 승수 랭킹 엔트리 ─────────────────────────────────
-export interface PvpSeasonRankingEntry {
-  userId: string;
-  userName: string | null;
-  wins: number; // 이번 주 랜덤 대전 승수
-  updatedAt: number;
-}
-
-// ─── 미니 포켓 랜덤 대전용 덱 스냅샷 ────────────────────────────────────────────
-// 비동기 PvP: 상대의 저장된 덱 스냅샷을 읽어와 로컬에서 오토배틀. 실시간 통신 없음.
-export interface CardDeckDoc {
-  userId: string;
-  userName: string | null;
-  deck: { pokemonId: number; stars: number; row: 'front' | 'back'; slot: number }[];
-  /** 대략적 전투력 표시용(별 합계). */
-  power: number;
-  /** 랜덤 매칭 키(0~1). 발행 시마다 리롤되어 매칭 분포를 섞는다. */
-  rand: number;
   updatedAt: number;
 }
 
@@ -161,7 +127,7 @@ class DatabaseService {
 
   /**
    * [FREE-TIER] "내 순위" 캐시 키. 예전엔 getMy*Rank 6종이 전부 캐시 미대상이라
-   * 랭킹 탭을 전환하거나 미니 포켓 허브를 열 때마다 매번 getDoc 1 + 집계 1 = 2 read가
+   * 랭킹 탭을 전환할 때마다 매번 getDoc 1 + 집계 1 = 2 read가
    * 그대로 나갔다. 내 기록을 쓰면 invalidateCache('myRank:')로 즉시 무효화된다.
    * uid를 키에 포함 — 같은 브라우저에서 계정을 바꿔도 남의 순위가 보이지 않도록.
    */
@@ -730,349 +696,51 @@ class DatabaseService {
     }
   }
 
-  // ─── 미니 포켓 랭킹 (타워 최고층 / 수집 종 수) ─────────────────────────────
-  /**
-   * 내 수집 랭킹 문서 갱신. 수집 수는 단조 증가라 기존값 read 없이 overwrite.
-   * (towerFloor는 주간 시즌 문서로 이관되어 이 문서에서 제거 — 죽은 필드 정리)
-   * [FREE-TIER] 오프라인/비로그인은 쓰지 않음. 세션 내 동일 값이면 재기록 스킵.
-   */
-  async updateCardRanking(collectionCount: number): Promise<void> {
-    const user = authService.getCurrentUser();
-    if (!user || !this.canWrite()) return;
-
-    const value = `${collectionCount}`;
-    if (this.alreadySynced('cardRank', value)) return; // 동일 값 재기록 방지(새로고침 후에도 유지)
-
-    const entry: CardRankingEntry = {
-      userId: user.uid,
-      userName: user.displayName,
-      collectionCount,
-      updatedAt: Date.now(),
-    };
-    try {
-      await setDoc(doc(db, 'cardRankings', user.uid), entry);
-      this.markSynced('cardRank', value);
-      this.invalidateCache('collectionRanking:', 'myRank:');
-    } catch (err) {
-      quotaGuard.report(err);
-      console.warn('[DB] updateCardRanking failed:', err);
-    }
-  }
-
-  /**
-   * 이번 주 시즌 타워 최고층 기록.
-   * seasons/{seasonId}/cardRankings/{uid} 서브컬렉션 → 주차가 바뀌면 새 경로 = 자동 리셋.
-   * 호출부(CardService.recordWeeklyBestFloor)가 '이번 주 개선 시에만' floor를 넘겨줌.
-   */
-  async updateTowerSeasonRanking(towerFloor: number): Promise<void> {
-    // [FIX] 같은 값의 기록 쓰기가 이미 날아가고 있으면 그 약속을 공유한다.
-    //   TrainerTower는 fire-and-forget으로 쏘고, 허브(CardLabView)는 내 순위를 읽기 전에
-    //   await 한다. 중복 제거가 없으면 그 창에서 setDoc이 두 번 나가고(무료 쿼터 낭비),
-    //   더 나쁘게는 허브가 write 완료 전에 읽어 "미등록"을 캐시한다.
-    const key = `towerSeason:${seasonId()}:${towerFloor}`;
-    const running = this._inflightWrites.get(key);
-    if (running) return running;
-    const p = this.doUpdateTowerSeasonRanking(towerFloor)
-      .finally(() => { this._inflightWrites.delete(key); });
-    this._inflightWrites.set(key, p);
-    return p;
-  }
-
-  private _inflightWrites = new Map<string, Promise<void>>();
-
-  private async doUpdateTowerSeasonRanking(towerFloor: number): Promise<void> {
-    const user = authService.getCurrentUser();
-    if (!user || !this.canWrite()) return;
-
-    const season = seasonId();
-    const value = `${season}:${towerFloor}`;
-    if (this.alreadySynced('towerSeason', value)) return;
-
-    const entry: CardRankingEntry = {
-      userId: user.uid,
-      userName: user.displayName,
-      towerFloor, // 시즌 문서는 타워 전용(수집은 통산 cardRankings 사용)
-      updatedAt: Date.now(),
-    };
-    try {
-      await setDoc(doc(db, 'seasons', season, 'cardRankings', user.uid), entry);
-      this.markSynced('towerSeason', value);
-      this.invalidateCache('towerRanking:', 'myRank:');
-      this.cleanupMyOldSeasonEntries();
-    } catch (err) {
-      quotaGuard.report(err);
-      console.warn('[DB] updateTowerSeasonRanking failed:', err);
-    }
-  }
-
-  /** 이번 주 시즌 타워 최고층 랭킹 Top N. */
-  async getTowerRanking(limitCount = RANKING_FETCH_LIMIT): Promise<CardRankingEntry[]> {
-    const season = seasonId();
-    try {
-      return await this.cachedRead(`towerRanking:${season}:${limitCount}`, async () => {
-        const q = query(
-          collection(db, 'seasons', season, 'cardRankings'),
-          orderBy('towerFloor', 'desc'),
-          limit(limitCount)
-        );
-        const snapshot = await getDocs(q);
-        return snapshot.docs.map(doc => doc.data() as CardRankingEntry);
-      });
-    } catch {
-      return [];
-    }
-  }
-
-  /** 전체 수집 종 수 랭킹 Top N. */
-  async getCollectionRanking(limitCount = RANKING_FETCH_LIMIT): Promise<CardRankingEntry[]> {
-    try {
-      return await this.cachedRead(`collectionRanking:${limitCount}`, async () => {
-        const q = query(
-          collection(db, 'cardRankings'),
-          orderBy('collectionCount', 'desc'),
-          limit(limitCount)
-        );
-        const snapshot = await getDocs(q);
-        return snapshot.docs.map(doc => doc.data() as CardRankingEntry);
-      });
-    } catch {
-      return [];
-    }
-  }
-
-  /** 내 이번 주 시즌 타워 최고층 순위 (나보다 높은 층 수 + 1). */
-  async getMyTowerRank(): Promise<number | null> {
-    const user = authService.getCurrentUser();
-    if (!user) return null;
-    const season = seasonId();
-    const cacheKey = this.myRankKey(`tower:${season}`);
-    if (!cacheKey) return null;
-    try {
-      return await this.cachedRead(cacheKey, async () => {
-        const myDoc = await getDoc(doc(db, 'seasons', season, 'cardRankings', user.uid));
-        if (!myDoc.exists()) return null;
-
-        const myValue = (myDoc.data() as CardRankingEntry).towerFloor ?? 0;
-        const q = query(
-          collection(db, 'seasons', season, 'cardRankings'),
-          where('towerFloor', '>', myValue),
-          limit(RANK_SCAN_LIMIT)
-        );
-        return this.countPlusOne(q); // [FIX-QUOTA] 집계 카운트(1 read)
-      });
-    } catch {
-      return null;
-    }
-  }
-
-  /** 내 통산 수집 종 수 순위 (나보다 많은 종 수 + 1). */
-  async getMyCollectionRank(): Promise<number | null> {
-    const user = authService.getCurrentUser();
-    if (!user) return null;
-    const cacheKey = this.myRankKey('collection');
-    if (!cacheKey) return null;
-    try {
-      return await this.cachedRead(cacheKey, async () => {
-        const myDoc = await getDoc(doc(db, 'cardRankings', user.uid));
-        if (!myDoc.exists()) return null;
-
-        const myValue = (myDoc.data() as CardRankingEntry).collectionCount ?? 0;
-        const q = query(
-          collection(db, 'cardRankings'),
-          where('collectionCount', '>', myValue),
-          limit(RANK_SCAN_LIMIT)
-        );
-        return this.countPlusOne(q); // [FIX-QUOTA] 집계 카운트(1 read)
-      });
-    } catch {
-      return null;
-    }
-  }
-
-  // ─── 미니 포켓 주간 시즌 공통: 구세즌 내 문서 lazy cleanup ────────────────
-  // 주차가 바뀌면 새 경로에 쓰므로 지난 주 문서는 영영 남는다(누적). 각 유저가
-  // 시즌 쓰기 시점에 자신의 최근 4주 치 옛 문서를 지워 자연 수렴시킨다.
-  // (보안 룰: 본인 문서 delete만 허용. 존재하지 않는 문서 delete는 무해한 no-op)
-  private _oldSeasonCleanupDone = false;
-
-  private static readonly OLD_SEASON_CLEANUP_LS_KEY = 'ptd-oldseason-cleanup-week';
-  private cleanupMyOldSeasonEntries(): void {
-    if (this._oldSeasonCleanupDone) return;
-    this._oldSeasonCleanupDone = true;
-    const user = authService.getCurrentUser();
-    if (!user || !this.canWrite()) return;
-
-    // [FREE-TIER] 삭제 대상(2~5주 전)은 한 번 지우면 끝 — 주가 바뀌기 전엔 재삭제 불필요.
-    // 세션마다 8 delete(write)를 낭비하지 않도록 '이번 주 이미 정리함'을 localStorage로 게이트.
-    const thisWeek = seasonId();
-    try {
-      if (localStorage.getItem(DatabaseService.OLD_SEASON_CLEANUP_LS_KEY) === thisWeek) return;
-    } catch { /* localStorage 불가 시 그냥 진행 */ }
-
-    // 직전 주(i=1)는 보존 — 시즌 순위 셀프 보상(claimSeasonReward)의 근거 문서.
-    // 2주 이상 지난 것만 삭제.
-    const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-    for (let i = 2; i <= 5; i++) {
-      const oldSeason = seasonId(new Date(Date.now() - WEEK_MS * i));
-      deleteDoc(doc(db, 'seasons', oldSeason, 'cardRankings', user.uid)).catch(() => {});
-      deleteDoc(doc(db, 'seasons', oldSeason, 'pvpRankings', user.uid)).catch(() => {});
-    }
-    try { localStorage.setItem(DatabaseService.OLD_SEASON_CLEANUP_LS_KEY, thisWeek); } catch { /* ignore */ }
-  }
-
-  /**
-   * 지난 시즌(weekId)의 내 순위 조회 — 시즌 보상 셀프 수령용.
-   * 문서 없으면 null(미랭크 = 참가상 처리). 네트워크/집계 실패는 throw로 전파해
-   * 호출부가 '수령 확정'을 미루고 재시도하도록 함(실패를 참가상으로 오확정 방지). 최대 2 read.
-   */
-  async getMyPastSeasonRank(weekId: string, board: 'tower' | 'pvp'): Promise<number | null> {
-    const user = authService.getCurrentUser();
-    if (!user || authService.isOfflineMode()) return null;
-    // [FREE-TIER] 쿼터 소진은 '미랭크'가 아니라 '아직 확인 못 함'이다.
-    //   여기서 null을 돌려주면 호출부가 참가상으로 수령을 확정해 버려 실제 순위 보상을
-    //   영영 못 받는다. throw해서 다음 마운트에 재시도하게 만든다.
-    if (quotaGuard.isTripped()) throw new QuotaBlockedError();
-
-    const coll = board === 'tower' ? 'cardRankings' : 'pvpRankings';
-    const field = board === 'tower' ? 'towerFloor' : 'wins';
-    try {
-      const myDoc = await getDoc(doc(db, 'seasons', weekId, coll, user.uid));
-      quotaGuard.reportSuccess();
-      if (!myDoc.exists()) return null;
-      const myValue = (myDoc.data() as any)[field] ?? 0;
-      const q = query(
-        collection(db, 'seasons', weekId, coll),
-        where(field, '>', myValue),
-        limit(RANK_SCAN_LIMIT)
-      );
-      return await this.countPlusOne(q);
-    } catch (err) {
-      quotaGuard.report(err);
-      throw err; // 호출부(CardLabView)가 수령을 미루고 다음에 재시도한다
-    }
-  }
-
-  // ─── 미니 포켓 랜덤 대전 주간 승수 랭킹 ────────────────────────────────────
-
-  /** 이번 주 랜덤 대전 승수 기록. 단조 증가라 read 없이 overwrite. */
-  async updateCardPvpSeasonRanking(wins: number): Promise<void> {
-    const user = authService.getCurrentUser();
-    if (!user || !this.canWrite()) return;
-
-    const season = seasonId();
-    const value = `${season}:${wins}`;
-    if (this.alreadySynced('pvpSeason', value)) return;
-
-    const entry: PvpSeasonRankingEntry = {
-      userId: user.uid,
-      userName: user.displayName,
-      wins,
-      updatedAt: Date.now(),
-    };
-    try {
-      await setDoc(doc(db, 'seasons', season, 'pvpRankings', user.uid), entry);
-      this.markSynced('pvpSeason', value);
-      this.invalidateCache('cardPvpRanking:', 'myRank:');
-      this.cleanupMyOldSeasonEntries();
-    } catch (err) {
-      quotaGuard.report(err);
-      console.warn('[DB] updateCardPvpSeasonRanking failed:', err);
-    }
-  }
-
-  /** 이번 주 랜덤 대전 승수 랭킹 Top N. */
-  async getCardPvpRanking(limitCount = RANKING_FETCH_LIMIT): Promise<PvpSeasonRankingEntry[]> {
-    const season = seasonId();
-    try {
-      return await this.cachedRead(`cardPvpRanking:${season}:${limitCount}`, async () => {
-        const q = query(
-          collection(db, 'seasons', season, 'pvpRankings'),
-          orderBy('wins', 'desc'),
-          limit(limitCount)
-        );
-        const snapshot = await getDocs(q);
-        return snapshot.docs.map(doc => doc.data() as PvpSeasonRankingEntry);
-      });
-    } catch {
-      return [];
-    }
-  }
-
-  /** 내 이번 주 랜덤 대전 승수 순위 (나보다 승수 많은 사람 수 + 1). */
-  async getMyCardPvpRank(): Promise<number | null> {
-    const user = authService.getCurrentUser();
-    if (!user) return null;
-    const season = seasonId();
-    const cacheKey = this.myRankKey(`cardPvp:${season}`);
-    if (!cacheKey) return null;
-    try {
-      return await this.cachedRead(cacheKey, async () => {
-        const myDoc = await getDoc(doc(db, 'seasons', season, 'pvpRankings', user.uid));
-        if (!myDoc.exists()) return null;
-
-        const myValue = (myDoc.data() as PvpSeasonRankingEntry).wins;
-        const q = query(
-          collection(db, 'seasons', season, 'pvpRankings'),
-          where('wins', '>', myValue),
-          limit(RANK_SCAN_LIMIT)
-        );
-        return this.countPlusOne(q); // [FIX-QUOTA] 집계 카운트(1 read)
-      });
-    } catch {
-      return null;
-    }
-  }
-
-  // ─── 클라우드 세이브 백업 (미니 포켓 localStorage 스냅샷) ─────────────────
-  // 수집 기록이 localStorage 단독이라 브라우저 초기화·기기 변경 시 전부 소실되는
-  // 문제의 안전망. 문서 1개(backups/{uid})에 JSON 문자열로 저장 — 쿼터 영향 미미.
-  // 저장 키는 서비스가 단일 출처로 export — 한쪽만 버전이 바뀌어 백업이 엇나가는 것 방지.
+  // ─── 클라우드 지갑 백업 (코인·별조각) ─────────────────────────────────────
+  // 지갑이 localStorage 단독이라 브라우저 초기화·기기 변경 시 소실되는 문제의 안전망.
+  // 문서 1개(backups/{uid})의 `wallet` 필드에 JSON 문자열로 저장 — 쿼터 영향 미미.
   //
-  // 퀴즈는 별도 사이트(Pokuiz)로 이사했다. 예전 백업 문서의 `quiz` 필드는 merge 쓰기로
-  // 건드리지 않고 남겨 둔다(지우지 않는다 — 사용자 데이터).
-  private static readonly CARDS_LS_KEY = CARD_STORAGE_KEY;
+  // ⚠️ 지금은 화면에서 부르는 곳이 없다. 백업/복원 버튼은 미니 포켓 허브에 있었고 허브는
+  //    삭제됐다. 꾸미기 상점이 이 함수들을 그대로 쓰면 된다(UI만 새로 달면 된다).
+  //
+  // 옛 백업 문서에는 `cards`(미니 포켓 세이브 통째)·`quiz` 필드가 남아 있다. 쓰기는
+  // merge라 그 필드를 건드리지 않고, 복원은 `wallet`이 없으면 `cards` 안의 wallet으로
+  // 폴백한다 — 기기를 바꾼 옛 유저도 재화를 되찾을 수 있게.
+  // ⚠️ 규칙(firestore.rules backups)이 `wallet` 필드를 받도록 바뀌었다. 규칙을 배포하기
+  //    전에는 새 문서 생성(옛 백업이 없는 유저)이 권한 거부로 실패한다.
   private static readonly LAST_BACKUP_LS_KEY = 'ptd-last-backup-at';
   private static readonly AUTO_BACKUP_MIN_INTERVAL_MS = 30 * 60 * 1000; // 30분
 
-  /** 현재 로컬 세이브를 Firestore에 백업. 성공 시 true. */
-  async backupSaves(): Promise<boolean> {
+  /** 현재 지갑을 Firestore에 백업. 성공 시 true. 오프라인/비로그인/쿼터 초과면 false. */
+  async backupWallet(): Promise<boolean> {
     const user = authService.getCurrentUser();
     if (!user || !this.canWrite()) return false;
 
-    const cards = localStorage.getItem(DatabaseService.CARDS_LS_KEY) ?? '';
-    if (!cards) return false;
-
-    // 표시용 메타(복원 확인 다이얼로그에서 로컬과 비교)
-    let ownedCount = 0, towerProgress = 0;
-    try {
-      const c = JSON.parse(cards);
-      ownedCount = c?.collection ? Object.keys(c.collection).length : 0;
-      towerProgress = c?.towerProgress ?? 0;
-    } catch { /* ignore */ }
-
+    const { coins, starShards } = walletService.getWallet();
     try {
       await setDoc(doc(db, 'backups', user.uid), {
         userId: user.uid,
-        cards,
-        ownedCount, towerProgress,
+        wallet: JSON.stringify({ coins, starShards }),
+        // 표시용 메타(복원 확인 다이얼로그에서 로컬과 비교) — 복원은 wallet 문자열만 믿는다
+        coins, starShards,
         updatedAt: Date.now(),
       }, { merge: true });
       try { localStorage.setItem(DatabaseService.LAST_BACKUP_LS_KEY, String(Date.now())); } catch { /* ignore */ }
       return true;
     } catch (err) {
       quotaGuard.report(err);
-      console.warn('[DB] backupSaves failed:', err);
+      console.warn('[DB] backupWallet failed:', err);
       return false;
     }
   }
 
-  /** 진행 마일스톤에서 호출되는 자동 백업 — 30분 스로틀(쓰기 절감). */
-  autoBackupSaves(): void {
+  /** 마일스톤(구매 직후 등)에서 부르는 자동 백업 — 30분 스로틀(쓰기 절감). */
+  autoBackupWallet(): void {
     try {
       const last = Number(localStorage.getItem(DatabaseService.LAST_BACKUP_LS_KEY) ?? 0);
       if (Date.now() - last < DatabaseService.AUTO_BACKUP_MIN_INTERVAL_MS) return;
     } catch { /* ignore */ }
-    this.backupSaves().catch(() => {});
+    this.backupWallet().catch(() => {});
   }
 
   /** 마지막 백업 시각(로컬 기록, ms). 없으면 null. */
@@ -1083,112 +751,42 @@ class DatabaseService {
     } catch { return null; }
   }
 
-  /** 클라우드 백업 조회(복원 확인용 메타 포함). */
-  async fetchBackup(): Promise<{
-    cards: string;
-    ownedCount: number; towerProgress: number; updatedAt: number;
-  } | null> {
+  /**
+   * 클라우드 백업의 지갑 조회(1 read). 없거나 읽을 수 없으면 null.
+   * source: 'wallet' = 새 형식, 'legacyCards' = 미니 포켓 시절 백업의 cards 안 wallet.
+   */
+  async fetchWalletBackup(): Promise<{ wallet: Wallet; updatedAt: number; source: 'wallet' | 'legacyCards' } | null> {
     const user = authService.getCurrentUser();
     if (!user || !this.canWrite()) return null;
     try {
       const snap = await getDoc(doc(db, 'backups', user.uid));
       if (!snap.exists()) return null;
       const d = snap.data();
-      return {
-        cards: d.cards ?? '',
-        ownedCount: d.ownedCount ?? 0, towerProgress: d.towerProgress ?? 0,
-        updatedAt: d.updatedAt ?? 0,
+      const pick = (raw: unknown, legacy: boolean): Wallet | null => {
+        if (typeof raw !== 'string' || !raw) return null;
+        try {
+          const o = JSON.parse(raw);
+          const w = legacy ? o?.wallet : o;
+          if (!w || typeof w !== 'object') return null;
+          const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
+          return { coins: n(w.coins), starShards: n(w.starShards) };
+        } catch { return null; }
       };
+      const fromWallet = pick(d.wallet, false);
+      if (fromWallet) return { wallet: fromWallet, updatedAt: d.updatedAt ?? 0, source: 'wallet' };
+      const fromCards = pick(d.cards, true);
+      if (fromCards) return { wallet: fromCards, updatedAt: d.updatedAt ?? 0, source: 'legacyCards' };
+      return null;
     } catch (err) {
       quotaGuard.report(err);
-      console.warn('[DB] fetchBackup failed:', err);
+      console.warn('[DB] fetchWalletBackup failed:', err);
       return null;
     }
   }
 
-  /** 백업 데이터를 로컬에 적용. 호출자가 이후 location.reload()로 서비스 재로드. */
-  applyBackupToLocal(backup: { cards: string }): void {
-    if (backup.cards) localStorage.setItem(DatabaseService.CARDS_LS_KEY, backup.cards);
-  }
-
-  // ─── 미니 포켓 랜덤 대전 (비동기 PvP 덱 스냅샷) ────────────────────────────
-
-  /**
-   * 내 덱 스냅샷 발행 — 랜덤 대전 매칭 풀에 등록.
-   * [FREE-TIER] 세션 내 동일 덱 재발행 스킵(쓰기 1회). 오프라인/비로그인 무시.
-   */
-  async publishCardDeck(
-    deck: { pokemonId: number; stars: number; row: 'front' | 'back'; slot: number }[]
-  ): Promise<void> {
-    const user = authService.getCurrentUser();
-    if (!user || !this.canWrite()) return;
-    if (deck.length === 0) return;
-
-    const value = JSON.stringify(deck);
-    if (this.alreadySynced('deck', value)) return;
-
-    const docData: CardDeckDoc = {
-      userId: user.uid,
-      userName: user.displayName,
-      deck,
-      power: deck.reduce((s, d) => s + d.stars, 0),
-      rand: Math.random(),
-      updatedAt: Date.now(),
-    };
-    try {
-      await setDoc(doc(db, 'cardDecks', user.uid), docData);
-      this.markSynced('deck', value);
-    } catch (err) {
-      quotaGuard.report(err);
-      console.warn('[DB] publishCardDeck failed:', err);
-    }
-  }
-
-  /**
-   * 랜덤 상대 덱 1개 조회 — 후보 중 전투력(power=별 합) 근접 우선.
-   * [FREE-TIER] rand 필드 기준 무작위 지점부터 limit(5) — 호출당 최대 10 read.
-   *   (전체 스캔·composite index 없이 무작위 표본을 뽑는 Firestore 관용 패턴,
-   *    근접 매칭은 표본 안에서 클라이언트가 고른다)
-   * @param myPower 내 덱 별 합(근접 매칭 기준). 0이면 무작위.
-   * @param excludeIds 최근 대전 상대 uid — 반복 매칭 방지(후보가 이들뿐이면 허용).
-   */
-  async getRandomOpponentDeck(myPower = 0, excludeIds: string[] = []): Promise<CardDeckDoc | null> {
-    const user = authService.getCurrentUser();
-    if (!user || !this.canWrite()) return null;
-    try {
-      const r = Math.random();
-      const fetchSide = async (op: '>=' | '<', dir: 'asc' | 'desc') => {
-        const q = query(
-          collection(db, 'cardDecks'),
-          where('rand', op, r),
-          orderBy('rand', dir),
-          limit(5)
-        );
-        const snap = await getDocs(q);
-        return snap.docs
-          .map(d => d.data() as CardDeckDoc)
-          .filter(d => d.userId !== user.uid && Array.isArray(d.deck) && d.deck.length > 0);
-      };
-
-      let candidates = await fetchSide('>=', 'asc');
-      if (candidates.length === 0) candidates = await fetchSide('<', 'desc');
-      if (candidates.length === 0) return null;
-
-      // 최근 상대 제외 — 단 전부 최근 상대뿐이면 그대로 사용(풀이 작은 초기 배려)
-      const excluded = new Set(excludeIds);
-      const fresh = candidates.filter(d => !excluded.has(d.userId));
-      const pool = fresh.length > 0 ? fresh : candidates;
-
-      // 전투력 근접 순 정렬 후 최상위 선택
-      pool.sort((a, b) =>
-        Math.abs((a.power ?? 0) - myPower) - Math.abs((b.power ?? 0) - myPower)
-      );
-      return pool[0];
-    } catch (err) {
-      quotaGuard.report(err);
-      console.warn('[DB] getRandomOpponentDeck failed:', err);
-      return null;
-    }
+  /** 백업 지갑을 로컬에 적용. 지갑 서비스가 즉시 통지하므로 새로고침이 필요 없다. */
+  applyWalletBackup(wallet: Wallet): void {
+    walletService.replaceWallet(wallet);
   }
 }
 

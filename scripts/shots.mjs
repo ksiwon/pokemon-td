@@ -78,9 +78,6 @@ const SHOTS = {
 
   docsSingle: async page => { await clickText(page, '자료실'); },
   docsMulti:  async page => { await clickText(page, '자료실'); await clickText(page, '멀티'); },
-  docsCards:  async page => { await clickText(page, '자료실'); await clickText(page, '미니 포켓', { last: true }); },
-
-  guideCards: async page => { await clickText(page, '미니 포켓 가이드'); },
 
   // 싱글에 처음 들어가면 가이드가 먼저 뜬다 — 닫아야 맵 선택 화면이 보인다.
   mapSelect: async page => {

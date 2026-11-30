@@ -8,7 +8,7 @@ import { useTranslation } from '../../i18n';
 import { C, FONT, SP, SCALE } from '../../styles/tokens';
 import { winThin, btn, sunken, pixelBold, shadowLg, focusRing } from '../../styles/pixel';
 import { ModalOverlay, MODAL_ACCENT, ModalPlainBox, ModalPlainHeader } from '../shared/modal.styles';
-import { cardService } from '../../services/CardService';
+import { walletService } from '../../services/WalletService';
 
 interface MultiplayerGameOverModalProps {
   players: PlayerGameState[];
@@ -45,15 +45,16 @@ export const MultiplayerGameOverModal = ({
   const myPlayer = sortedPlayers.find(p => p.userId === myUserId);
   const myPlacement = sortedPlayers.findIndex(p => p.userId === myUserId) + 1;
 
-  // [카드모드] 멀티 결과 보상 — 1회만. 순위 비례, 최하위도 위로금(0 방지).
+  // [지갑] 멀티 결과 보상 — 1회만. 순위 비례, 최하위도 위로금(0 방지).
+  //   ⚠️ 순위는 AI 포함 전체 순위다(AI만 있는 방에서도 지급된다). PvE/PvP를 나누면 여기서 갈라야 한다.
   const rewardGiven = useRef(false);
   useEffect(() => {
     if (rewardGiven.current || myPlacement < 1) return;
     rewardGiven.current = true;
-    // [경제] 멀티는 미니 포켓 재화의 최대 수급처 — 순위 비례 큰 보상(오토배틀 전 멀티 유도), 최하위도 위로금.
+    // [경제] 멀티는 재화의 최대 수급처 — 순위 비례 큰 보상, 최하위도 위로금.
     const coins = Math.max(80, 300 - (myPlacement - 1) * 45);
     const starShards = myPlacement === 1 ? 40 : myPlacement <= 3 ? 20 : 8;
-    cardService.grantRewards({ coins, starShards });
+    walletService.grantRewards({ coins, starShards });
   }, [myPlacement]);
 
   return (

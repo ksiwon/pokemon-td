@@ -2,7 +2,10 @@
 
 1세대부터 9세대까지, **1025마리의 모든 포켓몬**이 등장하는 차세대 웹 기반 전략 타워 디펜스 게임입니다.
 
-싱글 플레이의 깊이 있는 전략, 멀티 플레이의 숨막히는 실시간 PvP 배틀, 그리고 카드 수집 오토배틀까지 — 세 가지 방식으로 즐기세요.
+싱글 플레이의 깊이 있는 전략, 스토리 모드, 멀티 플레이의 숨막히는 실시간 PvP 배틀 — 세 가지 방식으로 즐기세요.
+
+> 포켓몬 퀴즈는 별도 사이트 **[Pokuiz](https://pokuiz.siwon.it.kr)** 로 독립했고(메인 메뉴 "이런 게임은 어떠세요?"에서 연결),
+> 카드 오토배틀 '미니 포켓'은 2026-12에 삭제했습니다. 미니 포켓에서 쓰던 **코인·별조각**은 지갑(`WalletService`)으로 옮겨 그대로 남아 있습니다.
 
 ---
 
@@ -33,16 +36,11 @@
 - **로그라이크 요소**: 매 웨이브 종료 후 **스킬 선택(Skill Picker)** 및 **아이템 보상(WaveEndPicker)** 제공
 - **시너지 시스템**: TFT 스타일의 타입(18종) × 세대(9세대) × 특수 조합(23종) 삼중 시너지 효과
 
-### 🃏 미니 포켓 (Mini Pocket) — Pocket TCG 감성 오토배틀, TD 본편과 독립
-- **스타터 지급**: 첫 진입 시 카드 6장 + 기본 덱 + 코인을 지급해 바로 플레이 가능 (0장 데드락 방지)
-- **카드 수집**: 코인·별조각으로 팩을 개봉해 **1025종 전부(진화형 포함)를 개별 카드로** 수집 — 이상해씨·이상해풀·이상해꽃이 각각 다른 카드. 레어도는 **각 종족값 기준**(리자몽=희귀·강함)이라 라벨=실제 전투력이 일치. 천장·최소 보장 포함. *(본편 TD 상점은 기존대로 베이스폼만 판매 — 카드 전용 추첨 풀로 분리)*
-  - **일반 팩**(100코인): 기본 추첨 · **타입 팩**(300코인): **원하는 타입 선택 → 그 타입만 5장** · **고급 팩**(50별조각): 고레어 확률↑·Gold 이상 보장
-- **별 합성**: 같은 카드 중복 시 별 등급 상승(중복 2장=★+1, 최대 ★5, TFT식), 5성 초과 중복은 레어도별 코인 환급. 파워 성장 = **좋은 카드 수집(레어=강함) + 별업** 두 축
-- **도감**: 카드 클릭 시 진짜 포켓몬 도감식 상세(번호·분류·타입·설명·종족값 막대·별 반영 전투스탯·키/몸무게). **정렬(번호/레어도/별/최근/이름)·타입·레어도 필터·이름/번호 검색** 지원 (덱 편성 풀에도 동일)
-- **덱 편성**: 6칸(전열 3 / 후열 3) 덱에 타입 시너지(2/4/6 브레이크포인트, 1.1/1.3/1.5×)를 실시간 확인하며 구성
-- **트레이너 타워**: PvE 층별 자동 전투 아레나(배속·스킵·시드 결정론). 전열 보호 + 관통 시너지(비행/고스트). **난이도 곡선 = 초반 매우 쉬움 → 층마다 완만 상승**(스타터 덱 ~10층, 덱을 키울수록 더 높이)
-- **경제 설계**: 미니 포켓 내부 수급(타워)은 **소액**, 큰 재화는 **싱글/멀티**에서 — 오토배틀 전에 본편·멀티를 플레이하도록 유도 (타워 한 층 ~10–50코인 ≪ 멀티 1판 최대 300 ≪ 싱글 완주 ~740)
-- **완전 분리 저장**: 카드 데이터는 `pokemon-td-cards-v1` LocalStorage에 별도 저장 — TD 본편 세이브/업적에 **0 영향**. 보상은 웨이브·맵/스토리 클리어·멀티 결과·업적 달성 시 지급
+### 💰 지갑 (코인 · 별조각)
+- 싱글 웨이브 클리어(4 + 웨이브÷6 코인), 싱글/스토리 완주(350코인 · 50별조각), 멀티 결과(순위 비례 80~300코인 · 8~40별조각),
+  업적 최초 달성(티어별 2~50별조각)으로 모인다. 메인 메뉴 상단 바에 잔액이 보인다.
+- 저장은 LocalStorage `pokemon-td-wallet-v1` 단독. 처음 실행 때 미니 포켓 세이브(`pokemon-td-cards-v1`)의 잔액을 **1회 이관**하고,
+  옛 키는 지우지 않는다(검증: `npm run sim:wallet`). 클라우드 백업 함수(`DatabaseService.backupWallet` 등)는 있으나 아직 UI가 없다.
 
 ### 🗺️ 맵 시스템 (8종)
 | 맵 | 난이도 | 특징 |
@@ -109,7 +107,7 @@
 - 창틀은 CSS가 아니라 **나인슬라이스 PNG**다(`scripts/genUiFrames.mjs` 생성). `tokens.ts` 의 면색이 PNG에도 구워지므로 팔레트를 고치면 `npm run ui:frames && npm run ui:check`.
 - 타입 색은 `TYPE_COLOR` 한 곳이 단일 출처다. 캔버스(`GameCanvas`)도 예외가 아니다 — 팔레트가 갈라지면 테라스탈 타일과 그 툴팁이 서로 다른 색이 된다.
 - 글꼴은 Galmuri11(자체 호스팅). 크기는 **12px이 하한, 그 위로는 4px 격자**(`FONT` 6칸). 아이콘 크기는 `ICON` 토큰을 따로 쓴다 — 아이콘은 글자가 아니다. 행간은 1.5 고정(받침 있는 한글이 잘린다).
-- 트레이딩 카드 3D·홀로, 팩 개봉 연출, 보스 컷인·비주얼 노벨은 **의도된 예외**다. 연출 레이어만 예외이고 글자·색은 이 자리들도 토큰을 쓴다.
+- 보스 컷인·비주얼 노벨은 **의도된 예외**다. 연출 레이어만 예외이고 글자·색은 이 자리들도 토큰을 쓴다.
 
 ---
 
@@ -140,16 +138,6 @@ src/
 │   ├── auth/
 │   │   ├── LoginScreen.tsx      # 로그인 화면 (Google / 게스트 / 오프라인 진입)
 │   │   └── ProtectedRoute.tsx   # 인증 라우트 가드 (오프라인 로컬 유저도 통과)
-│   ├── cards/                   # 🃏 미니 포켓 (독립 오토배틀 콘텐츠)
-│   │   ├── CardLabView.tsx      # 미니 포켓 허브 (지갑/팩 상점/도감 + 서브뷰 전환)
-│   │   ├── CardView.tsx         # 카드 렌더 (레어도 프레임 + 홀로그래픽 효과)
-│   │   ├── CardDetailModal.tsx  # 도감식 카드 상세 (종족값/전투스탯/설명/타입/신체)
-│   │   ├── CardControls.tsx     # 공용 검색·정렬·타입/레어도 필터 바
-│   │   ├── PackOpening.tsx      # 팩 개봉 연출 (봉인→섬광→공개→요약)
-│   │   ├── DeckBuilder.tsx      # 6칸 덱 편성 + 실시간 시너지 계산 + 카드 상세(ⓘ)
-│   │   ├── BattleLogPanel.tsx   # 전투 로그·상태이상 뱃지
-│   │   ├── RandomBattle.tsx     # 카드 랜덤 대전 (비동기 PvP — 상대 덱 스냅샷)
-│   │   └── TrainerTower.tsx     # PvE 트레이너 타워 (층별 자동 전투 아레나)
 │   ├── game/
 │   │   ├── BossCutIn.tsx        # 보스 등장 컷인 연출
 │   │   ├── GameCanvas.tsx       # 메인 게임 캔버스 (Konva 기반 렌더링)
@@ -160,13 +148,13 @@ src/
 │   │   ├── Achievements.tsx          # 업적 목록 (카테고리 필터, AP 표시)
 │   │   ├── BugReport.tsx             # 버그 제보 모달
 │   │   ├── EvolutionConfirmModal.tsx # 진화 확인 모달
-│   │   ├── GameDocs.tsx              # 📄 자료실 — 데미지 계산식·확률·재화 수급표 (모드별 4탭)
+│   │   ├── GameDocs.tsx              # 📄 자료실 — 데미지 계산식·확률 (싱글·스토리 / 멀티 2탭)
 │   │   ├── HallOfFame.tsx            # 전당 등록 기록
 │   │   ├── PatchNotes.tsx            # 인게임 패치노트 (원본: docs/CHANGELOG.md)
 │   │   ├── Rankings.tsx              # 리더보드 (맵/AP/PVP 레이팅 랭킹)
 │   │   ├── Settings.tsx              # BGM/속도/언어 설정 및 버그 제보
 │   │   ├── SkillPicker.tsx           # 레벨업 스킬 선택
-│   │   ├── TutorialModal.tsx         # 모드별 가이드 4종 (싱글/스토리/멀티/미니 포켓)
+│   │   ├── TutorialModal.tsx         # 모드별 가이드 3종 (싱글/스토리/멀티)
 │   │   ├── Wave50ClearModal.tsx      # 웨이브 50 클리어 모달
 │   │   ├── WaveEndPicker.tsx         # 웨이브 종료 아이템 보상 선택
 │   │   └── WorkMilestoneModal.tsx    # 알바 근무 마일스톤 달성 모달
@@ -208,8 +196,7 @@ src/
 │   ├── balanceOverrides.ts  # 시뮬 튜너가 덮어쓰는 밸런스 노브
 │   └── towerFactory.ts      # 타워 생성·성장 재현 (본편/시뮬 공용 단일 출처)
 ├── hooks/
-│   ├── useCardState.ts      # 카드 모드 상태 구독 훅 (useSyncExternalStore)
-│   └── useCardMeta.ts       # 보유 카드 이름·타입·레어도 로더 (정렬/필터/검색·시너지 공용)
+│   └── useWallet.ts         # 지갑(코인·별조각) 구독 훅 (useSyncExternalStore)
 ├── i18n/
 │   ├── I18nProvider.tsx     # React Context 기반 i18n 프로바이더 (자체 구현)
 │   ├── index.ts             # I18nProvider / useTranslation re-export
@@ -221,20 +208,18 @@ src/
 │   ├── AIPlayer.ts          # AI 봇 로직 (Easy/Normal/Hard 전략)
 │   ├── AchievementService.ts # 업적 이벤트 중앙 처리기
 │   ├── AuthService.ts       # Firebase Auth 래퍼 (Google/게스트) + 오프라인 모드 세션
-│   ├── CardService.ts       # 카드 모드 영속(지갑/도감/천장/덱) + 팩깡 로직 (LocalStorage)
-│   ├── CardBattleService.ts # 카드 오토배틀 전투 엔진 (전/후열 + 관통 시너지)
-│   ├── DatabaseService.ts   # Firestore (리더보드, 전당 등록)
+│   ├── DatabaseService.ts   # Firestore (리더보드, 전당 등록, 지갑 클라우드 백업)
 │   ├── MultiplayerService.ts # Firebase RTDB 기반 멀티플레이 동기화 (V7)
 │   ├── PvPBattleService.ts  # PvP 매치업 생성 및 배틀 결과 계산
 │   ├── QuotaGuard.ts        # Firebase 무료 쿼터 초과 감지 → 쓰기 차단
 │   ├── battleRewards.ts     # 멀티 배틀 정산 (승리/연승/연패 위로금) 단일 출처
 │   ├── SaveService.ts       # LocalStorage 저장/불러오기 (업적, 통계)
 │   ├── SoundService.ts      # Howler.js 오디오 매니저
-│   └── StoryProgressService.ts # 스토리 모드 진행 상태 관리
+│   ├── StoryProgressService.ts # 스토리 모드 진행 상태 관리
+│   └── WalletService.ts     # 지갑(코인·별조각) 단일 출처 + 미니 포켓 세이브 1회 이관 (LocalStorage)
 ├── store/
 │   └── gameStore.ts         # Zustand 전역 게임 상태
 ├── types/
-│   ├── cards.ts             # 카드 모드 타입 (CardSaveState, Deck, PackType 등)
 │   ├── game.ts              # 핵심 타입 (GamePokemon, Enemy, Item, Achievement 등)
 │   └── multiplayer.ts       # 멀티플레이 타입 (Room, PlayerGameState, GamePhase 등)
 ├── styles/                  # 🎨 UI 디자인 시스템 단일 출처 — docs/DESIGN.md
@@ -242,11 +227,9 @@ src/
 │   └── pixel.ts             # 창틀/버튼/글자 믹스인 (win·btn·winThin·btnThin·sunken)
 └── utils/
     ├── abilities.ts         # 특성 효과 계산 (크리티컬, 흡혈, AOE, 속도, 탱크)
-    ├── cardCatalog.ts       # 미니 포켓 도감/덱 공용 정렬·필터·검색 로직
     ├── facility.utils.ts    # 알바(숍·콘테스트) 규칙 단일 출처 (모드 판별·잠금·이동 시 누적 초기화)
     ├── responsive.utils.ts  # 반응형 유틸리티
     ├── rng.ts               # 시드 난수 (본편/시뮬 공용 — 결정론 재현용)
-    ├── season.ts            # 주차 ID (월요일 00:00 KST 앵커) · 일자 ID
     ├── sentry.ts            # 오류 리포팅 초기화
     ├── synergyManager.ts    # 시너지 계산 (타입/세대/특수 23종) + 스탯 버프 적용
     └── typeEffectiveness.ts # 18종 타입 상성 + STAB + 데미지 계산
@@ -417,11 +400,10 @@ firebase deploy --only firestore   # Firestore 규칙 (firestore.rules) — 변�
 | `/map-select` | `MapSelector` | 싱글 플레이 맵 선택 |
 | `/story` | `StorySelector` | 스토리 챕터 및 스테이지 선택 |
 | `/lobby` | `MultiplayerLobby` | 멀티플레이 로비 |
-| `/cards` | `CardLabView` | 카드 오토배틀 모드 (도감/덱/트레이너 타워) |
 | `/game` | `GameLayout` | 실제 게임 화면 (싱글/멀티/스토리 공통) |
 
 > 모든 라우트는 `ProtectedRoute`로 보호되며, 비인증 사용자는 `/login`으로 리다이렉트됩니다.
-> 오프라인 모드에서는 로컬 유저 세션으로 `/`, `/map-select`, `/story`, `/cards`, `/game`은 이용 가능하나, `/lobby`(멀티)는 차단됩니다.
+> 오프라인 모드에서는 로컬 유저 세션으로 `/`, `/map-select`, `/story`, `/game`은 이용 가능하나, `/lobby`(멀티)는 차단됩니다.
 
 ---
 
@@ -486,7 +468,7 @@ Spark 무료 플랜의 **동시 연결 100개**를 RTDB 사용 기능들이 나�
 - **Firestore** (`firestore.rules`): 유저 문서/리더보드/전당/업적은 본인 소유 문서만 쓰기 가능.
   `rating`·`highestWave`·`totalAP` 등에 **범위 상한**을 둬 클라이언트 위조 점수의 랭킹 도배를 억제
   (Spark 무료 플랜엔 Cloud Functions가 없어 완전 서버 검증은 불가 — 클라이언트 신뢰 모델의 한계).
-- 무료 사용량 초과·장애 시 **오프라인 모드**로 자동 폴백하여 싱글/스토리/카드 모드는 계속 이용 가능.
+- 무료 사용량 초과·장애 시 **오프라인 모드**로 자동 폴백하여 싱글/스토리 모드는 계속 이용 가능.
 - **재접속·연결끊김**: `presence` 기반으로 장기 오프라인 참가자를 자동 몰수(forfeit)하여 게임이 멈추지 않도록 하고, 재접속 시 서버 상태에서 라이프·골드·타워를 복원.
 
 ---

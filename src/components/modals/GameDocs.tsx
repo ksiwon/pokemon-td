@@ -7,7 +7,6 @@
 //   가이드는 모드에 처음 들어갈 때 자동으로 뜬다. 거기에 계산식을 넣으면 처음 온
 //   사람에게 필요 없는 숫자를 들이밀게 되고, 정작 수치가 궁금해진 뒤에는 "가이드
 //   몇 번째 슬라이드였더라"를 뒤져야 한다. 슬라이드는 표를 담기에도 나쁜 그릇이다.
-//   그래서 미니 포켓 가이드에 붙어 있던 재화·전투계산 슬라이드 2장을 여기로 옮겼다.
 //
 // [i18n] **값 칸에는 숫자와 기호만 넣는다.** 말은 전부 라벨이나 각주로 뺀다.
 //   라벨·각주는 어차피 번역되지만 값 칸까지 번역 키로 만들면 표 한 줄마다 키가
@@ -15,7 +14,7 @@
 //   세이브에 굳은 한국어 이름). 어쩔 수 없는 몇 줄만 `vk`(번역되는 값)를 쓴다.
 //
 // [단일 출처] 숫자를 손으로 적으면 밸런스를 고칠 때마다 문서가 조용히 낡는다.
-//   코드에서 끌어올 수 있는 값(팩 정의·레어도 가중치·폼 개수)은
+//   코드에서 끌어올 수 있는 값(폼 개수 등)은
 //   import 해서 표를 만든다. 나머지는 `src`에 소스 파일명을 적어 두었다(개발용 메모 —
 //   화면에는 나가지 않는다).
 
@@ -28,8 +27,7 @@ import {
   ModalOverlay, ModalBox, ModalHeader, ModalTitle, ModalCloseBtn,
   modalPadX, ModalTabBtn,
 } from '../shared/modal.styles';
-import { PACK_DEFS, MERGE_COPIES, MAX_STARS, CARDS_PER_PACK } from '../../services/CardService';
-import { RARITY_WEIGHTS, MEGA_EVOLUTIONS, GIGANTAMAX_FORMS, FUSION_DATA } from '../../data/evolution';
+import { MEGA_EVOLUTIONS, GIGANTAMAX_FORMS, FUSION_DATA } from '../../data/evolution';
 
 type TFunc = (key: string, params?: Record<string, string | number>) => string;
 
@@ -48,15 +46,15 @@ type Row = { k: string; v?: string; vk?: string };
  */
 type Section = { k: string; src?: string; rows: Row[]; foot?: string };
 
-type TabId = 'single' | 'multi' | 'cards';
+type TabId = 'single' | 'multi';
 /** 바깥(메인 메뉴·가이드)에서 열 탭을 지정할 때 쓰는 이름. */
 export type DocsTab = TabId;
 
 const TAB_COLOR: Record<TabId, BtnColor> = {
-  single: 'blue', multi: 'teal', cards: 'purple',
+  single: 'blue', multi: 'teal',
 };
 
-const TABS: TabId[] = ['single', 'multi', 'cards'];
+const TABS: TabId[] = ['single', 'multi'];
 
 /** 최종 갱신일. 수치를 고치면 여기도 같이 올린다. */
 const UPDATED = '2026-08-30';
@@ -157,82 +155,9 @@ const multiSections = (): Section[] => [
   },
 ];
 
-const cardsSections = (): Section[] => [
-  {
-    k: 'docs.cards.pack', src: 'services/CardService.ts',
-    rows: [
-      { k: 'docs.cards.packNormal',  v: `${PACK_DEFS.normal.cost}` },
-      { k: 'docs.cards.packType',    v: `${PACK_DEFS.type.cost}` },
-      { k: 'docs.cards.packPremium', v: `${PACK_DEFS.premium.cost}` },
-      { k: 'docs.cards.packSize',    v: `${CARDS_PER_PACK}` },
-      { k: 'docs.cards.packMin',     v: 'Silver / Silver / Gold' },
-      { k: 'docs.cards.packBoost',   v: `${PACK_DEFS.normal.rarityBoost} / ${PACK_DEFS.type.rarityBoost} / ${PACK_DEFS.premium.rarityBoost}` },
-      { k: 'docs.cards.packPity',    v: '20' },
-    ],
-    foot: 'docs.cards.packFoot',
-  },
-  {
-    k: 'docs.cards.rarity', src: 'data/evolution.ts',
-    rows: [
-      { k: 'docs.cards.weights', v: Object.entries(RARITY_WEIGHTS).map(([r, w]) => `${r} ${w}`).join('  ') },
-      { k: 'docs.cards.cutoff',  v: '660 / 600 / 540 / 480 / 400' },
-      { k: 'docs.cards.pool',    v: '#1 ~ #1025' },
-    ],
-    foot: 'docs.cards.rarityFoot',
-  },
-  {
-    k: 'docs.cards.stars',
-    rows: [
-      { k: 'docs.cards.merge',     v: `${MERGE_COPIES}` },
-      { k: 'docs.cards.maxStars',  v: `${MAX_STARS}` },
-      { k: 'docs.cards.level',     v: '30 → 62' },
-      { k: 'docs.cards.perStarLv', v: '+8' },
-      { k: 'docs.cards.statMult',  v: '+12%' },
-      { k: 'docs.cards.refund',    v: '10 / 20 / 50 / 100 / 150 / 250' },
-    ],
-  },
-  {
-    k: 'docs.cards.battle', src: 'services/CardBattleService.ts',
-    rows: [
-      { k: 'docs.cards.power',  v: '(50 + Lv) × 1.5 × 0.40' },
-      { k: 'docs.cards.crit',   v: '1/24 · ×1.5' },
-      { k: 'docs.cards.random', v: '×0.85 ~ ×1.00' },
-      { k: 'docs.cards.immune', v: '0' },
-    ],
-    foot: 'docs.cards.battleFoot',
-  },
-  {
-    k: 'docs.cards.synergy',
-    rows: [
-      { k: 'docs.cards.tier',      v: '×1.1 · ×1.3 · ×1.5' },
-      { k: 'docs.cards.dot',       v: '20% · 30% · 45%' },
-      { k: 'docs.cards.stun',      v: '15% · 22% · 30%' },
-      { k: 'docs.cards.lifesteal', v: '20% · 30% · 45%' },
-      { k: 'docs.cards.critAdd',   v: '+10 · +15 · +25%p' },
-      { k: 'docs.cards.critMult',  v: '×1.75 · ×2.0 · ×2.25' },
-    ],
-    foot: 'docs.cards.synergyFoot',
-  },
-  {
-    k: 'docs.cards.currency',
-    rows: [
-      { k: 'docs.cards.tdWave',   v: '4 + W÷6' },
-      { k: 'docs.cards.tdClear',  v: '350 · 50' },
-      { k: 'docs.cards.multiTop', v: '300 · 40' },
-      { k: 'docs.cards.multiLow', v: '80 · 8' },
-      { k: 'docs.cards.tower',    v: '10 + 2F' },
-      { k: 'docs.cards.pvp',      v: '5 · 1' },
-      { k: 'docs.cards.daily',    v: '30 · 1' },
-      { k: 'docs.cards.ach',      v: '2 / 5 / 12 / 25 / 50' },
-    ],
-    foot: 'docs.cards.currencyFoot',
-  },
-];
-
 const SECTIONS: Record<TabId, () => Section[]> = {
   single: singleSections,
   multi:  multiSections,
-  cards:  cardsSections,
 };
 
 // ─── 컴포넌트 ────────────────────────────────────────────────────────────────
@@ -309,7 +234,7 @@ const TabRow = styled.div`
   margin: 0 0 ${SP.md};
 `;
 
-/** 주 탭 — 네 모드를 갈아끼운다. 다른 창들과 같은 크기·같은 규칙. */
+/** 주 탭 — 모드를 갈아끼운다. 다른 창들과 같은 크기·같은 규칙. */
 const TabBtn = styled(ModalTabBtn).attrs({ $grow: true })`
   justify-content: center;
 `;
