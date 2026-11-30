@@ -82,9 +82,6 @@ export const MainMenu = () => {
     else navigate('/cards');
   };
 
-  // 포켓몬 퀴즈 — PokeAPI만 사용(Firebase 무관). 인터넷 없으면 플레이 화면서 안내.
-  const handleQuiz = () => navigate('/quiz');
-
   // [FREE-TIER] 오프라인 모드: 서버 의존 기능(랭킹/전당) 차단
   const handleRankings = () => {
     if (isOffline) { showToast(t('mainMenu.offlineRankingBlocked')); return; }
@@ -157,7 +154,7 @@ export const MainMenu = () => {
             </ModeBtn>
           </PrimaryGrid>
 
-          {/* 부가 3종 — 스토리·미니 포켓·퀴즈 */}
+          {/* 부가 2종 — 스토리·미니 포켓 */}
           <SecondaryGrid>
             <ModeBtn $c="gold" onClick={handleStoryPlay}>
               <ModeName>{t('mainMenu.storyPlay')}</ModeName>
@@ -167,11 +164,6 @@ export const MainMenu = () => {
             <ModeBtn $c="purple" onClick={handleCards}>
               <ModeName>{t('cards.menu.title')}</ModeName>
               <ModeDesc>{t('cards.menu.desc')}</ModeDesc>
-            </ModeBtn>
-
-            <ModeBtn $c="cyan" onClick={handleQuiz}>
-              <ModeName>{t('quiz.menu.title')}</ModeName>
-              <ModeDesc>{t('quiz.menu.desc')}</ModeDesc>
             </ModeBtn>
           </SecondaryGrid>
 
@@ -337,9 +329,8 @@ const OfflineDesc = styled.div`
 `;
 
 // ── 모드 선택 (그리드) ───────────────────────────────────────────────────────
-// 세로로 5개를 늘어놓으면 화면을 넘기고 가로가 비어 낭비된다.
-// 주력 2종(싱글·멀티)을 위에 2열, 부가 3종(스토리·미니 포켓·퀴즈)을 아래 3열로
-// 나눠 무게 차이를 칸 너비로 드러낸다.
+// 세로로 늘어놓으면 화면을 넘기고 가로가 비어 낭비된다.
+// 주력 2종(싱글·멀티)을 위에 2열, 부가 2종(스토리·미니 포켓)을 아래 2열로 둔다.
 
 const PrimaryGrid = styled.div`
   display: grid;
@@ -353,12 +344,12 @@ const PrimaryGrid = styled.div`
 
 const SecondaryGrid = styled.div`
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: ${SP.md};
   margin-bottom: ${SP.lg};
 
   ${media.tablet}   { grid-template-columns: 1fr; gap: ${SP.sm}; }
-  ${lMedia.phoneSm} { grid-template-columns: repeat(3, 1fr); gap: ${SP.sm}; }
+  ${lMedia.phoneSm} { grid-template-columns: repeat(2, 1fr); gap: ${SP.sm}; }
 `;
 
 const ModeBtn = styled.button<{ $c: BtnColor }>`

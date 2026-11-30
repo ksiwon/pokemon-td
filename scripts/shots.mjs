@@ -9,7 +9,7 @@
 // 전제:
 //   · dev 서버가 이미 떠 있어야 한다(`npm run dev`, 기본 5180 — 아래 BASE 참고).
 //   · 기본은 오프라인 진입이다. `auth: true` 로 표시한 화면은 게스트로 로그인해서 찍는다
-//     (멀티 로비, 속도전 로비 등). 로그인이 되려면 두 가지가 갖춰져야 한다:
+//     (멀티 로비, 랭킹 등). 로그인이 되려면 두 가지가 갖춰져야 한다:
 //       ① dev 서버가 **5173** 이어야 한다. Firebase API 키의 리퍼러 허용 목록이
 //          `http://localhost:5173/*` 와 배포 도메인 둘뿐이다(포트 단위로 걸린다).
 //       ② `.env` 의 `VITE_FIREBASE_APPCHECK_DEBUG_TOKEN` 이 채워져 있고 그 값이
@@ -79,13 +79,8 @@ const SHOTS = {
   docsSingle: async page => { await clickText(page, '자료실'); },
   docsMulti:  async page => { await clickText(page, '자료실'); await clickText(page, '멀티'); },
   docsCards:  async page => { await clickText(page, '자료실'); await clickText(page, '미니 포켓', { last: true }); },
-  docsQuiz:   async page => { await clickText(page, '자료실'); await clickText(page, '퀴즈'); },
 
   guideCards: async page => { await clickText(page, '미니 포켓 가이드'); },
-
-  // URL로 바로 들어가지 않는다. 새로고침이 걸리면 인증 복원이 끝나기 전에
-  // ProtectedRoute가 먼저 판단해 메인으로 되돌아온다. 눌러서 들어갈 것.
-  quizHub: async page => { await clickText(page, '포켓몬 퀴즈'); await sleep(2500); },
 
   // 싱글에 처음 들어가면 가이드가 먼저 뜬다 — 닫아야 맵 선택 화면이 보인다.
   mapSelect: async page => {
@@ -99,12 +94,8 @@ const SHOTS = {
 
   // ── 로그인이 필요한 화면 ───────────────────────────────────────────────────
   // 방을 만들지 않는 화면만 담는다. 방을 만들면 RTDB에 남아 실유저의 방 목록을
-  // 더럽히고(TD는 상한 4), 끝나고 손으로 회수해야 한다.
+  // 더럽히고(TD는 상한 12), 끝나고 손으로 회수해야 한다.
   multiLobby:  { auth: true, go: async page => { await clickText(page, '멀티 플레이'); await sleep(2000); } },
-  speedLobby:  { auth: true, go: async page => {
-    await clickText(page, '포켓몬 퀴즈'); await sleep(2500);
-    await clickText(page, '속도전 (멀티)'); await sleep(2500);
-  } },
   rankings:    { auth: true, go: async page => { await clickText(page, '랭킹'); await sleep(2500); } },
   hallOfFame:  { auth: true, go: async page => { await clickText(page, '전당'); await sleep(2500); } },
   achievements: async page => { await clickText(page, '업적'); await sleep(1200); },

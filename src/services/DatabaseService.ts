@@ -14,7 +14,6 @@ import { authService } from './AuthService';
 import { quotaGuard, QuotaBlockedError } from './QuotaGuard';
 import { seasonId } from '../utils/season';
 import { CARD_STORAGE_KEY } from './CardService';
-import { QUIZ_STORAGE_KEY } from './QuizService';
 
 // [FREE-TIER] 무료 플랜 데이터 보존 한도
 const HALL_OF_FAME_MAX_AGE_DAYS = 60;  // 이 일수보다 오래된 자신의 기록은 삭제 후보
@@ -46,37 +45,6 @@ export interface CardRankingEntry {
   userName: string | null;
   towerFloor?: number;      // 트레이너 타워 주간 최고 클리어 층 (시즌 문서 전용)
   collectionCount?: number; // 도감 보유 종 수 (통산 문서 전용)
-  updatedAt: number;
-}
-
-// ─── 포켓몬 퀴즈 랭킹 엔트리 타입 (수능 모의고사 최고점, 최대 50점) ─────────────
-export interface QuizRankingEntry {
-  userId: string;
-  userName: string | null;
-  examBest: number; // 모의고사 최고 정답 수(0~50, 문항 수 10/30/50)
-  updatedAt: number;
-}
-
-// ─── 퀴즈 주간 랭킹 엔트리 (seasons/{주차}/quizRankings/{uid}) ─────────────────
-// 보드(종목)마다 문서를 따로 만들지 않고 **유저당 주 1문서**에 scores 맵으로 모은다.
-//   - write: 종목을 여러 개 해도 같은 문서에 merge → 문서 수가 유저 수만큼만 늘어난다
-//   - read : orderBy('scores.<보드>')는 Firestore **자동 단일 필드 색인**으로 처리돼
-//            복합 색인(firestore.indexes.json) 추가가 필요 없다
-export interface QuizWeeklyEntry {
-  userId: string;
-  userName: string | null;
-  /** 보드키(QuizBoardKey) → 이번 주 최고 점수. 플레이한 종목만 존재한다. */
-  scores: Record<string, number>;
-  updatedAt: number;
-}
-
-// ─── 퀴즈 속도전(멀티) 통산 랭킹 엔트리 ────────────────────────────────────────
-export interface QuizSpeedRankingEntry {
-  userId: string;
-  userName: string | null;
-  wins: number;      // 1등으로 끝낸 판 수 (정렬 기준)
-  games: number;     // 참가한 판 수
-  bestScore: number; // 한 판 최고 점수
   updatedAt: number;
 }
 
@@ -921,189 +889,6 @@ class DatabaseService {
     }
   }
 
-  // ─── 포켓몬 퀴즈 랭킹 (수능 모의고사 최고점) ───────────────────────────────
-  /** 내 모의고사 최고점 기록. 최고점은 단조 증가라 overwrite. 오프라인/비로그인 무시. */
-  async updateQuizRanking(examBest: number): Promise<void> {
-    const user = authService.getCurrentUser();
-    if (!user || !this.canWrite()) return;
-    const value = `${examBest}`;
-    if (this.alreadySynced('quizRank', value)) return;
-
-    const entry: QuizRankingEntry = {
-      userId: user.uid,
-      userName: user.displayName,
-      examBest,
-      updatedAt: Date.now(),
-    };
-    try {
-      await setDoc(doc(db, 'quizRankings', user.uid), entry);
-      this.markSynced('quizRank', value);
-      this.invalidateCache('quizRanking:', 'myRank:');
-    } catch (err) {
-      quotaGuard.report(err);
-      console.warn('[DB] updateQuizRanking failed:', err);
-    }
-  }
-
-  /** 전체 모의고사 최고점 랭킹 Top N. */
-  async getQuizRanking(limitCount = RANKING_FETCH_LIMIT): Promise<QuizRankingEntry[]> {
-    try {
-      return await this.cachedRead(`quizRanking:${limitCount}`, async () => {
-        const q = query(
-          collection(db, 'quizRankings'),
-          orderBy('examBest', 'desc'),
-          limit(limitCount)
-        );
-        const snapshot = await getDocs(q);
-        return snapshot.docs.map(doc => doc.data() as QuizRankingEntry);
-      });
-    } catch {
-      return [];
-    }
-  }
-
-  // ─── 퀴즈 주간 랭킹 (종목별, seasons/{주차}/quizRankings/{uid}) ─────────────
-  /**
-   * 이번 주 보드 최고 기록 갱신. 호출부(QuizService.recordWeekly)가 **경신했을 때만** 부른다.
-   * merge:true — 다른 종목의 점수를 지우지 않고 해당 키만 덮어쓴다.
-   */
-  async updateQuizWeekly(boardKey: string, score: number): Promise<void> {
-    const user = authService.getCurrentUser();
-    if (!user || !this.canWrite()) return;
-
-    const season = seasonId();
-    const value = `${season}:${boardKey}:${score}`;
-    if (this.alreadySynced('quizWeekly', value)) return;
-
-    try {
-      await setDoc(
-        doc(db, 'seasons', season, 'quizRankings', user.uid),
-        {
-          userId: user.uid,
-          userName: user.displayName,
-          scores: { [boardKey]: score },
-          updatedAt: Date.now(),
-        },
-        { merge: true },
-      );
-      this.markSynced('quizWeekly', value);
-      this.invalidateCache(`quizWeekly:${season}:${boardKey}`, 'myRank:');
-      this.cleanupMyOldSeasonEntries();
-    } catch (err) {
-      quotaGuard.report(err);
-      console.warn('[DB] updateQuizWeekly failed:', err);
-    }
-  }
-
-  /** 이번 주 특정 보드 Top N. [FREE-TIER] 보드가 17개라 fetch 상한을 30으로 낮춘다. */
-  async getQuizWeeklyRanking(boardKey: string, limitCount = 30): Promise<QuizWeeklyEntry[]> {
-    const season = seasonId();
-    try {
-      return await this.cachedRead(`quizWeekly:${season}:${boardKey}:${limitCount}`, async () => {
-        const q = query(
-          collection(db, 'seasons', season, 'quizRankings'),
-          orderBy(`scores.${boardKey}`, 'desc'),
-          limit(limitCount)
-        );
-        const snapshot = await getDocs(q);
-        return snapshot.docs.map(d => d.data() as QuizWeeklyEntry);
-      });
-    } catch {
-      return [];
-    }
-  }
-
-  /** 이번 주 특정 보드에서 내 순위. 점수가 없으면 null(미참가). */
-  async getMyQuizWeeklyRank(boardKey: string): Promise<number | null> {
-    const user = authService.getCurrentUser();
-    if (!user) return null;
-    const season = seasonId();
-    const cacheKey = this.myRankKey(`quizWeekly:${season}:${boardKey}`);
-    if (!cacheKey) return null;
-    try {
-      return await this.cachedRead(cacheKey, async () => {
-        const myDoc = await getDoc(doc(db, 'seasons', season, 'quizRankings', user.uid));
-        if (!myDoc.exists()) return null;
-        const myValue = (myDoc.data() as QuizWeeklyEntry).scores?.[boardKey];
-        if (typeof myValue !== 'number') return null;
-        const q = query(
-          collection(db, 'seasons', season, 'quizRankings'),
-          where(`scores.${boardKey}`, '>', myValue),
-          limit(RANK_SCAN_LIMIT)
-        );
-        return this.countPlusOne(q); // 집계 카운트(1 read)
-      });
-    } catch {
-      return null;
-    }
-  }
-
-  // ─── 퀴즈 속도전(멀티) 통산 랭킹 ───────────────────────────────────────────
-  /** 속도전 통산 전적 업로드. 판이 끝날 때 1 write(승수는 단조 증가라 overwrite). */
-  async updateQuizSpeedRanking(stats: { wins: number; games: number; bestScore: number }): Promise<void> {
-    const user = authService.getCurrentUser();
-    if (!user || !this.canWrite()) return;
-    const value = `${stats.wins}:${stats.games}:${stats.bestScore}`;
-    if (this.alreadySynced('quizSpeed', value)) return;
-
-    const entry: QuizSpeedRankingEntry = {
-      userId: user.uid,
-      userName: user.displayName,
-      wins: stats.wins,
-      games: stats.games,
-      bestScore: stats.bestScore,
-      updatedAt: Date.now(),
-    };
-    try {
-      await setDoc(doc(db, 'quizSpeedRankings', user.uid), entry);
-      this.markSynced('quizSpeed', value);
-      this.invalidateCache('quizSpeedRanking:', 'myRank:');
-    } catch (err) {
-      quotaGuard.report(err);
-      console.warn('[DB] updateQuizSpeedRanking failed:', err);
-    }
-  }
-
-  /** 속도전 통산 승수 랭킹 Top N. */
-  async getQuizSpeedRanking(limitCount = RANKING_FETCH_LIMIT): Promise<QuizSpeedRankingEntry[]> {
-    try {
-      return await this.cachedRead(`quizSpeedRanking:${limitCount}`, async () => {
-        const q = query(
-          collection(db, 'quizSpeedRankings'),
-          orderBy('wins', 'desc'),
-          limit(limitCount)
-        );
-        const snapshot = await getDocs(q);
-        return snapshot.docs.map(d => d.data() as QuizSpeedRankingEntry);
-      });
-    } catch {
-      return [];
-    }
-  }
-
-  /** 내 속도전 통산 순위 (나보다 승수 많은 사람 수 + 1). */
-  async getMyQuizSpeedRank(): Promise<number | null> {
-    const user = authService.getCurrentUser();
-    if (!user) return null;
-    const cacheKey = this.myRankKey('quizSpeed');
-    if (!cacheKey) return null;
-    try {
-      return await this.cachedRead(cacheKey, async () => {
-        const myDoc = await getDoc(doc(db, 'quizSpeedRankings', user.uid));
-        if (!myDoc.exists()) return null;
-        const myValue = (myDoc.data() as QuizSpeedRankingEntry).wins;
-        const q = query(
-          collection(db, 'quizSpeedRankings'),
-          where('wins', '>', myValue),
-          limit(RANK_SCAN_LIMIT)
-        );
-        return this.countPlusOne(q);
-      });
-    } catch {
-      return null;
-    }
-  }
-
   // ─── 미니 포켓 주간 시즌 공통: 구세즌 내 문서 lazy cleanup ────────────────
   // 주차가 바뀌면 새 경로에 쓰므로 지난 주 문서는 영영 남는다(누적). 각 유저가
   // 시즌 쓰기 시점에 자신의 최근 4주 치 옛 문서를 지워 자연 수렴시킨다.
@@ -1131,7 +916,6 @@ class DatabaseService {
       const oldSeason = seasonId(new Date(Date.now() - WEEK_MS * i));
       deleteDoc(doc(db, 'seasons', oldSeason, 'cardRankings', user.uid)).catch(() => {});
       deleteDoc(doc(db, 'seasons', oldSeason, 'pvpRankings', user.uid)).catch(() => {});
-      deleteDoc(doc(db, 'seasons', oldSeason, 'quizRankings', user.uid)).catch(() => {});
     }
     try { localStorage.setItem(DatabaseService.OLD_SEASON_CLEANUP_LS_KEY, thisWeek); } catch { /* ignore */ }
   }
@@ -1239,12 +1023,14 @@ class DatabaseService {
     }
   }
 
-  // ─── 클라우드 세이브 백업 (미니 포켓 + 퀴즈 localStorage 스냅샷) ──────────
-  // 수집/기록이 localStorage 단독이라 브라우저 초기화·기기 변경 시 전부 소실되는
+  // ─── 클라우드 세이브 백업 (미니 포켓 localStorage 스냅샷) ─────────────────
+  // 수집 기록이 localStorage 단독이라 브라우저 초기화·기기 변경 시 전부 소실되는
   // 문제의 안전망. 문서 1개(backups/{uid})에 JSON 문자열로 저장 — 쿼터 영향 미미.
-  // 저장 키는 각 서비스가 단일 출처로 export — 한쪽만 버전이 바뀌어 백업이 엇나가는 것 방지.
+  // 저장 키는 서비스가 단일 출처로 export — 한쪽만 버전이 바뀌어 백업이 엇나가는 것 방지.
+  //
+  // 퀴즈는 별도 사이트(Pokuiz)로 이사했다. 예전 백업 문서의 `quiz` 필드는 merge 쓰기로
+  // 건드리지 않고 남겨 둔다(지우지 않는다 — 사용자 데이터).
   private static readonly CARDS_LS_KEY = CARD_STORAGE_KEY;
-  private static readonly QUIZ_LS_KEY = QUIZ_STORAGE_KEY;
   private static readonly LAST_BACKUP_LS_KEY = 'ptd-last-backup-at';
   private static readonly AUTO_BACKUP_MIN_INTERVAL_MS = 30 * 60 * 1000; // 30분
 
@@ -1254,28 +1040,23 @@ class DatabaseService {
     if (!user || !this.canWrite()) return false;
 
     const cards = localStorage.getItem(DatabaseService.CARDS_LS_KEY) ?? '';
-    const quiz = localStorage.getItem(DatabaseService.QUIZ_LS_KEY) ?? '';
-    if (!cards && !quiz) return false;
+    if (!cards) return false;
 
     // 표시용 메타(복원 확인 다이얼로그에서 로컬과 비교)
-    let ownedCount = 0, towerProgress = 0, examBest = 0;
+    let ownedCount = 0, towerProgress = 0;
     try {
-      const c = cards ? JSON.parse(cards) : null;
+      const c = JSON.parse(cards);
       ownedCount = c?.collection ? Object.keys(c.collection).length : 0;
       towerProgress = c?.towerProgress ?? 0;
-    } catch { /* ignore */ }
-    try {
-      const q = quiz ? JSON.parse(quiz) : null;
-      examBest = q?.examBest ?? 0;
     } catch { /* ignore */ }
 
     try {
       await setDoc(doc(db, 'backups', user.uid), {
         userId: user.uid,
-        cards, quiz,
-        ownedCount, towerProgress, examBest,
+        cards,
+        ownedCount, towerProgress,
         updatedAt: Date.now(),
-      });
+      }, { merge: true });
       try { localStorage.setItem(DatabaseService.LAST_BACKUP_LS_KEY, String(Date.now())); } catch { /* ignore */ }
       return true;
     } catch (err) {
@@ -1304,8 +1085,8 @@ class DatabaseService {
 
   /** 클라우드 백업 조회(복원 확인용 메타 포함). */
   async fetchBackup(): Promise<{
-    cards: string; quiz: string;
-    ownedCount: number; towerProgress: number; examBest: number; updatedAt: number;
+    cards: string;
+    ownedCount: number; towerProgress: number; updatedAt: number;
   } | null> {
     const user = authService.getCurrentUser();
     if (!user || !this.canWrite()) return null;
@@ -1314,9 +1095,9 @@ class DatabaseService {
       if (!snap.exists()) return null;
       const d = snap.data();
       return {
-        cards: d.cards ?? '', quiz: d.quiz ?? '',
+        cards: d.cards ?? '',
         ownedCount: d.ownedCount ?? 0, towerProgress: d.towerProgress ?? 0,
-        examBest: d.examBest ?? 0, updatedAt: d.updatedAt ?? 0,
+        updatedAt: d.updatedAt ?? 0,
       };
     } catch (err) {
       quotaGuard.report(err);
@@ -1326,9 +1107,8 @@ class DatabaseService {
   }
 
   /** 백업 데이터를 로컬에 적용. 호출자가 이후 location.reload()로 서비스 재로드. */
-  applyBackupToLocal(backup: { cards: string; quiz: string }): void {
+  applyBackupToLocal(backup: { cards: string }): void {
     if (backup.cards) localStorage.setItem(DatabaseService.CARDS_LS_KEY, backup.cards);
-    if (backup.quiz) localStorage.setItem(DatabaseService.QUIZ_LS_KEY, backup.quiz);
   }
 
   // ─── 미니 포켓 랜덤 대전 (비동기 PvP 덱 스냅샷) ────────────────────────────
@@ -1407,29 +1187,6 @@ class DatabaseService {
     } catch (err) {
       quotaGuard.report(err);
       console.warn('[DB] getRandomOpponentDeck failed:', err);
-      return null;
-    }
-  }
-
-  /** 내 모의고사 순위 (나보다 높은 점수 수 + 1). */
-  async getMyQuizRank(): Promise<number | null> {
-    const user = authService.getCurrentUser();
-    if (!user) return null;
-    const cacheKey = this.myRankKey('quiz');
-    if (!cacheKey) return null;
-    try {
-      return await this.cachedRead(cacheKey, async () => {
-        const myDoc = await getDoc(doc(db, 'quizRankings', user.uid));
-        if (!myDoc.exists()) return null;
-        const myValue = (myDoc.data() as QuizRankingEntry).examBest;
-        const q = query(
-          collection(db, 'quizRankings'),
-          where('examBest', '>', myValue),
-          limit(RANK_SCAN_LIMIT)
-        );
-        return this.countPlusOne(q); // [FIX-QUOTA] 집계 카운트(1 read)
-      });
-    } catch {
       return null;
     }
   }

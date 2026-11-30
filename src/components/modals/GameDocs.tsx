@@ -15,7 +15,7 @@
 //   세이브에 굳은 한국어 이름). 어쩔 수 없는 몇 줄만 `vk`(번역되는 값)를 쓴다.
 //
 // [단일 출처] 숫자를 손으로 적으면 밸런스를 고칠 때마다 문서가 조용히 낡는다.
-//   코드에서 끌어올 수 있는 값(퀴즈 마일스톤·팩 정의·레어도 가중치·폼 개수)은
+//   코드에서 끌어올 수 있는 값(팩 정의·레어도 가중치·폼 개수)은
 //   import 해서 표를 만든다. 나머지는 `src`에 소스 파일명을 적어 두었다(개발용 메모 —
 //   화면에는 나가지 않는다).
 
@@ -28,10 +28,8 @@ import {
   ModalOverlay, ModalBox, ModalHeader, ModalTitle, ModalCloseBtn,
   modalPadX, ModalTabBtn,
 } from '../shared/modal.styles';
-import { getExamMilestones, getKindMilestones } from '../../services/QuizService';
 import { PACK_DEFS, MERGE_COPIES, MAX_STARS, CARDS_PER_PACK } from '../../services/CardService';
 import { RARITY_WEIGHTS, MEGA_EVOLUTIONS, GIGANTAMAX_FORMS, FUSION_DATA } from '../../data/evolution';
-import { RANKED_ROUND_SIZE, ROUND_SIZES, QUIZ_BOARD_KEYS } from '../../types/quiz';
 
 type TFunc = (key: string, params?: Record<string, string | number>) => string;
 
@@ -50,15 +48,15 @@ type Row = { k: string; v?: string; vk?: string };
  */
 type Section = { k: string; src?: string; rows: Row[]; foot?: string };
 
-type TabId = 'single' | 'multi' | 'cards' | 'quiz';
+type TabId = 'single' | 'multi' | 'cards';
 /** 바깥(메인 메뉴·가이드)에서 열 탭을 지정할 때 쓰는 이름. */
 export type DocsTab = TabId;
 
 const TAB_COLOR: Record<TabId, BtnColor> = {
-  single: 'blue', multi: 'teal', cards: 'purple', quiz: 'cyan',
+  single: 'blue', multi: 'teal', cards: 'purple',
 };
 
-const TABS: TabId[] = ['single', 'multi', 'cards', 'quiz'];
+const TABS: TabId[] = ['single', 'multi', 'cards'];
 
 /** 최종 갱신일. 수치를 고치면 여기도 같이 올린다. */
 const UPDATED = '2026-08-30';
@@ -231,70 +229,10 @@ const cardsSections = (): Section[] => [
   },
 ];
 
-const quizSections = (): Section[] => {
-  /** "코인 · 별조각" 두 칸. 단위 말은 섹션 제목이 지고 값은 숫자만 남긴다. */
-  const money = (m: { coins: number; starShards: number }) => `${m.coins} · ${m.starShards}`;
-  const sum = (list: readonly { coins: number; starShards: number }[]) => ({
-    coins: list.reduce((a, m) => a + m.coins, 0),
-    starShards: list.reduce((a, m) => a + m.starShards, 0),
-  });
-  const exam = getExamMilestones();
-  const kind = getKindMilestones();
-
-  return [
-    {
-      k: 'docs.quiz.round',
-      rows: [
-        { k: 'docs.quiz.roundSizes', v: ROUND_SIZES.join(' / ') },
-        { k: 'docs.quiz.ranked',     v: `${RANKED_ROUND_SIZE}` },
-      ],
-      foot: 'docs.quiz.roundFoot',
-    },
-    {
-      // 마일스톤 표는 코드에서 뽑는다 — 액수를 고쳐도 문서가 같이 움직인다.
-      k: 'docs.quiz.examReward', src: 'services/QuizService.ts',
-      rows: [
-        ...exam.map(m => ({ k: `docs.quiz.at|${m.threshold}`, v: money(m) })),
-        { k: 'docs.quiz.total', v: money(sum(exam)) },
-      ],
-      foot: 'docs.quiz.examRewardFoot',
-    },
-    {
-      k: 'docs.quiz.kindReward',
-      rows: [
-        ...kind.map(m => ({ k: `docs.quiz.at|${m.threshold}`, v: money(m) })),
-        { k: 'docs.quiz.total', v: money(sum(kind)) },
-      ],
-      foot: 'docs.quiz.kindRewardFoot',
-    },
-    {
-      k: 'docs.quiz.rank', src: 'services/DatabaseService.ts',
-      rows: [
-        { k: 'docs.quiz.boards',  v: `${QUIZ_BOARD_KEYS.length}` },
-        { k: 'docs.quiz.reset',   vk: 'docs.quiz.resetV' },
-        { k: 'docs.quiz.needLogin', vk: 'docs.quiz.needLoginV' },
-      ],
-      foot: 'docs.quiz.rankFoot',
-    },
-    {
-      k: 'docs.quiz.speed', src: 'services/QuizRoomService.ts',
-      rows: [
-        { k: 'docs.quiz.speedTime',  v: '0 ~ 100' },
-        { k: 'docs.quiz.speedOrder', v: '+50 · +30 · +15' },
-        { k: 'docs.quiz.speedMiss',  v: '0' },
-        { k: 'docs.quiz.speedRound', v: '10 / 20 / 30' },
-        { k: 'docs.quiz.speedSec',   v: '10 / 15 / 20' },
-      ],
-      foot: 'docs.quiz.speedFoot',
-    },
-  ];
-};
-
 const SECTIONS: Record<TabId, () => Section[]> = {
   single: singleSections,
   multi:  multiSections,
   cards:  cardsSections,
-  quiz:   quizSections,
 };
 
 // ─── 컴포넌트 ────────────────────────────────────────────────────────────────

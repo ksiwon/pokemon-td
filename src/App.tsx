@@ -36,7 +36,7 @@ import { FloatingSettings } from "./components/ui/FloatingSettings";
 import { ToastHost } from "./components/shared/Toast";
 
 // [PERF] 라우트 레벨 코드 스플리팅 — 초기 로드는 로그인/메뉴만.
-//   무거운 서브트리(게임 UI, 카드, 퀴즈 은행, 스토리 대사, 멀티 로비)는 진입 시 로드.
+//   무거운 서브트리(게임 UI, 카드, 스토리 대사, 멀티 로비)는 진입 시 로드.
 //   (서비스 싱글톤들은 main 청크에 남음 — SaveService/GameManager가 정적 참조하기 때문)
 
 /**
@@ -54,7 +54,6 @@ const MapSelector = lazyRoute(() => import("./components/ui/MapSelector").then(m
 const GameLayout = lazyRoute(() => import("./components/game/GameLayout").then(m => ({ default: m.GameLayout })));
 const StorySelector = lazyRoute(() => import('./components/story/StorySelector').then(m => ({ default: m.StorySelector })));
 const CardLabView = lazyRoute(() => import("./components/cards/CardLabView").then(m => ({ default: m.CardLabView })));
-const QuizView = lazyRoute(() => import("./components/quiz/QuizView").then(m => ({ default: m.QuizView })));
 
 const fadeIn = keyframes`from { opacity: 0; } to { opacity: 1; }`;
 
@@ -307,12 +306,6 @@ function App() {
       <Route path="/cards" element={
         <ProtectedRoute>
           <CardLabView />
-        </ProtectedRoute>
-      } />
-
-      <Route path="/quiz" element={
-        <ProtectedRoute>
-          <QuizView />
         </ProtectedRoute>
       } />
 

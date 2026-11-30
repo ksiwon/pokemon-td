@@ -58,8 +58,8 @@ const FINISHED_GAME_TTL = 5 * 60 * 1000;           // [V5] 종료된 게임 정�
 const CLEANUP_INTERVAL = 10 * 60 * 1000;           // 10분 간격
 
 // [FREE-2] 무료 플랜 동시 연결 100개 보호. 예산은 rtdbBudget에서 단독 관리한다 —
-//   퀴즈 속도전이 같은 100개를 나눠 쓰므로 여기서 독자적으로 정하면 합계가 한도를 넘는다.
-//   (12방 → 4방으로 축소 = 32연결. 남은 몫 64연결이 퀴즈 속도전 8방 × 8명)
+//   RTDB를 쓰는 기능이 늘면 같은 100개를 나눠 써야 하므로 여기서 독자적으로 정하지 않는다.
+//   (현재 12방 × 8명 = 96연결 — 퀴즈 속도전이 Pokuiz로 이사하며 4방에서 되돌림)
 const MAX_ACTIVE_ROOMS = TD_MAX_ACTIVE_ROOMS;
 
 /**
@@ -123,11 +123,11 @@ class MultiplayerService {
   }
 
   /**
-   * [FREE-TIER] TD 멀티가 아닌 기능(퀴즈 속도전 등)이 RTDB 연결 슬롯을 빌릴 때.
+   * [FREE-TIER] 방에 들어가지 않는 짧은 작업(withRtdb)이 RTDB 연결 슬롯을 빌릴 때.
    * firebase.ts 주석대로 "언제 반납할지"는 이 서비스가 단독으로 판단해야 하므로,
    * 다른 서비스가 releaseRtdbConnection()을 직접 부르지 않고 이 참조 카운트에 합류한다.
    * (두 곳에서 각자 세면 한쪽이 살아 있는데 소켓을 끊어 버린다.)
-   * TD 전용 정리 타이머(startAutoCleanup)는 켜지 않는다 — 퀴즈 유저가 TD 방 목록을 읽을 이유가 없다.
+   * TD 전용 정리 타이머(startAutoCleanup)는 켜지 않는다 — 잠깐 빌리는 쪽이 방 목록 정리까지 떠안을 이유가 없다.
    */
   acquireRtdb(): void {
     this._multiplayerRefs++;
@@ -165,8 +165,9 @@ class MultiplayerService {
 
   /**
    * "지금 연결을 끊으면 안 된다"고 말할 수 있는 외부 판정자.
-   * TD 방 여부는 이 서비스가 알지만 퀴즈 속도전 방은 모른다. 반납 판단은 한 곳에서만
-   * 해야 하므로(firebase.ts 주석) 다른 서비스가 자기 상태를 여기에 등록한다.
+   * TD 방 여부는 이 서비스가 알지만 RTDB를 쓰는 다른 기능의 상태는 모른다. 반납 판단은
+   * 한 곳에서만 해야 하므로(firebase.ts 주석) 다른 서비스가 자기 상태를 여기에 등록한다.
+   * (지금은 등록하는 곳이 없다 — 예전 사용처였던 퀴즈 속도전은 Pokuiz로 이사했다.)
    */
   private rtdbBusyProbes: Array<() => boolean> = [];
   registerRtdbBusyProbe(probe: () => boolean): void {
@@ -181,7 +182,7 @@ class MultiplayerService {
   private maybeReleaseConnection(): void {
     if (this._multiplayerRefs > 0) return;
     if (this.getCurrentRoomId()) return;
-    // 퀴즈 속도전 방 등 다른 기능이 방에 들어가 있으면 끊지 않는다.
+    // RTDB를 쓰는 다른 기능이 방에 들어가 있으면 끊지 않는다.
     if (this.rtdbBusyProbes.some(p => { try { return p(); } catch { return false; } })) return;
     this.stopAutoCleanup();
     releaseRtdbConnection();

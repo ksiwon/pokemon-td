@@ -413,9 +413,9 @@ ${motionSafe(css`animation: ${flash} 600ms ease-out;`)}
 
 ## 마이그레이션 현황
 
-**전 화면 완료.** 51개 파일이 이 시스템을 쓴다 — 메인메뉴 · 로그인 · 인게임
+**전 화면 완료.** 47개 파일이 이 시스템을 쓴다 — 메인메뉴 · 로그인 · 인게임
 (HUD·상점·시너지·캔버스 오버레이) · 맵선택 · 스토리(선택·오프닝·엔딩) ·
-미니 포켓 8종 · 퀴즈 4종 · 멀티 5종 · 모달 13종(자료실 포함) · 토스트 ·
+미니 포켓 8종 · 멀티 5종 · 모달 13종(자료실 포함) · 토스트 ·
 인증 로딩 화면.
 
 `components/` 아래 **모든 파일**이 토큰·믹스인·모달 스타일 중 하나 이상을 쓴다.
@@ -497,8 +497,8 @@ styled-components 토큰이 애초에 닿지 않는 표면이라 그 숫자는 '
 ```bash
 npm run dev          # 먼저 띄워 둔다 (5180)
 npm run shots        # 전체
-npm run shots docsQuiz menu@mobile
+npm run shots docsMulti menu@mobile
 ```
 
-로그인이 필요한 화면(멀티 로비·속도전 방)은 localhost가 API 키 리퍼러 제한에
+로그인이 필요한 화면(멀티 로비)은 localhost가 API 키 리퍼러 제한에
 막혀 못 찍는다 — 배포본에서만 확인할 수 있다.
