@@ -722,7 +722,7 @@
     "roomOf": "{name}'s Room",
     "errRoomLimit": "The server is busy. Please try again shortly or join an existing room. (Too many active rooms)",
     "checkingRejoin": "Checking for active session...",
-    "title": "Multiplayer Lobby",
+    "title": "PvP Lobby",
     "back": "Back",
     "createRoom": "Create Room",
     "emptyList": "No rooms created.",
@@ -737,7 +737,6 @@
     "players": "Players",
     "readyOn": "Ready",
     "readyWait": "Waiting",
-    "addAI": "Add AI",
     "btnReadyCancel": "Cancel Ready",
     "btnReady": "Ready",
     "btnStart": "Start Game",
@@ -759,7 +758,10 @@
     "emptyHintCreate": "Try creating a room yourself",
     "refresh": "Refresh room list",
     "playersCount": "{cur} / {max} players",
-    "emptySlot": "— Waiting —"
+    "emptySlot": "— Waiting —",
+    "needHumans": "PvP needs at least 2 players to start.",
+    "errAiNotAllowed": "AI cannot be added to a PvP room. Use vs AI to play against bots.",
+    "leaverNote": "If someone leaves mid-game, an AI takes over their seat and their rating is settled at their rank at that moment."
   },
   "battle": {
     "roundLabel": "ROUND {round}",
@@ -847,10 +849,10 @@
       "label": " Multiplayer",
       "slide0": {
         "title": "Multiplayer Mode",
-        "desc": "Up to 8 players compete in tower defense simultaneously\nin a PvP battle mode!",
-        "d0": "Create a room or join an existing one",
-        "d1": "Fill slots with AI bots",
-        "d2": "Game starts when all players are ready"
+        "desc": "Up to 8 players run tower defense simultaneously\nand compete in a battle mode!",
+        "d0": "vs AI: start right away against AI bots (works offline)",
+        "d1": "vs Players: create or join a room and battle other people",
+        "d2": "Rating only changes in vs Players"
       },
       "slide1": {
         "title": "Phase Flow",
@@ -916,7 +918,7 @@
     "singlePlay": "Single Player",
     "singlePlayDesc": "Solo tower defense experience",
     "multiPlay": "Multiplayer",
-    "multiPlayDesc": "Defense X TFT Battle",
+    "multiPlayDesc": "vs AI · vs Players",
     "walletCoins": "Coins",
     "walletShards": "Star shards",
     "myInfo": "My Info",
@@ -933,9 +935,10 @@
     "gameTitle": "Pokémon Aegis",
     "ratingLabel": "⭐ Rating: {rating}",
     "offlineBadge": "Offline Mode",
-    "offlineBannerDesc": "Multiplayer and rankings are temporarily unavailable due to free-server limits. Single Player and Story Mode work normally.",
-    "offlineMultiBlocked": "Multiplayer is not available in offline mode.\nDue to free-server limits, only Single Player and Story Mode are available.",
-    "offlineRankingBlocked": "Rankings / Hall of Fame are not available in offline mode."
+    "offlineBannerDesc": "PvP and rankings are temporarily unavailable due to free-server limits. Single Player, Story Mode and vs AI work normally.",
+    "offlineMultiBlocked": "PvP is not available in offline mode.\nvs AI still works offline.",
+    "offlineRankingBlocked": "Rankings / Hall of Fame are not available in offline mode.",
+    "multiPlayDescOffline": "vs AI works offline"
   },
   "multiGameOver": {
     "title": "Game Over!",
@@ -952,7 +955,11 @@
     "towersPlaced": "Towers Placed",
     "goldLeft": "Gold Left",
     "backToMenu": "Main Menu",
-    "placement": "#{rank} Place"
+    "placement": "#{rank} Place",
+    "tagSub": "Sub AI",
+    "tagLeft": "Left",
+    "reward": "Rewards",
+    "pveNote": "vs AI pays {pct}% of PvP rewards."
   },
   "gameLayout": {
     "navAchievements": "Achievements",
@@ -974,7 +981,9 @@
     "toastConsolation": "+{gold}G Consolation",
     "achUnlocked": "Achievement Unlocked",
     "achFirstTime": " (First Time!)",
-    "notEnoughMoneyPicker": "Not enough gold!"
+    "notEnoughMoneyPicker": "Not enough gold!",
+    "leaveConfirmPve": "Quit this vs AI match?\nIt cannot be resumed, and you will not receive match rewards.",
+    "leaveConfirmPvp": "Leave this match?\nAn AI will take over your seat and you cannot rejoin. Your rating is settled at your current rank."
   },
   "login": {
     "defaultOfflineName": "Player",
@@ -998,7 +1007,7 @@
     "errNotAllowed": "This login method is not allowed.",
     "serverLimitedTitle": "⚠️ Free Server Limit Reached",
     "serverLimitedDesc": "The free server usage has been exceeded, so login is unavailable right now. For today, only Single Player and Story Mode can be played.",
-    "offlinePlay": "Play Offline (Single / Story)",
+    "offlinePlay": "Play Offline (Single / Story / vs AI)",
     "offlineHint": "Enjoy Single Player and Story Mode without logging in.",
     "brandTagline": "War of the Protectors",
     "feat1": "1025 Pokémon Tower Defense",
@@ -1406,19 +1415,19 @@
       },
       "multi_first_win": {
         "name": "First Win",
-        "desc": "Win your first multiplayer match"
+        "desc": "Win your first PvP match"
       },
       "multi_5wins": {
         "name": "Contender",
-        "desc": "Win 5 multiplayer matches"
+        "desc": "Win 5 PvP matches"
       },
       "multi_20wins": {
         "name": "Dominator",
-        "desc": "Win 20 multiplayer matches"
+        "desc": "Win 20 PvP matches"
       },
       "multi_50wins": {
         "name": "Champion",
-        "desc": "Win 50 multiplayer matches"
+        "desc": "Win 50 PvP matches"
       },
       "rating1000": {
         "name": "Silver Rank",
@@ -1578,7 +1587,13 @@
       "board": "Board",
       "myZone": "Your rows",
       "aiGrowth": "AI growth efficiency (easy / medium / hard)",
-      "arenaFoot": "Damage, type effectiveness and synergies are identical to Single. AI opponents grow the same way players do (+5% to all stats per level); difficulty only changes how fast."
+      "arenaFoot": "Damage, type effectiveness and synergies are identical to Single. AI opponents grow the same way players do (+5% to all stats per level); difficulty only changes how fast.",
+      "modes": "vs AI and vs Players",
+      "endCoins": "PvP end-of-match coins (1st → 8th)",
+      "endShards": "PvP end-of-match star shards (1st / 2nd–3rd / rest)",
+      "pveRate": "vs AI reward rate",
+      "subAi": "Difficulty of the AI that takes over a leaver (growth rate)",
+      "modesFoot": "vs AI runs entirely on this device, so it works offline; it does not affect rating or multiplayer win achievements. vs Players needs at least 2 people to start. When someone leaves mid-game, an AI inherits their Pokémon, gold and lives, and the leaver's rating is settled at their rank at that moment. Rating is computed from the ranking among human players only."
     }
   },
   "otherGames": {
@@ -1603,5 +1618,41 @@
         "line": "Pokémon HeartGold in 3D, in your browser"
       }
     }
+  },
+  "multiMode": {
+    "title": "Multiplayer",
+    "sameRule": "Both modes share the same rules: defend the waves, then fight a team battle every 3 waves.",
+    "pveName": "vs AI",
+    "pveDesc": "Play alone against AI bots.",
+    "pveFact1": "Starts right away, no waiting",
+    "pveFact2": "Works offline",
+    "pveFact3": "No rating change · {pct}% rewards",
+    "pvpName": "vs Players",
+    "pvpDesc": "Create or join a room and battle other players.",
+    "pvpFact1": "Starts with 2 or more players",
+    "pvpFact2": "Your rating goes up or down",
+    "pvpFact3": "An AI takes over for anyone who leaves",
+    "pvpOffline": "PvP is not available in offline mode.\nvs AI still works offline.",
+    "pvpOfflineShort": "Unavailable in offline mode",
+    "pveSetupTitle": "vs AI Setup",
+    "aiCount": "Number of AI",
+    "aiCountHint": "{n} players including you.",
+    "aiDifficulty": "AI Difficulty",
+    "diff": {
+      "easy": "Easy",
+      "medium": "Medium",
+      "hard": "Hard",
+      "mixed": "Mixed"
+    },
+    "diffHint": {
+      "easy": "AI grows slowly. A good place to start.",
+      "medium": "The standard difficulty.",
+      "hard": "AI grows fast and goes for synergies and Mega Evolution.",
+      "mixed": "A mix of Easy, Medium and Hard AI."
+    },
+    "start": "Start Game",
+    "starting": "Starting...",
+    "startFailed": "Could not start the game. Please try again.",
+    "pveNote": "vs AI does not affect your rating, and pays {pct}% of the PvP coin and star shard rewards."
   }
 }

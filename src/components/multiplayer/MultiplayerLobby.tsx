@@ -8,7 +8,7 @@ import { Emoji } from '../shared/Emoji';
 import { Screen as Root, ScreenBackBtn as BackBtn, ScreenBody, SectionLabel } from '../shared/screen';
 import { media, lMedia } from '../../utils/responsive.utils';
 import { multiplayerService, MP_ERROR } from '../../services/MultiplayerService';
-import { Room, AIDifficulty } from '../../types/multiplayer';
+import { Room } from '../../types/multiplayer';
 import { MAPS, mapThumbnailById } from '../../data/maps';
 import { authService } from '../../services/AuthService';
 import { useTranslation } from '../../i18n';
@@ -18,19 +18,17 @@ import { AchievementsPanel } from '../modals/Achievements';
 import { HallOfFame } from '../modals/HallOfFame';
 import { Rankings } from '../modals/Rankings';
 import { showToast } from '../shared/Toast';
+import { MapPicker, DIFF_META, useMapLabel } from './MapPicker';
+
+// 유저 대전(PvP) 로비 — 사람끼리만 모인다.
+//   AI 를 방에 넣는 버튼은 없다(AI 와 하려면 AI 대전으로 간다 — MultiModeSelect.tsx).
+//   게임 중에 누가 나가면 그 자리만 AI 가 이어받는다(MultiplayerService.handOverToAI).
 
 interface MultiplayerLobbyProps {
   onBack: () => void;
   onStartGame: (roomId: string, mapId: string) => void;
 }
 
-const DIFF_META: Record<string, { label: string; color: string }> = {
-  easiest: { label: 'EASIEST', color: C.plain },
-  easy:    { label: 'EASY',    color: C.green },
-  medium:  { label: 'MEDIUM',  color: C.blue },
-  hard:    { label: 'HARD',    color: C.orange },
-  expert:  { label: 'EXPERT',  color: C.red },
-};
 
 export const MultiplayerLobby = ({ onBack, onStartGame }: MultiplayerLobbyProps) => {
   const { t } = useTranslation();
@@ -165,12 +163,6 @@ export const MultiplayerLobby = ({ onBack, onStartGame }: MultiplayerLobbyProps)
     }
   };
 
-  const handleAddAI = async (difficulty: AIDifficulty) => {
-    if (currentRoom) {
-      try { await multiplayerService.addAI(currentRoom.id, difficulty); }
-      catch (err: any) { showToast(errText(err)); }
-    }
-  };
 
   const handleToggleReady = async () => {
     if (currentRoom) await multiplayerService.toggleReady(currentRoom.id);
@@ -210,9 +202,7 @@ export const MultiplayerLobby = ({ onBack, onStartGame }: MultiplayerLobbyProps)
     setRejoinableRoom(null); setView('list');
   };
 
-  const mapLabel = (map: { id: string; name: string }) =>
-    t(`mapData.${map.id}.name`) !== `mapData.${map.id}.name`
-      ? t(`mapData.${map.id}.name`) : map.name;
+  const mapLabel = useMapLabel();
 
   // 방 목록의 맵 이름은 **방 id가 아니라 방이 쓰는 맵 id**로 찾아야 한다.
   //   mapLabel(room)을 그대로 부르면 `mapData.<방id>.name`을 조회해 늘 빗나가고,
@@ -231,6 +221,8 @@ export const MultiplayerLobby = ({ onBack, onStartGame }: MultiplayerLobbyProps)
   const errText = (err: any): string => {
     const code = String(err?.message ?? '');
     if (code === MP_ERROR.ROOM_LIMIT) return t('lobby.errRoomLimit');
+    if (code === MP_ERROR.NEED_HUMANS) return t('lobby.needHumans');
+    if (code === MP_ERROR.AI_NOT_ALLOWED) return t('lobby.errAiNotAllowed');
     return code;
   };
 
@@ -333,26 +325,7 @@ export const MultiplayerLobby = ({ onBack, onStartGame }: MultiplayerLobbyProps)
         <Content>
           <CreateSection>
             <SectionLabel>{t('lobby.selectMap')}</SectionLabel>
-            <MapPickGrid>
-              {MAPS.map(map => {
-                const meta = DIFF_META[map.difficulty] ?? { label: map.difficulty, color: '#fff' };
-                const isSelected = selectedMap === map.id;
-                return (
-                  <MapPickCard
-                    key={map.id}
-                    $selected={isSelected}
-                    $color={meta.color}
-                    $img={map.backgroundImage ?? ""}
-                    onClick={() => setSelectedMap(map.id)}
-                  >
-                    <MapPickOverlay $selected={isSelected} $color={meta.color} />
-                    <MapPickBadge $color={meta.color}>{meta.label}</MapPickBadge>
-                    <MapPickName>{mapLabel(map)}</MapPickName>
-                    {isSelected && <MapPickCheck>✓</MapPickCheck>}
-                  </MapPickCard>
-                );
-              })}
-            </MapPickGrid>
+            <MapPicker selected={selectedMap} onSelect={setSelectedMap} />
             <ConfirmCreateBtn onClick={handleCreateRoom}>{t('lobby.createRoomAction')}</ConfirmCreateBtn>
           </CreateSection>
         </Content>
@@ -368,6 +341,10 @@ export const MultiplayerLobby = ({ onBack, onStartGame }: MultiplayerLobbyProps)
     const isHost = currentRoom.hostId === user?.uid;
     const currentPlayer = currentRoom.players.find(p => p.userId === user?.uid);
     const allReady = currentRoom.players.every(p => p.isReady);
+    // 유저 대전은 사람 둘부터다. (구버전 클라이언트가 넣은 AI 가 섞여 있어도 사람 수만 센다 —
+    // 서비스의 startGame 도 같은 조건으로 한 번 더 막는다.)
+    const humanCount = currentRoom.players.filter(p => !p.isAI).length;
+    const canStart = allReady && humanCount >= 2;
     const mapInfo = MAPS.find(m => m.id === currentRoom.mapId);
     const mapMeta = DIFF_META[mapInfo?.difficulty ?? ''] ?? { label: '', color: '#fff' };
 
@@ -438,19 +415,6 @@ export const MultiplayerLobby = ({ onBack, onStartGame }: MultiplayerLobbyProps)
                   ))}
                 </PlayerGrid>
 
-                {/* AI buttons */}
-                {isHost && currentRoom.players.length < currentRoom.maxPlayers && (
-                  <AISection>
-                    <SectionLabel>{t('lobby.addAI')}</SectionLabel>
-                    <AIBtnRow>
-                      {(['easy','medium','hard'] as AIDifficulty[]).map(d => (
-                        <AIAddBtn key={d} onClick={() => handleAddAI(d)}>
-                          + {d.charAt(0).toUpperCase() + d.slice(1)} AI
-                        </AIAddBtn>
-                      ))}
-                    </AIBtnRow>
-                  </AISection>
-                )}
 
                 {/* Action buttons */}
                 <ActionRow>
@@ -465,12 +429,16 @@ export const MultiplayerLobby = ({ onBack, onStartGame }: MultiplayerLobbyProps)
                   {isHost && (
                     <StartGameBtn
                       onClick={handleStartGame}
-                      disabled={!allReady || currentRoom.players.length < 2}
+                      disabled={!canStart}
                     >
                       {t('lobby.btnStart')}
                     </StartGameBtn>
                   )}
                 </ActionRow>
+                {/* 왜 시작이 안 되는지, 그리고 나가면 어떻게 되는지 — 방 안에서 한 번은 읽힌다. */}
+                <RoomNote>
+                  {humanCount < 2 ? t('lobby.needHumans') : t('lobby.leaverNote')}
+                </RoomNote>
               </RoomPlayersArea>
             </RoomLayout>
           </Content>
@@ -687,61 +655,7 @@ const JoinBtn = styled.button`
 
 const CreateSection = styled.div`max-width: 860px; margin: 0 auto;`;
 
-const MapPickGrid = styled.div`
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: ${SP.sm}; margin: 0 auto ${SP.lg}; justify-content: center;
-  ${media.tablet}   { grid-template-columns: repeat(2,1fr); }
-  ${media.mobile}   { grid-template-columns: repeat(2,1fr); }
-  ${lMedia.phoneSm} { grid-template-columns: repeat(3,1fr); gap: ${SP.xs}; }
-`;
-
-/** 맵 카드 — 썸네일 위라 창틀 PNG를 못 쓴다. 맵 선택 화면과 같은 하드 2겹 테두리. */
-const MapPickCard = styled.div<{ $selected: boolean; $color: string; $img: string }>`
-  position: relative; overflow: hidden;
-  height: 120px; cursor: pointer;
-  background-image: url(${p => p.$img}); background-size: cover; background-position: center;
-  background-color: ${C.ink};
-  image-rendering: pixelated;
-  border: ${SCALE}px solid ${C.ink};
-  box-shadow: inset 0 0 0 ${SCALE}px ${p => (p.$selected ? p.$color : C.divider)};
-  @media (hover: hover) { &:hover { box-shadow: inset 0 0 0 ${SCALE}px ${p => p.$color}; } }
-  ${media.mobile}   { height: 90px; }
-  ${lMedia.phoneSm} { height: 80px; }
-`;
-
-const MapPickOverlay = styled.div<{ $selected: boolean; $color: string }>`
-  position: absolute; inset: 0;
-  background: linear-gradient(180deg, rgba(22,27,40,0.15) 0%, rgba(22,27,40,0.8) 100%);
-`;
-
-const MapPickBadge = styled.div<{ $color: string }>`
-  ${pixelBold}
-  position: absolute; top: ${SP.xs}; left: ${SP.xs};
-  background: ${C.panelSunk};
-  border: 2px solid ${C.ink};
-  color: ${p => p.$color}; font-size: ${FONT.sm}; line-height: 1.3;
-  padding: 0 ${SP.xs};
-`;
-
-const MapPickName = styled.div`
-  ${pixelBold}
-  position: absolute; bottom: ${SP.xs}; left: ${SP.sm}; right: ${SP.sm};
-  font-size: ${FONT.sm}; color: ${C.text};
-  text-shadow: 1px 1px 0 ${C.ink};
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-`;
-
-/** 선택 표시 — 원이 아니라 네모. */
-const MapPickCheck = styled.div`
-  ${pixelBold}
-  position: absolute; top: ${SP.xs}; right: ${SP.xs};
-  width: 20px; height: 20px;
-  background: ${C.green};
-  border: 2px solid ${C.ink};
-  display: flex; align-items: center; justify-content: center;
-  font-size: ${FONT.sm}; color: ${C.ink};
-  text-shadow: none;
-`;
+// 맵 고르기 격자는 MapPicker.tsx 로 옮겼다(AI 대전 준비 화면과 같이 쓴다).
 
 const ConfirmCreateBtn = styled.button`
   ${btn('blue')}
@@ -871,21 +785,14 @@ const EmptySlot = styled.div`
   font-size: ${FONT.sm}; color: ${C.textDim};
 `;
 
-const AISection = styled.div`margin-bottom: ${SP.lg};`;
-
-const AIBtnRow = styled.div`display: flex; gap: ${SP.sm}; flex-wrap: wrap;`;
-
-const AIAddBtn = styled.button`
-  ${btnThin('plain')}
-  ${pixelBold}
-  flex: 1; padding: ${SP.xs} ${SP.md};
-  color: ${C.textSub};
-  font-size: ${FONT.sm};
-  min-width: 90px;
-  ${focusRing}
-`;
-
 const ActionRow = styled.div`display: flex; gap: ${SP.sm};`;
+
+/** 시작 버튼 아래 한 줄 안내. */
+const RoomNote = styled.p`
+  ${pixelText}
+  margin: ${SP.sm} 0 0;
+  font-size: ${FONT.sm}; color: ${C.textSub}; word-break: keep-all;
+`;
 
 const ToggleReadyBtn = styled.button<{ $ready: boolean }>`
   ${p => btn(p.$ready ? 'gold' : 'green')}

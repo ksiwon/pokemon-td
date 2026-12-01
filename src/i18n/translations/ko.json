@@ -729,7 +729,7 @@
     "errNotAllowed": "허용되지 않은 로그인 방식입니다",
     "serverLimitedTitle": "⚠️ 무료 서버 한계 도달",
     "serverLimitedDesc": "현재 무료 서버 사용량을 초과하여 로그인할 수 없습니다. 오늘은 싱글 플레이와 스토리 모드만 이용할 수 있습니다.",
-    "offlinePlay": "오프라인으로 플레이 (싱글·스토리)",
+    "offlinePlay": "오프라인으로 플레이 (싱글·스토리·AI 대전)",
     "offlineHint": "로그인 없이 싱글 플레이와 스토리 모드를 즐길 수 있어요",
     "brandTagline": "지키는 자들의 전쟁",
     "feat1": "1025종 포켓몬 타워 디펜스",
@@ -753,7 +753,7 @@
   "lobby": {
     "roomOf": "{name}의 방",
     "errRoomLimit": "서버가 혼잡합니다. 잠시 후 다시 시도하거나 기존 방에 참가해주세요. (최대 동시 방 수 초과)",
-    "title": "멀티플레이어 로비",
+    "title": "유저 대전 로비",
     "back": "뒤로 가기",
     "createRoom": "방 만들기",
     "emptyList": "생성된 방이 없습니다.",
@@ -768,7 +768,6 @@
     "players": "플레이어",
     "readyOn": "준비 완료",
     "readyWait": "준비 대기중",
-    "addAI": "AI 추가",
     "btnReadyCancel": "준비 취소",
     "btnReady": "준비",
     "btnStart": "게임 시작",
@@ -791,7 +790,10 @@
     "emptyHintCreate": "방을 직접 만들어보세요",
     "refresh": "방 목록 새로고침",
     "playersCount": "{cur} / {max} 플레이어",
-    "emptySlot": "— 대기 중 —"
+    "emptySlot": "— 대기 중 —",
+    "needHumans": "유저 대전은 사람 2명 이상이 모여야 시작할 수 있습니다.",
+    "errAiNotAllowed": "유저 대전에는 AI를 추가할 수 없습니다. AI와 겨루려면 AI 대전을 이용해 주세요.",
+    "leaverNote": "게임 중에 나가면 그 자리는 AI가 이어받고, 나간 사람의 레이팅은 그 시점 순위로 정산됩니다."
   },
   "battle": {
     "roundLabel": "ROUND {round}",
@@ -879,10 +881,10 @@
       "label": " 멀티 플레이",
       "slide0": {
         "title": "멀티플레이 모드",
-        "desc": "최대 8인이 동시에 타워 디펜스를 진행하며\n서로 경쟁하는 PvP 배틀 모드입니다!",
-        "d0": "방 만들기 또는 기존 방 참가",
-        "d1": "AI 봇으로 인원 자동 채움 가능",
-        "d2": "모든 플레이어 준비 완료 시 게임 시작"
+        "desc": "최대 8인이 동시에 타워 디펜스를 진행하며\n서로 경쟁하는 배틀 모드입니다!",
+        "d0": "AI 대전: 혼자서 AI 봇들과 바로 시작 (오프라인 가능)",
+        "d1": "유저 대전: 방을 만들거나 참가해 사람끼리 겨루기",
+        "d2": "레이팅은 유저 대전에서만 변동됩니다"
       },
       "slide1": {
         "title": "페이즈 흐름",
@@ -948,7 +950,7 @@
     "singlePlay": "싱글 플레이",
     "singlePlayDesc": "포켓몬 타워 디펜스",
     "multiPlay": "멀티 플레이",
-    "multiPlayDesc": "디펜스 X TFT 배틀",
+    "multiPlayDesc": "AI 대전 · 유저 대전",
     "walletCoins": "코인",
     "walletShards": "별조각",
     "myInfo": "내 정보",
@@ -965,9 +967,10 @@
     "gameTitle": "포켓몬 아이기스",
     "ratingLabel": "⭐ Rating: {rating}",
     "offlineBadge": "오프라인 모드",
-    "offlineBannerDesc": "무료 서버 한계로 멀티플레이·랭킹은 일시적으로 이용할 수 없습니다. 싱글 플레이와 스토리 모드는 정상 이용 가능합니다.",
-    "offlineMultiBlocked": "오프라인 모드에서는 멀티플레이를 이용할 수 없습니다.\n무료 서버 한계로 인해 싱글 플레이와 스토리 모드만 이용 가능합니다.",
-    "offlineRankingBlocked": "오프라인 모드에서는 랭킹/전당을 이용할 수 없습니다."
+    "offlineBannerDesc": "무료 서버 한계로 유저 대전·랭킹은 일시적으로 이용할 수 없습니다. 싱글 플레이, 스토리 모드, AI 대전은 정상 이용 가능합니다.",
+    "offlineMultiBlocked": "오프라인 모드에서는 유저 대전을 이용할 수 없습니다.\nAI 대전은 오프라인에서도 플레이할 수 있습니다.",
+    "offlineRankingBlocked": "오프라인 모드에서는 랭킹/전당을 이용할 수 없습니다.",
+    "multiPlayDescOffline": "AI 대전은 오프라인에서도 됩니다"
   },
   "multiGameOver": {
     "title": "게임 종료!",
@@ -984,7 +987,11 @@
     "towersPlaced": "배치 타워",
     "goldLeft": "남은 골드",
     "backToMenu": "메인 메뉴로",
-    "placement": "{rank}등"
+    "placement": "{rank}등",
+    "tagSub": "대체 AI",
+    "tagLeft": "이탈",
+    "reward": "이번 판 보상",
+    "pveNote": "AI 대전 보상은 유저 대전의 {pct}%입니다."
   },
   "gameLayout": {
     "navAchievements": "업적",
@@ -1006,7 +1013,9 @@
     "toastConsolation": "+{gold}G 위로금",
     "achUnlocked": "업적 달성",
     "achFirstTime": " (첫 달성!)",
-    "notEnoughMoneyPicker": "골드가 부족합니다!"
+    "notEnoughMoneyPicker": "골드가 부족합니다!",
+    "leaveConfirmPve": "AI 대전을 그만두시겠습니까?\n이 판은 이어서 할 수 없으며, 결과 보상도 받을 수 없습니다.",
+    "leaveConfirmPvp": "게임에서 나가시겠습니까?\n나간 자리는 AI가 이어받으며 다시 들어올 수 없습니다. 레이팅은 지금 순위로 정산됩니다."
   },
   "multiView": {
     "playerRank": "플레이어 순위",
@@ -1406,19 +1415,19 @@
       },
       "multi_first_win": {
         "name": "첫 승리",
-        "desc": "멀티플레이 첫 승리"
+        "desc": "유저 대전 첫 승리"
       },
       "multi_5wins": {
         "name": "승부사",
-        "desc": "멀티플레이 5승"
+        "desc": "유저 대전 5승"
       },
       "multi_20wins": {
         "name": "지배자",
-        "desc": "멀티플레이 20승"
+        "desc": "유저 대전 20승"
       },
       "multi_50wins": {
         "name": "최강자",
-        "desc": "멀티플레이 50승"
+        "desc": "유저 대전 50승"
       },
       "rating1000": {
         "name": "실버 등급",
@@ -1578,7 +1587,13 @@
       "board": "보드",
       "myZone": "내 배치 열",
       "aiGrowth": "AI 성장 효율 (쉬움 · 보통 · 어려움)",
-      "arenaFoot": "데미지 공식·타입 상성·시너지는 싱글과 완전히 같습니다. AI 봇도 사람과 같은 방식으로 성장하고(레벨당 전 스탯 +5%), 난이도에 따라 그 속도만 달라집니다."
+      "arenaFoot": "데미지 공식·타입 상성·시너지는 싱글과 완전히 같습니다. AI 봇도 사람과 같은 방식으로 성장하고(레벨당 전 스탯 +5%), 난이도에 따라 그 속도만 달라집니다.",
+      "modes": "AI 대전과 유저 대전",
+      "endCoins": "유저 대전 종료 코인 (1위 → 8위)",
+      "endShards": "유저 대전 종료 별조각 (1위 / 2~3위 / 그 외)",
+      "pveRate": "AI 대전 보상 비율",
+      "subAi": "이탈 자리를 이어받는 AI 난이도 (성장 효율)",
+      "modesFoot": "AI 대전은 이 기기 안에서만 진행되어 오프라인에서도 플레이할 수 있으며, 레이팅과 멀티 승리 업적에는 반영되지 않습니다. 유저 대전은 사람 2명 이상이 모여야 시작됩니다. 게임 중에 나간 사람의 자리는 포켓몬·골드·라이프를 그대로 넘겨받은 AI가 이어받고, 나간 사람의 레이팅은 그 시점 순위로 정산됩니다. 레이팅은 사람끼리의 순위로만 계산합니다."
     }
   },
   "otherGames": {
@@ -1603,5 +1618,41 @@
         "line": "포켓몬 하트골드를 브라우저에서 3D로"
       }
     }
+  },
+  "multiMode": {
+    "title": "멀티플레이",
+    "sameRule": "두 모드의 규칙은 같습니다. 웨이브를 막고, 3웨이브마다 팀 배틀을 치릅니다.",
+    "pveName": "AI 대전",
+    "pveDesc": "혼자서 AI 봇들과 겨룹니다.",
+    "pveFact1": "기다림 없이 바로 시작합니다",
+    "pveFact2": "오프라인에서도 플레이할 수 있습니다",
+    "pveFact3": "레이팅 변동 없음 · 보상 {pct}%",
+    "pvpName": "유저 대전",
+    "pvpDesc": "방을 만들거나 참가해 다른 유저와 겨룹니다.",
+    "pvpFact1": "사람 2명 이상이 모이면 시작합니다",
+    "pvpFact2": "결과에 따라 레이팅이 변동됩니다",
+    "pvpFact3": "중간에 나간 자리는 AI가 이어받습니다",
+    "pvpOffline": "오프라인 모드에서는 유저 대전을 이용할 수 없습니다.\nAI 대전은 오프라인에서도 플레이할 수 있습니다.",
+    "pvpOfflineShort": "오프라인 모드에서는 이용할 수 없습니다",
+    "pveSetupTitle": "AI 대전 준비",
+    "aiCount": "AI 수",
+    "aiCountHint": "나를 포함해 {n}명이 겨룹니다.",
+    "aiDifficulty": "AI 난이도",
+    "diff": {
+      "easy": "쉬움",
+      "medium": "보통",
+      "hard": "어려움",
+      "mixed": "섞기"
+    },
+    "diffHint": {
+      "easy": "AI가 천천히 성장합니다. 처음이시라면 여기서 시작해 보세요.",
+      "medium": "기본 난이도입니다.",
+      "hard": "AI가 빠르게 성장하고 시너지와 메가진화까지 챙깁니다.",
+      "mixed": "쉬움·보통·어려움 AI를 고루 섞습니다."
+    },
+    "start": "게임 시작",
+    "starting": "준비 중...",
+    "startFailed": "게임을 시작하지 못했습니다. 다시 시도해 주세요.",
+    "pveNote": "AI 대전은 레이팅에 반영되지 않으며, 코인·별조각 보상은 유저 대전의 {pct}%입니다."
   }
 }
