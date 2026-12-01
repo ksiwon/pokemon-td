@@ -425,6 +425,10 @@ firebase deploy --only firestore   # Firestore 규칙 (firestore.rules) — 변�
 AI 대전을 시작하면(`startLocalMatch`) 드라이버가 인메모리 구현으로 갈아 끼워지고, 같은 서비스 코드가 서버 없이 돈다.
 AI 는 "살아 있는 사람 중 userId 가 가장 작은 클라이언트"가 돌린다(`services/aiHost.ts`) — 그 사람이 나가면 다음 사람이 이어받는다.
 
+방장(`hostId`)은 방이 생긴 뒤로 바뀌지 않는다 — RTDB 규칙이 막는다(대기방 탈취 방지). 그래서 **대기방에서 방장이 나가면 방이 닫히고**,
+게임 중에 방장이 나가면 `hostId` 는 그대로 둔 채 자리만 AI에게 넘어간다(게임 중에는 `hostId` 를 읽지 않는다).
+이 규칙은 인메모리 구현도 흉내 내고(`assertRoomFrozenFields`), 이탈 흐름 전체가 규칙을 통과하는지는 `npm run rules:check` 가 에뮬레이터에서 확인한다.
+
 아래는 유저 대전의 흐름이다.
 
 ```
