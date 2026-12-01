@@ -60,7 +60,8 @@ import { WorkMilestoneModal } from "../modals/WorkMilestoneModal";
 import { authService } from "../../services/AuthService";
 import { PlayerGameState, GamePhase } from "../../types/multiplayer";
 import { aiPlayerManager } from "../../services/AIPlayer";
-import { syncAIHosting, noHumanLeft, notePresence, takeForfeits, resetPresenceTracking } from "../../services/aiHost";
+import { syncAIHosting, noHumanLeft, notePresence, takeForfeits, resetPresenceTracking, AWAY_MS } from "../../services/aiHost";
+import { onRtdbConnected } from "../../config/firebase";
 import { isAIPlayerId } from "../../utils/aiSeat";
 import { buildTowerDetails } from "../../game/towerFactory";
 import { fromWireAbility } from "../../utils/abilities";
@@ -717,7 +718,24 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
     const unsubP = multiplayerService.onPresenceUpdate(multiRoomId, (pres) => { presence = pres; evaluate(); });
     const unsubG = multiplayerService.onGameStateUpdate(multiRoomId, (pl) => { players = pl; evaluate(); });
     const iv = setInterval(evaluate, 15000);
-    return () => { unsubP(); unsubG(); clearInterval(iv); resetPresenceTracking(); };
+
+    // 내가 한동안(AWAY_MS 이상) 끊겼다 돌아왔다면, 그 사이 다른 사람이 AI 담당을 이어받았을 수 있다.
+    // 내 AI들은 끊긴 동안에도 혼자 돌고 있었으므로 그대로 이어 가면 그쪽이 쌓은 상태를 옛 값으로 덮는다.
+    // 내려놓고 서버 값에서 다시 시작한다(다음 evaluate 가 담당이면 다시 띄운다 — AIPlayer.adopt).
+    // AI 대전(로컬)에서는 연결 상태가 바뀌지 않아 아무 일도 없다.
+    let disconnectedAt: number | null = null;
+    const unsubC = onRtdbConnected(isConnected => {
+      if (!isConnected) { if (disconnectedAt === null) disconnectedAt = Date.now(); return; }
+      const wasAwayFor = disconnectedAt === null ? 0 : Date.now() - disconnectedAt;
+      disconnectedAt = null;
+      if (wasAwayFor >= AWAY_MS) {
+        console.log(`[GameLayout] Reconnected after ${Math.round(wasAwayFor / 1000)}s — re-adopting AI seats from server`);
+        aiPlayerManager.stopAll();
+        evaluate();
+      }
+    });
+
+    return () => { unsubP(); unsubG(); unsubC(); clearInterval(iv); resetPresenceTracking(); };
   }, [isMultiplayer, multiRoomId, user]);
 
   // ─── AI 정리 ────────────────────────────────────────────────────
