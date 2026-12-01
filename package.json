@@ -40,7 +40,8 @@
     "sim:balance": "cross-env SIM_BALANCE=1 vitest run --config vitest.sim.config.ts sim/tools/balance.sim.ts",
     "sim:gold": "cross-env SIM_GOLD=1 vitest run --config vitest.sim.config.ts sim/tools/goldValue.sim.ts",
     "rules:check": "firebase emulators:exec --only database --project demo-rulecheck \"node scripts/rulesCheck.mjs\"",
-    "e2e:pve": "node scripts/pveSmoke.mjs"
+    "e2e:pve": "node scripts/pveSmoke.mjs",
+    "data:stats": "node scripts/genPokemonStats.mjs"
   },
   "dependencies": {
     "@sentry/react": "^10.64.0",

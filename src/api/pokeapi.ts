@@ -1,5 +1,6 @@
 // src/api/pokeapi.ts
 import axios from 'axios';
+import pokemonStatsUrl from '../data/pokemonStats.json?url';
 import { EVOLUTION_CHAINS, getFinalEvolutionId, calculateRarity, RARITY_WEIGHTS, Rarity } from '../data/evolution';
 import { GameMove, MoveEffect } from '../types/game';
 import { rng as gameRng } from '../utils/rng';
@@ -363,6 +364,26 @@ class PokeAPIService {
     ) {
       console.log('[PokeAPI] 로컬캐시 사용 - 프리로드 즉시 완료');
       return;
+    }
+
+    // 묶어 둔 스탯표를 먼저 쓴다(scripts/genPokemonStats.mjs → src/data/pokemonStats.json).
+    // 예전에는 여기서 PokeAPI에 1025번 물었다 — 첫 방문자는 로딩 화면에서 20~30초를 기다렸다.
+    // 표는 따로 떨어진 파일이라 캐시가 없는 첫 방문 때만 받는다(52KB, 압축 6.5KB).
+    // 못 받으면 아래의 예전 경로가 빠진 것만 채운다 — getStatOnly 는 캐시에 있으면 요청하지 않는다.
+    // import() 가 아니라 fetch 로 받는다: 조각 파일 import 가 실패하면 앱의 '새 배포 감지 → 새로고침'
+    // 장치가 먼저 움직여서, 여기의 catch 로 넘어오지 않는다.
+    try {
+      const res = await fetch(pokemonStatsUrl);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const bundled = (await res.json()) as StatOnlyData[];
+      // 없는 경로는 SPA 폴백이 index.html 을 200 으로 돌려준다 — 모양까지 확인한다.
+      if (!Array.isArray(bundled) || bundled.length < MAX_ID * 0.95) throw new Error('unexpected shape');
+      for (const d of bundled) {
+        if (!this.statCache.has(d.id)) this.statCache.set(d.id, d);
+      }
+      console.log(`[PokeAPI] 묶음 스탯표 사용: ${bundled.length}마리`);
+    } catch (e) {
+      console.warn('[PokeAPI] 묶음 스탯표를 받지 못했다 — PokeAPI에서 직접 받는다', e);
     }
 
     console.log('[PokeAPI] 포켓몬 스탯 프리로딩 시작 (경량 모드)...');
