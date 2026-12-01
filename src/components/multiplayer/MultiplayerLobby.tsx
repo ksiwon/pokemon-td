@@ -19,6 +19,8 @@ import { HallOfFame } from '../modals/HallOfFame';
 import { Rankings } from '../modals/Rankings';
 import { showToast } from '../shared/Toast';
 import { MapPicker, DIFF_META, useMapLabel } from './MapPicker';
+import { NamePlate } from '../shared/NamePlate';
+import { sanitizeLook } from '../../services/CosmeticsService';
 
 // 유저 대전(PvP) 로비 — 사람끼리만 모인다.
 //   AI 를 방에 넣는 버튼은 없다(AI 와 하려면 AI 대전으로 간다 — MultiModeSelect.tsx).
@@ -408,7 +410,8 @@ export const MultiplayerLobby = ({ onBack, onStartGame }: MultiplayerLobbyProps)
                       <PlayerAvatar>{(p.userName||'?').charAt(0).toUpperCase()}</PlayerAvatar>
                       <PlayerInfo>
                         <PlayerNameRow>
-                          {p.userName}
+                          {/* 사람만 이름표를 단다 — 값은 남이 쓴 것이라 sanitizeLook 으로 거른다. */}
+                          {p.isAI ? p.userName : <NamePlate name={p.userName} {...sanitizeLook(p)} maxNameWidth={160} />}
                           {p.userId === currentRoom.hostId && <HostBadge><Emoji glyph="👑" size={11} /> HOST</HostBadge>}
                           {p.isAI && <AIBadge><Emoji glyph="🤖" size={11} /> AI</AIBadge>}
                         </PlayerNameRow>

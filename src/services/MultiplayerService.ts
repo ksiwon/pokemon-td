@@ -52,6 +52,20 @@ import { authService } from './AuthService';
 import { databaseService } from './DatabaseService';
 import { achievementService } from './AchievementService';
 import { isAIPlayerId, makeAIPlayerId, makeSubstituteId } from '../utils/aiSeat';
+import { cosmeticsService } from './CosmeticsService';
+import { DEFAULT_FRAME } from '../data/cosmetics';
+
+/**
+ * 방에 들어갈 때 같이 싣는 내 꾸미기. 기본 상태면 빈 객체 — RTDB는 undefined 를 거절하므로
+ * 키를 아예 만들지 않는다(그래서 꾸미지 않은 사람은 쓰기 크기가 예전과 같다).
+ */
+function lookFields(): { title?: string; frame?: string } {
+  const look = cosmeticsService.getLook();
+  return {
+    ...(look.title ? { title: look.title } : {}),
+    ...(look.frame !== DEFAULT_FRAME ? { frame: look.frame } : {}),
+  };
+}
 
 const PHASE_COUNTDOWN_SECONDS = 10;
 const FIRST_WAVE_PREP_SECONDS = 60;
@@ -449,6 +463,7 @@ class MultiplayerService {
         userName: user.displayName,
         isReady: true, isAI: false,
         rating: user.rating,
+        ...lookFields(),
       }],
       maxPlayers: 8,
       status: 'waiting',
@@ -547,6 +562,7 @@ class MultiplayerService {
       const newPlayer: RoomPlayer = {
         userId: user.uid, userName: user.displayName,
         isReady: false, isAI: false, rating: user.rating,
+        ...lookFields(),
       };
       return {
         ...room,
@@ -929,6 +945,8 @@ class MultiplayerService {
         userId: p.userId, userName: p.userName,
         wave: 0, lives: 50, money: 500, towers: 0,
         isAlive: true, rating: p.rating,
+        ...(p.title ? { title: p.title } : {}),
+        ...(p.frame ? { frame: p.frame } : {}),
         waveCompleted: false,
         battleRecord: { wins: 0, losses: 0, currentWinStreak: 0, currentLoseStreak: 0 },
       })),

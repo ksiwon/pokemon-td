@@ -13,6 +13,8 @@ import { walletService } from '../../services/WalletService';
 import { multiplayerService } from '../../services/MultiplayerService';
 import { matchEndReward, PVE_REWARD_RATE } from '../../services/battleRewards';
 import { isAIPlayerId } from '../../utils/aiSeat';
+import { NamePlate } from '../shared/NamePlate';
+import { sanitizeLook } from '../../services/CosmeticsService';
 
 interface MultiplayerGameOverModalProps {
   players: PlayerGameState[];
@@ -108,9 +110,11 @@ export const MultiplayerGameOverModal = ({
                     : t('multiGameOver.rankSuffix', { rank: placement })}
                   </Rank>
                 </Cell>
-                {/* 이름 칸 — 칭호·테두리 같은 꾸미기가 생기면 NameCell 안, PlayerName 앞뒤에 붙인다. */}
+                {/* 이름 칸 — 사람은 이름표(칭호·테두리)로, AI는 글자만. 값은 남이 쓴 것이라 sanitizeLook 으로 거른다. */}
                 <NameCell>
-                  <PlayerName>{player.userName}</PlayerName>
+                  {isAI
+                    ? <PlayerName>{player.userName}</PlayerName>
+                    : <NamePlate name={player.userName} {...sanitizeLook(player)} maxNameWidth={120} />}
                   {isAI && <Tag $c={C.purple}>{player.subOf ? t('multiGameOver.tagSub') : 'AI'}</Tag>}
                   {player.leftGame && <Tag $c={C.orange}>{t('multiGameOver.tagLeft')}</Tag>}
                 </NameCell>
