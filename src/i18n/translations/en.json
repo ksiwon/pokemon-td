@@ -67,7 +67,7 @@
   "hud": {
     "startWave": "Start Wave",
     "addPokemon": "Pokémon (20G)",
-    "managePokemon": "Manage/Sell",
+    "managePokemon": "Manage / Sell",
     "rival": "Rivals",
     "speed": "Speed",
     "inProgress": "In Progress",
@@ -1598,7 +1598,7 @@
       "endShards": "PvP end-of-match star shards (1st / 2nd–3rd / rest)",
       "pveRate": "vs AI reward rate",
       "subAi": "Difficulty of the AI that takes over a leaver (growth rate)",
-      "modesFoot": "vs AI runs entirely on this device, so it works offline; it does not affect rating or multiplayer win achievements. vs Players needs at least 2 people to start. When someone leaves mid-game, an AI inherits their Pokémon, gold and lives, and the leaver's rating is settled at their rank at that moment. Rating is computed from the ranking among human players only."
+      "modesFoot": "vs AI runs entirely on this device, so it works offline; it does not affect rating or multiplayer win achievements. vs Players needs at least 2 people to start. When someone leaves mid-game, an AI inherits their Pokémon, gold and lives, and the leaver's rating is settled at their rank at that moment. Rating is computed from the ranking among human players only. The coins and star shards you receive when a match ends are spent in the Style Shop on the main menu for titles and nameplate frames; they never affect battles."
     }
   },
   "otherGames": {

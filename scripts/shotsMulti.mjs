@@ -71,7 +71,18 @@ for (const [label, viewport] of Object.entries(SIZES)) {
     await shot('pve-setup');
 
     // 세로로 든 폰에서는 게임 화면이 '가로로 돌려주세요'를 띄운다(기존 규칙) — 준비 화면까지만 본다.
-    if (label === 'mobile') { await ctx.close(); continue; }
+    if (label === 'mobile') {
+      // 끝까지 내린 모습도 본다 — 떠 있는 설정 버튼이 마지막 줄을 가리지 않는지.
+      await page.evaluate(() => {
+        for (const el of document.querySelectorAll('*')) {
+          if (el.scrollHeight > el.clientHeight + 2 && /(auto|scroll)/.test(getComputedStyle(el).overflowY)) el.scrollTop = el.scrollHeight;
+        }
+        window.scrollTo(0, document.body.scrollHeight);
+      });
+      await shot('pve-setup-bottom');
+      await ctx.close();
+      continue;
+    }
 
     await page.getByRole('button', { name: T.start, exact: true }).click();
     // 로딩 → 게임 화면. 캔버스가 뜰 때까지.
