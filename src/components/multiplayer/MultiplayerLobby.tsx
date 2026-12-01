@@ -653,7 +653,9 @@ const JoinBtn = styled.button`
 
 // ─── Create room ──────────────────────────────────────────────────────────────
 
-const CreateSection = styled.div`max-width: 860px; margin: 0 auto;`;
+/* width: 100% 가 있어야 한다 — 부모(ScreenBody)가 세로 flex 라, 'margin: auto' 만 두면
+   폭이 내용 크기로 줄어 맵 격자가 한 줄(좁은 화면에서는 실금)로 쪼그라든다. */
+const CreateSection = styled.div`width: 100%; max-width: 860px; margin: 0 auto;`;
 
 // 맵 고르기 격자는 MapPicker.tsx 로 옮겼다(AI 대전 준비 화면과 같이 쓴다).
 
@@ -670,7 +672,9 @@ const ConfirmCreateBtn = styled.button`
 const RoomLayout = styled.div`
   display: grid; grid-template-columns: 280px 1fr; gap: ${SP.lg};
   ${media.tablet}   { grid-template-columns: 1fr; }
-  ${lMedia.phoneSm} { grid-template-columns: 1fr; gap: ${SP.md}; }
+  /* 폰 가로는 높이가 없다 — 맵을 위에 한 줄로 깔면(예전) 그림만으로 화면이 차서
+     플레이어 칸과 시작 버튼이 접힌 아래로 밀렸다. 좁은 두 단으로 둔다. */
+  ${lMedia.phoneSm} { grid-template-columns: 200px 1fr; gap: ${SP.md}; align-items: start; }
 `;
 
 const RoomMapPanel = styled.div`
@@ -678,6 +682,7 @@ const RoomMapPanel = styled.div`
   overflow: hidden;
   padding: 0;
   ${media.tablet} { display: flex; align-items: center; gap: ${SP.md}; }
+  ${lMedia.phoneSm} { display: block; }
 `;
 
 const RoomMapBig = styled.img`
@@ -685,6 +690,7 @@ const RoomMapBig = styled.img`
   image-rendering: pixelated;
   ${media.tablet} { width: 120px; height: 80px; flex-shrink: 0; }
   ${media.mobile} { width: 90px; height: 60px; }
+  ${lMedia.phoneSm} { width: 100%; height: 80px; }
 `;
 
 const RoomMapDetails = styled.div`padding: ${SP.md}; ${media.tablet}{ flex: 1; padding: ${SP.sm}; }`;
