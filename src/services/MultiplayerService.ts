@@ -29,10 +29,13 @@
 //   - AIPlayer가 fbSet을 직접 호출하던 것을 일원화
 //   - throttle 무시 즉시 업로드 + tftPlacements 보존
 
+// [PVE-LOCAL] firebase/database 를 직접 쓰지 않는다 — AI 대전은 같은 함수가 브라우저 안
+//   인메모리 RTDB 로 간다(rtdb/rtdbDriver.ts). 여기서 직접 import 하면 AI 대전이 진짜 서버로 나간다.
 import {
   ref, set, onValue, push, update, remove, get,
   runTransaction, query, orderByChild, equalTo, endAt, startAt,
-} from 'firebase/database';
+  isLocalRtdb, enterLocalRtdb, exitLocalRtdb,
+} from './rtdb/rtdbDriver';
 import {
   rtdb, serverNow, getServerTimeOffset, registerPresence,
   initRtdbListeners, releaseRtdbConnection, awaitRtdbConnected,
@@ -48,6 +51,7 @@ import { calcBattleRewards } from './battleRewards';
 import { authService } from './AuthService';
 import { databaseService } from './DatabaseService';
 import { achievementService } from './AchievementService';
+import { isAIPlayerId, makeAIPlayerId, makeSubstituteId } from '../utils/aiSeat';
 
 const PHASE_COUNTDOWN_SECONDS = 10;
 const FIRST_WAVE_PREP_SECONDS = 60;
@@ -68,7 +72,14 @@ const MAX_ACTIVE_ROOMS = TD_MAX_ACTIVE_ROOMS;
  */
 export const MP_ERROR = {
   ROOM_LIMIT: 'MP_ROOM_LIMIT',
+  /** 유저 대전은 사람 2명 이상이어야 시작한다(AI로 채울 수 없다). */
+  NEED_HUMANS: 'MP_NEED_HUMANS',
+  /** 유저 대전 방에는 AI를 넣을 수 없다. AI와 하려면 AI 대전으로. */
+  AI_NOT_ALLOWED: 'MP_AI_NOT_ALLOWED',
 } as const;
+
+/** AI 대전에서 고를 수 있는 AI 수(방 정원 8 − 나 1). */
+export const PVE_MAX_AI = 7;
 
 // [V6-FIX] 클라이언트가 업로드 가능한 필드 — money/lives 복원
 //   배틀 보상 및 탈락 처리는 여전히 서버 트랜잭션이 수행하지만,
@@ -108,6 +119,8 @@ class MultiplayerService {
    */
   initForMultiplayer(): void {
     this._multiplayerRefs++;
+    // [PVE-LOCAL] AI 대전은 연결도, 만료 방 정리도 필요 없다(서버에 아무것도 없다).
+    if (isLocalRtdb()) return;
     initRtdbListeners();                         // [FREE-3] RTDB 연결 시작(내부 refcount)
     if (!this.cleanupIntervalId) this.startAutoCleanup();
   }
@@ -131,6 +144,7 @@ class MultiplayerService {
    */
   acquireRtdb(): void {
     this._multiplayerRefs++;
+    if (isLocalRtdb()) return;
     initRtdbListeners();
   }
 
@@ -180,6 +194,7 @@ class MultiplayerService {
    * 시점(clearCurrentRoom)에 한 번 더 시도한다. releaseRtdbConnection은 멱등.
    */
   private maybeReleaseConnection(): void {
+    if (isLocalRtdb()) return; // [PVE-LOCAL] 반납할 연결이 없다
     if (this._multiplayerRefs > 0) return;
     if (this.getCurrentRoomId()) return;
     // RTDB를 쓰는 다른 기능이 방에 들어가 있으면 끊지 않는다.
@@ -189,8 +204,11 @@ class MultiplayerService {
   }
 
   // [V5-FIX-MS-9] 서버 시간은 firebase.ts 전역 값을 사용
-  private now(): number { return serverNow(); }
-  getServerTimeOffset(): number { return getServerTimeOffset(); }
+  private now(): number { return isLocalRtdb() ? Date.now() : serverNow(); }
+  getServerTimeOffset(): number { return isLocalRtdb() ? 0 : getServerTimeOffset(); }
+
+  /** 지금 판이 AI 대전(이 기기 안에서만 도는 판)인가. 보상·레이팅·업적 규칙이 여기서 갈린다. */
+  isLocalMatch(): boolean { return isLocalRtdb(); }
 
   // ─── 자동 정리 ─────────────────────────────────────────────────
   private startAutoCleanup(): void {
@@ -233,6 +251,8 @@ class MultiplayerService {
   }
 
   private enqueueOrphanCleanup(roomId: string): void {
+    // [PVE-LOCAL] 로컬 방을 큐에 적으면, 나중에 진짜 서버에 "그 방 지워 달라"는 요청이 나간다.
+    if (isLocalRtdb()) return;
     const q = this.readOrphanQueue();
     if (q[roomId] === undefined) {
       q[roomId] = Date.now();
@@ -402,12 +422,13 @@ class MultiplayerService {
     // [FREE-2] 활성 방 수가 MAX_ACTIVE_ROOMS 이상이면 생성 거부
     // 동시 연결 100개 한도 보호: 12방 * 8명 = 96연결
     // [FREE-TIER] 전체 트리 대신 만료 전(3시간 이내) 방만 서버측 쿼리로 수신
-    const existingRoomsSnap = await get(query(
+    // [PVE-LOCAL] 방 수 상한은 동시 연결 한도 때문에 있는 것 — 연결을 안 쓰는 AI 대전과 무관하다.
+    const existingRoomsSnap = isLocalRtdb() ? null : await get(query(
       ref(rtdb, 'rooms'),
       orderByChild('createdAt'),
       startAt(Date.now() - ROOM_EXPIRY_TIME)
     ));
-    if (existingRoomsSnap.exists()) {
+    if (existingRoomsSnap?.exists()) {
       const activeRooms = Object.values(existingRoomsSnap.val() as Record<string, any>)
         .filter((r: any) => r.status === 'waiting' || r.status === 'playing' || r.status === 'starting');
       if (activeRooms.length >= MAX_ACTIVE_ROOMS) {
@@ -434,10 +455,43 @@ class MultiplayerService {
       createdAt: Date.now(),
       // [SEC] 보안 룰 멤버십 맵 — 방 관련 쓰기는 이 맵에 있는 uid만 허용
       memberIds: { [user.uid]: true },
+      mode: isLocalRtdb() ? 'pve' : 'pvp',
     };
     await set(newRoomRef, room);
     this.setCurrentRoom(roomId);
     return roomId;
+  }
+
+  /**
+   * [PVE-LOCAL] AI 대전 시작 — 나 1명 + AI `difficulties.length`명.
+   *
+   * 서버를 쓰지 않는다: 저장소를 인메모리로 바꾼 뒤(enterLocalRtdb) **유저 대전과 같은 코드**로
+   * 방을 만들고 AI를 넣고 시작한다. 그래서 웨이브·배틀·보상 규칙이 유저 대전과 한 글자도 다르지 않다.
+   * 오프라인 모드(로그인 없이 만든 로컬 유저)에서도 된다.
+   * 대기실이 없다 — 기다릴 사람이 없으므로 준비 화면에서 바로 게임으로 들어간다.
+   */
+  async startLocalMatch(mapId: string, mapName: string, difficulties: AIDifficulty[]): Promise<string> {
+    const user = authService.getCurrentUser();
+    if (!user) throw new Error('Not authenticated');
+    const ais = difficulties.slice(0, PVE_MAX_AI);
+    if (ais.length < 1) throw new Error('Need at least 1 AI');
+
+    // 유저 대전 방에 들어가 있는 채로 넘어오지 않게 메모리의 방 표시만 비운다.
+    // (localStorage 의 재접속용 기록은 건드리지 않는다 — 그건 진짜 방 것이다)
+    this.releasePresence();
+    this.currentRoomId = null;
+
+    await enterLocalRtdb();
+    try {
+      const roomId = await this.createRoom(mapId, mapName);
+      for (const d of ais) await this.addAI(roomId, d);
+      await this.startGame(roomId);
+      return roomId;
+    } catch (err) {
+      this.currentRoomId = null;
+      exitLocalRtdb();
+      throw err;
+    }
   }
 
   async joinRoom(roomId: string): Promise<void> {
@@ -544,12 +598,18 @@ class MultiplayerService {
   /**
    * [V5-FIX-MS-4] leaveRoom — 호스트 이전 시 비AI 플레이어 우선 선택
    * [V7-FIX-MS-14] 사람이 한 명도 안 남으면 방 자동 삭제 (AI-only deadlock 방지)
+   *
+   * [PVP-SUB] 게임 중에 나가면 **그 자리를 AI가 이어받는다**(handOverToAI).
+   *   예전엔 나간 사람을 그냥 탈락시켜서, 3인 판에서 한 명이 나가면 판이 바로 싱거워졌다.
+   *   나간 사람 본인은 그 시점에 패배로 정산된다(레이팅 포함 — settleExitRating).
    */
   async leaveRoom(roomId: string): Promise<void> {
     const user = authService.getCurrentUser();
     if (!user) return;
 
-    // [FREE-TIER] 퇴장하는 유저의 스로틀 pending 폐기 — 퇴장 후 지연 쓰기 방지
+    // [FREE-TIER] 퇴장하는 유저의 스로틀 pending 을 **먼저 올린다** — AI가 물려받을 돈·라이프가
+    //   3초 전 값이면 안 된다. 그 뒤 타이머를 정리해 퇴장 후 지연 쓰기를 막는다.
+    await this.flushPlayerState(roomId, user.uid).catch(() => {});
     const pendingKey = `${roomId}:${user.uid}`;
     const pendingTimer = this.playerStateTimers.get(pendingKey);
     if (pendingTimer) { clearTimeout(pendingTimer); this.playerStateTimers.delete(pendingKey); }
@@ -562,10 +622,16 @@ class MultiplayerService {
     const roomRef = ref(rtdb, `rooms/${roomId}`);
 
     let shouldDelete = false;
+    let inGame = false;
+    let myRoomEntry: RoomPlayer | null = null;
     await runTransaction(roomRef, (room: Room | null) => {
       if (!room) return room;
+      // 트랜잭션은 재시도될 수 있다 — 바깥 변수는 시도마다 다시 정한다.
+      shouldDelete = false; inGame = false;
       // [SEC] 이미 나갔거나 강퇴된 유저의 no-op 쓰기 방지 — 트랜잭션 중단(권한 오류 회피)
-      if (!room.players.some(p => p.userId === user.uid)) return undefined;
+      const me = room.players.find(p => p.userId === user.uid);
+      if (!me) return undefined;
+      myRoomEntry = me;
       const updatedPlayers = room.players.filter(p => p.userId !== user.uid);
       if (updatedPlayers.length === 0) {
         shouldDelete = true;
@@ -580,8 +646,10 @@ class MultiplayerService {
         return room;
       }
 
-      // [SEC] memberIds에서 제거하지 않음(톰스톤 유지) — 직후의 gameStates
-      // isAlive:false 쓰기와 이후 정리 작업이 보안 룰을 통과해야 하기 때문.
+      inGame = room.status === 'playing' || room.status === 'starting';
+
+      // [SEC] memberIds에서 제거하지 않음(톰스톤 유지) — 직후의 gameStates 인수 쓰기와
+      // 이후 정리 작업이 보안 룰을 통과해야 하기 때문.
       // 게임 중 참가자였던 uid의 쓰기 권한이 방 만료까지 유지되는 것은 의도된 동작.
 
       let newHostId = room.hostId;
@@ -603,22 +671,163 @@ class MultiplayerService {
       //   빼버린 뒤라 다시 훑지도 않는다 → 영구 고아. (RTDB 저장 한도를 갉는 그 경로)
       //   sim/multi2/lobby.sim.ts "마지막 사람이 나가면 …" 이 이 순서를 못 박는다.
       this.releasePresence();
+      // 방을 지우기 전에 내 레이팅부터 — 지우고 나면 계산할 근거(gameStates)가 없다.
+      await this.settleExitRating(roomId, user.uid).catch(() => {});
       await this.deleteRoom(roomId);
-    } else {
-      // gameStates 에서 isAlive=false 표시
-      const gsRef = ref(rtdb, `gameStates/${roomId}`);
-      await runTransaction(gsRef, (gs: MultiplayerGameState | null) => {
-        if (!gs) return gs;
-        // [SEC] 게임 참가자가 아니면 no-op 쓰기 대신 트랜잭션 중단
-        if (!gs.players?.some(p => p.userId === user.uid)) return undefined;
-        const updatedPlayers = gs.players.map(p =>
-          p.userId === user.uid ? { ...p, isAlive: false } : p
-        );
-        return { ...gs, players: updatedPlayers };
-      });
+    } else if (inGame) {
+      // [PVP-SUB] 내 자리를 AI에게 넘긴다(이미 탈락한 상태면 아무 일도 안 일어난다).
+      const subId = makeSubstituteId();
+      const outcome = await this.handOverToAI(roomId, user.uid, subId)
+        .catch(err => { console.warn('[MS] handOverToAI failed:', err); return 'none' as const; });
+      if (outcome === 'handed') {
+        await this.addSubstituteToRoom(roomId, subId, myRoomEntry, user.uid)
+          .catch(err => console.warn('[MS] addSubstituteToRoom failed:', err));
+      }
+      await this.settleExitRating(roomId, user.uid).catch(() => {});
     }
 
     this.clearCurrentRoom();
+  }
+
+  // ─── [PVP-SUB] 이탈 자리 AI 인수 ───────────────────────────────
+  /**
+   * 사람 자리를 AI에게 넘긴다. 스스로 나갈 때(leaveRoom)와, 끊긴 채 돌아오지 않는 사람을
+   * 남은 사람(심판)이 정리할 때(forfeitToAI) 둘 다 여기로 온다.
+   *
+   * 하는 일(전부 gameStates 트랜잭션 한 번):
+   *   · 나가는 사람: isAlive=false, 그 시점 순위 기록, rankings 에 추가, leftGame 표시
+   *     → **그 판을 진 것**으로 정산된다(남아 있는 사람 전원보다 아래).
+   *   · 새 AI 자리(`subId`, `ai_` 접두): 돈·라이프·웨이브·전적을 그대로 물려받아 살아 있는 채로 들어온다.
+   *     아직 반영 못 한 배틀 보상(원장 − 반영분)까지 더해서 넘긴다.
+   *   · 보드(타워)는 트랜잭션 직전에 `towerDetails/{room}/{subId}` 로 복사해 둔다.
+   *
+   * 사람의 uid 를 AI가 그대로 쓰지 않는 이유: 코드 전체와 보안 규칙이 "`ai_` 로 시작하면 AI"로
+   * 판정한다. uid 를 재사용하면 호스트가 남의 uid 경로에 써야 해서 규칙을 풀어야 하고,
+   * ELO 제외·AI 보상 처리 같은 분기도 전부 다시 손봐야 한다. 새 id 를 주면 기존 경로가 그대로 통한다.
+   *
+   * 이미 진행 중인 배틀(이번 라운드 매치)은 바꾸지 않는다 — 상대 화면이 그 매치를 끝까지 치르고,
+   * AI는 다음 라운드부터 매칭에 들어간다.
+   *
+   * @returns 'handed' 넘겼다 / 'defeated' 라이프가 0 이하라 넘길 자리가 없어 탈락만 처리 / 'none' 이미 빠진 사람
+   */
+  async handOverToAI(
+    roomId: string, userId: string, subId: string = makeSubstituteId(),
+  ): Promise<'handed' | 'defeated' | 'none'> {
+    // 1) 보드 복사. 실패해도 진행한다 — 보드 없는 AI는 다음 준비 시간에 새로 사서 채운다.
+    try {
+      const tdSnap = await get(ref(rtdb, `towerDetails/${roomId}/${userId}`));
+      const towers: TowerDetail[] = tdSnap.exists() ? (tdSnap.val().towers || []) : [];
+      if (towers.length > 0) {
+        await update(ref(rtdb, `towerDetails/${roomId}/${subId}`), { towers, updatedAt: this.now() });
+      }
+    } catch (err) {
+      console.warn('[MS] substitute board copy failed:', err);
+    }
+
+    // 2) 자리 넘기기
+    let outcome: 'handed' | 'defeated' | 'none' = 'none';
+    const gsRef = ref(rtdb, `gameStates/${roomId}`);
+    await runTransaction(gsRef, (gs: MultiplayerGameState | null) => {
+      if (!gs) return gs;
+      outcome = 'none';
+      const players = this.normalizePlayers(gs.players);
+      const target = players.find(p => p.userId === userId);
+      // [SEC] 참가자가 아니거나 이미 빠진 사람이면 no-op 쓰기 대신 트랜잭션 중단
+      if (!target || !target.isAlive) return undefined;
+
+      const aliveCount = players.filter(p => p.isAlive).length;
+      const rankings = [...this.normalizeRankings(gs.rankings), userId];
+      const ledger = target.rewardLedger ?? { gold: 0, lives: 0, round: 0 };
+      const applied = target.appliedReward ?? { gold: 0, lives: 0 };
+      const lives = (target.lives ?? 0) + (ledger.lives - applied.lives);
+      const money = Math.max(0, (target.money ?? 0) + (ledger.gold - applied.gold));
+
+      const updatedPlayers: PlayerGameState[] = players.map(p =>
+        p.userId === userId ? { ...p, isAlive: false, placement: aliveCount, leftGame: true } : p
+      );
+      const next: MultiplayerGameState = { ...gs, players: updatedPlayers, rankings };
+
+      if (lives > 0) {
+        outcome = 'handed';
+        updatedPlayers.push({
+          userId: subId,
+          userName: target.userName,
+          wave: target.wave ?? 0,
+          lives: Math.min(50, lives),
+          money,
+          towers: target.towers ?? 0,
+          isAlive: true,
+          rating: target.rating,
+          waveCompleted: !!target.waveCompleted,
+          battleRecord: target.battleRecord ?? { wins: 0, losses: 0, currentWinStreak: 0, currentLoseStreak: 0 },
+          subOf: userId,
+        });
+        // 로딩 중에 나간 자리 — AI는 로딩할 것이 없다.
+        next.loadingReady = { ...(gs.loadingReady ?? {}), [subId]: true };
+        return next;
+      }
+
+      // 넘길 라이프가 없다 = 사실상 탈락. playerDefeated 와 같은 규칙으로 웨이브 교착을 푼다.
+      outcome = 'defeated';
+      if (gs.currentPhase === 'wave') {
+        const aliveAfter = updatedPlayers.filter(p => p.isAlive);
+        if (aliveAfter.length > 0 && aliveAfter.every(p => p.waveCompleted)) {
+          next.currentPhase =
+            gs.currentRound > 0 && gs.currentRound % BATTLE_WAVE_INTERVAL === 0
+              ? ('waiting_battle' as GamePhase)
+              : ('waiting_wave' as GamePhase);
+          next.phaseEndTime = this.now() + PHASE_COUNTDOWN_SECONDS * 1000;
+        }
+      }
+      return next;
+    });
+    if (outcome !== 'none') console.log(`[MS] Seat of ${userId}: ${outcome}${outcome === 'handed' ? ` → ${subId}` : ''}`);
+    return outcome;
+  }
+
+  /** 방 명단에 대체 AI를 올린다(관전 화면·로비 표시용. 게임 진행의 근거는 gameStates 다). */
+  private async addSubstituteToRoom(
+    roomId: string, subId: string, left: RoomPlayer | null, leftUid: string,
+  ): Promise<void> {
+    await runTransaction(ref(rtdb, `rooms/${roomId}`), (room: Room | null) => {
+      if (!room) return room;
+      if (room.players.some(p => p.userId === subId)) return undefined;
+      const sub: RoomPlayer = {
+        userId: subId,
+        userName: left?.userName ?? 'AI',
+        isReady: true, isAI: true, aiDifficulty: 'medium',
+        rating: left?.rating ?? 1000,
+        subOf: leftUid,
+      };
+      return { ...room, players: [...room.players, sub] };
+    });
+  }
+
+  /**
+   * [PVP-SUB] 끊긴 채 유예 시간 안에 돌아오지 않은 사람의 자리를 **남은 사람(심판)**이 AI에게 넘긴다.
+   * 방 명단에서도 그 사람을 AI로 바꾸므로, 뒤늦게 돌아와도 자리를 되찾을 수 없다
+   * (rejoinRoom 이 "명단에 없음"으로 거절한다). 유예(90초) 안에 돌아오면 이 함수가 불리기 전이라
+   * 아무 일도 없었던 것처럼 이어서 한다.
+   */
+  async forfeitToAI(roomId: string, userId: string): Promise<void> {
+    const subId = makeSubstituteId();
+    const outcome = await this.handOverToAI(roomId, userId, subId);
+    if (outcome !== 'handed') return;
+    await runTransaction(ref(rtdb, `rooms/${roomId}`), (room: Room | null) => {
+      if (!room) return room;
+      const gone = room.players.find(p => p.userId === userId);
+      if (!gone) return undefined;
+      const players: RoomPlayer[] = room.players.map(p => p.userId === userId
+        ? { userId: subId, userName: gone.userName, isReady: true, isAI: true, aiDifficulty: 'medium' as AIDifficulty, rating: gone.rating, subOf: userId }
+        : p);
+      // 끊긴 사람이 방장이었으면 남은 사람에게 넘긴다.
+      const nextHost = room.hostId === userId ? players.find(p => !p.isAI) : undefined;
+      return {
+        ...room, players,
+        hostId: nextHost?.userId ?? room.hostId,
+        hostName: nextHost?.userName ?? room.hostName,
+      };
+    }).catch(err => console.warn('[MS] forfeitToAI room update failed:', err));
   }
 
   /**
@@ -653,6 +862,8 @@ class MultiplayerService {
   }
 
   async addAI(roomId: string, difficulty: AIDifficulty): Promise<void> {
+    // 유저 대전은 사람끼리만. AI가 들어오는 길은 '중도 이탈 자리 인수'(handOverToAI) 하나뿐이다.
+    if (!isLocalRtdb()) throw new Error(MP_ERROR.AI_NOT_ALLOWED);
     const roomRef = ref(rtdb, `rooms/${roomId}`);
     let err: Error | null = null;
     await runTransaction(roomRef, (room: Room | null) => {
@@ -660,10 +871,12 @@ class MultiplayerService {
       if (room.players.length >= room.maxPlayers) {
         err = new Error('Room is full'); return room;
       }
-      const aiId = `ai_${difficulty}_${Date.now()}_${Math.floor(Math.random() * 1e6)}`;
+      const aiId = makeAIPlayerId(difficulty);
+      // 같은 난이도가 여럿이면 이름이 겹쳐 누가 누군지 알 수 없다 → 순번을 붙인다.
+      const aiNo = room.players.filter(p => p.isAI).length + 1;
       const aiPlayer: RoomPlayer = {
         userId: aiId,
-        userName: `AI (${difficulty})`,
+        userName: `AI ${aiNo} (${difficulty})`,
         isReady: true, isAI: true,
         aiDifficulty: difficulty,
         rating: difficulty === 'easy' ? 800 : difficulty === 'medium' ? 1000 : 1200,
@@ -695,6 +908,10 @@ class MultiplayerService {
     const room = snapshot.val() as Room;
     if (room.hostId !== user.uid) throw new Error('Only host can start game');
     if (room.players.length < 2) throw new Error('Need at least 2 players');
+    // 유저 대전은 사람 2명부터. (AI 대전은 사람 1 + AI 로 위 조건만 본다)
+    if (!isLocalRtdb() && room.players.filter(p => !p.isAI).length < 2) {
+      throw new Error(MP_ERROR.NEED_HUMANS);
+    }
     // [M5-FIX] 이미 시작된 방에서 재호출(더블클릭 등) 시 진행 중 gameStates가 초기화되는 것 방지.
     if (room.status !== 'waiting') throw new Error('Game already started');
     await this.initializePvPGameState(roomId, room.players);
@@ -1288,7 +1505,9 @@ class MultiplayerService {
       };
     });
 
-    if (committed) {
+    // [PVE-LOCAL] '멀티플레이 N승'·레이팅 업적은 사람과 겨뤄서 얻는 것 — AI 대전에서는 세지 않는다
+    //   (쉬움 AI 7명을 세워 놓고 승수를 쌓을 수 있게 된다).
+    if (committed && !isLocalRtdb()) {
       const currentUser = authService.getCurrentUser();
       if (currentUser && result.winnerId === currentUser.uid) {
         achievementService.onMultiWin(currentUser.rating ?? 1000);
@@ -1414,51 +1633,120 @@ class MultiplayerService {
    *   - ratingChange 기록은 이미 기록돼 있으면 트랜잭션 중단(1회만 기록).
    */
   private async updateRatings(gs: MultiplayerGameState): Promise<void> {
-    const humanPlayers = gs.players.filter(p => !p.userId.startsWith('ai_'));
-    const currentUser = authService.getCurrentUser();
-    const updates: Array<{ userId: string; newRating: number; ratingChange: number }> = [];
+    // [PVE-LOCAL] AI 대전은 레이팅과 무관하다. Firestore 쓰기도, 변화량 기록도 하지 않는다.
+    if (isLocalRtdb()) return;
 
-    for (let i = 0; i < humanPlayers.length; i++) {
-      const player = humanPlayers[i];
-      let ratingChange = 0;
-      for (let j = 0; j < humanPlayers.length; j++) {
-        if (i === j) continue;
-        const opp = humanPlayers[j];
-        const expected = 1 / (1 + Math.pow(10, (opp.rating - player.rating) / 400));
-        const actual = (player.placement ?? humanPlayers.length) < (opp.placement ?? humanPlayers.length) ? 1 : 0;
-        ratingChange += Math.round(32 * (actual - expected));
-      }
-      const newRating = Math.max(0, player.rating + ratingChange);
-      updates.push({ userId: player.userId, newRating, ratingChange });
-    }
+    const changes = this.computeRatingChanges(gs);
+    const currentUser = authService.getCurrentUser();
 
     // 본인 rating만 Firestore에 반영 (같은 값 재기록은 무해 — 멱등)
-    const myUpdate = currentUser ? updates.find(u => u.userId === currentUser.uid) : undefined;
-    if (myUpdate) {
+    const mine = currentUser ? changes.get(currentUser.uid) : undefined;
+    const me = currentUser ? this.normalizePlayers(gs.players).find(p => p.userId === currentUser.uid) : undefined;
+    if (mine !== undefined && me) {
+      const newRating = Math.max(0, me.rating + mine);
       try {
-        await databaseService.updateUserRating(myUpdate.userId, myUpdate.newRating);
-        achievementService.onRatingUpdate(myUpdate.newRating);
+        await databaseService.updateUserRating(me.userId, newRating);
+        achievementService.onRatingUpdate(newRating);
       } catch (err) {
         console.warn('[MS] rating update failed:', err);
       }
     }
 
-    // ratingChange 기록 — 이미 기록돼 있으면 중단. rating 필드는 건드리지 않음.
-    if (updates.length > 0) {
-      const gsRef = ref(rtdb, `gameStates/${gs.roomId}`);
-      await runTransaction(gsRef, (state: MultiplayerGameState | null) => {
-        if (!state) return state;
-        const alreadyApplied = state.players.some(
-          p => p.ratingChange !== undefined && p.ratingChange !== null
-        );
-        if (alreadyApplied) return undefined; // 트랜잭션 중단(no-op)
-        const updatedPlayers = state.players.map(p => {
-          const u = updates.find(x => x.userId === p.userId);
-          return u ? { ...p, ratingChange: u.ratingChange } : p;
-        });
-        return { ...state, players: updatedPlayers };
-      }).catch(err => console.warn('[MS] gameState ratingChange write failed:', err));
+    await this.recordRatingChanges(gs.roomId, changes);
+  }
+
+  private normalizeRankings(raw: unknown): string[] {
+    if (!raw) return [];
+    return (Array.isArray(raw) ? raw : Object.values(raw as Record<string, string>)).filter(Boolean) as string[];
+  }
+
+  /**
+   * 사람끼리의 ELO 변화량. **게임 시작 시점 rating + 탈락 순서**만 쓰는 순수 함수라
+   * 누가 몇 번을 계산해도 같은 값이 나온다(= 이중 적용이 구조적으로 불가능하다).
+   *
+   * 순위는 placement 숫자가 아니라 **탈락 순서(rankings)** 로 본다.
+   *   [PVP-SUB] 누가 나가면 그 자리를 AI가 이어받아 "살아 있는 인원"이 줄지 않는다.
+   *   그래서 나간 사람과 그 뒤에 탈락한 사람의 placement 숫자가 같아질 수 있고(둘 다 3위),
+   *   숫자로 비교하면 서로에게 진 것으로 계산돼 양쪽 다 깎인다. 탈락 순서는 겹치지 않는다.
+   *
+   * 이미 빠진 사람(탈락·이탈)의 값은 게임이 끝나기 전에도 확정이다 — 그 뒤에 누가 떨어지든
+   * "나보다 먼저 나간 사람에겐 이기고, 그때 살아 있던 사람에겐 진다"는 관계가 바뀌지 않는다.
+   * 그래서 나가는 순간 본인 것을 바로 정산할 수 있다(settleExitRating).
+   *
+   * AI(대체 AI 포함)는 계산에서 빠진다.
+   */
+  computeRatingChanges(gs: MultiplayerGameState): Map<string, number> {
+    const players = this.normalizePlayers(gs.players);
+    const humans = players.filter(p => !isAIPlayerId(p.userId));
+    const order = new Map<string, number>();
+    this.normalizeRankings(gs.rankings).forEach((id, i) => { if (!order.has(id)) order.set(id, i); });
+    // 늦게 떨어질수록 큰 값, 끝까지 살아남으면 가장 큰 값.
+    const rank = (p: PlayerGameState): number =>
+      order.has(p.userId) ? order.get(p.userId)! : p.isAlive ? Number.POSITIVE_INFINITY : -1;
+
+    const out = new Map<string, number>();
+    if (humans.length < 2) return out;
+    for (const player of humans) {
+      let change = 0;
+      for (const opp of humans) {
+        if (opp === player) continue;
+        const expected = 1 / (1 + Math.pow(10, (opp.rating - player.rating) / 400));
+        const a = rank(player);
+        const b = rank(opp);
+        // 순서가 같으면(둘 다 생존 등) 예전 규칙대로 placement 숫자로 가른다.
+        const won = a !== b
+          ? a > b
+          : (player.placement ?? humans.length) < (opp.placement ?? humans.length);
+        change += Math.round(32 * ((won ? 1 : 0) - expected));
+      }
+      out.set(player.userId, change);
     }
+    return out;
+  }
+
+  /** 변화량을 gameStates 에 적는다(결과 화면 표시용). 이미 적힌 사람은 건드리지 않는다. rating 필드는 절대 안 바꾼다. */
+  private async recordRatingChanges(roomId: string, changes: Map<string, number>, only?: string): Promise<void> {
+    if (changes.size === 0) return;
+    const gsRef = ref(rtdb, `gameStates/${roomId}`);
+    await runTransaction(gsRef, (state: MultiplayerGameState | null) => {
+      if (!state) return state;
+      let touched = false;
+      const updatedPlayers = this.normalizePlayers(state.players).map(p => {
+        if (only && p.userId !== only) return p;
+        const c = changes.get(p.userId);
+        if (c === undefined || (p.ratingChange !== undefined && p.ratingChange !== null)) return p;
+        touched = true;
+        return { ...p, ratingChange: c };
+      });
+      if (!touched) return undefined; // 트랜잭션 중단(no-op)
+      return { ...state, players: updatedPlayers };
+    }).catch(err => console.warn('[MS] gameState ratingChange write failed:', err));
+  }
+
+  /**
+   * [PVP-SUB] 게임이 끝나기 전에 빠지는 사람의 레이팅 정산.
+   * 레이팅은 본인만 쓸 수 있고(Firestore 규칙), 예전엔 결과 화면을 닫을 때만 썼다 —
+   * 그래서 **중간에 나가면 레이팅이 안 깎였다.** 나가는 순간 본인이 직접 쓴다.
+   * 아직 살아 있는 사람은 값이 확정되지 않았으므로 건드리지 않는다.
+   */
+  private async settleExitRating(roomId: string, userId: string): Promise<void> {
+    if (isLocalRtdb()) return;
+    const snap = await get(ref(rtdb, `gameStates/${roomId}`));
+    if (!snap.exists()) return;
+    const gs = snap.val() as MultiplayerGameState;
+    const me = this.normalizePlayers(gs.players).find(p => p.userId === userId);
+    if (!me || me.isAlive) return;
+    const changes = this.computeRatingChanges(gs);
+    const mine = changes.get(userId);
+    if (mine === undefined) return;
+    try {
+      const newRating = Math.max(0, me.rating + mine);
+      await databaseService.updateUserRating(userId, newRating);
+      achievementService.onRatingUpdate(newRating);
+    } catch (err) {
+      console.warn('[MS] exit rating update failed:', err);
+    }
+    await this.recordRatingChanges(roomId, changes, userId);
   }
 
   // ─── 재접속 상태 복원 ───────────────────────────────────────────
@@ -1468,6 +1756,8 @@ class MultiplayerService {
     wave: number;
     towerDetails: TowerDetail[];
     isAlive: boolean;
+    /** 이번 라운드 웨이브를 이미 끝냈는가(자리를 이어받는 AI가 같은 웨이브를 두 번 치르지 않게). */
+    waveCompleted: boolean;
     currentRound: number;
     currentPhase: GamePhase;
     /** [REWARD-LEDGER] 서버가 확정한 누적 보상 / 이 클라가 이미 반영한 누적 보상. */
@@ -1495,6 +1785,7 @@ class MultiplayerService {
         wave: playerState.wave,
         towerDetails,
         isAlive: playerState.isAlive,
+        waveCompleted: !!playerState.waveCompleted,
         currentRound: gs.currentRound,
         currentPhase: gs.currentPhase,
         rewardLedger: playerState.rewardLedger ?? { gold: 0, lives: 0, round: 0 },
@@ -1674,12 +1965,18 @@ class MultiplayerService {
   }
 
   getCurrentRoomId(): string | null {
+    // [PVE-LOCAL] 로컬 모드에서는 localStorage 를 보지 않는다 — 거기 있는 건 유저 대전 방이다.
+    if (isLocalRtdb()) return this.currentRoomId;
     if (!this.currentRoomId) this.currentRoomId = localStorage.getItem('currentRoomId');
     return this.currentRoomId;
   }
 
   private setCurrentRoom(roomId: string): void {
     this.currentRoomId = roomId;
+    // [PVE-LOCAL] AI 대전 방은 메모리에만 적는다. 새로고침하면 인메모리 세계가 사라지는데
+    //   localStorage 에 방 id 가 남아 있으면 "진행 중인 멀티 게임"으로 오인해 진짜 서버에 재접속을 시도한다.
+    //   프레즌스도 걸지 않는다(지켜볼 상대가 없다).
+    if (isLocalRtdb()) return;
     localStorage.setItem('currentRoomId', roomId);
     // [V5] presence 등록 — 브라우저 종료 시 자동으로 isAlive=false 가 아니라
     // presence 노드에만 기록. 실제 isAlive는 leaveRoom/탈락 로직이 담당.
@@ -1702,6 +1999,22 @@ class MultiplayerService {
   }
 
   clearCurrentRoom(): void {
+    if (isLocalRtdb()) {
+      // [PVE-LOCAL] AI 대전을 벗어난다 — 세계를 비우고 진짜 저장소로 되돌린다.
+      //   localStorage 의 currentRoomId 는 건드리지 않는다(있다면 유저 대전 재접속용이다).
+      //   남아 있는 스로틀 타이머(나와 AI들의 3초 묶음 업로드)는 여기서 끈다 — 살아 있으면
+      //   저장소가 바뀐 뒤에 깨어나 진짜 서버로 쓰려고 한다(rtdbDriver 의 가드가 마지막 방어선).
+      this.playerStateTimers.forEach(t => clearTimeout(t));
+      this.playerStateTimers.clear();
+      this.pendingPlayerState.clear();
+      this.lastPlayerStateWrite.clear();
+      this.towerUpdateTimeouts.forEach(t => clearTimeout(t));
+      this.towerUpdateTimeouts.clear();
+      this.lastTowerUpdate.clear();
+      this.currentRoomId = null;
+      exitLocalRtdb();
+      return;
+    }
     this.currentRoomId = null;
     localStorage.removeItem('currentRoomId');
     this.releasePresence();

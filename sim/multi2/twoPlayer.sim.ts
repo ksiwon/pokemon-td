@@ -144,36 +144,50 @@ describe('P-2: 2인 멀티플레이 프로토콜', () => {
   }, 300_000);
 
   // ── S5: 중간 이탈 ──────────────────────────────────────────────────────────
-  it('S5 정상 이탈 — 한쪽이 leaveRoom 으로 나가면 게임이 끝난다', async () => {
+  // [PVP-SUB] 예전엔 한쪽이 나가면 그 자리에서 게임이 끝났다. 지금은 나간 사람만 패배로 정산되고
+  //   자리는 AI가 이어받아 판이 계속된다. 인수의 세부(상태 승계·레이팅)는 handover.sim.ts 가 잰다.
+  it('S5 정상 이탈 — 한쪽이 leaveRoom 으로 나가도 자리를 AI가 이어받아 판이 계속된다', async () => {
     const r = await runTwoPlayerMatch({
       players: [P(A, 'cA', boardA, 20, 8000), P(B, 'cB', boardB, 20, 8000)],
-      maxRounds: 12,
+      maxRounds: 9,
       events: [{
         atMs: 120_000, label: 'B leaveRoom',
         run: (ctx) => ctx.clients[B].leave(),
       }],
     });
-    const v = record('S5 정상 이탈', r, 'leaveRoom → isAlive=false → 남은 1인 → 게임오버');
+    const v = record('S5 정상 이탈', r, 'leaveRoom → 나간 사람은 패배 정산, 자리는 AI가 인수 → 판 계속');
     expect(v).toEqual([]);
-    expect(r.endedBy).toBe('gameover');
-    expect(r.traces[A].gameOverSeen).toBe(true);
+    const players = r.finalState?.players ?? [];
+    const left = players.find((p: any) => p.userId === B);
+    const sub = players.find((p: any) => p.subOf === B);
+    expect(left?.isAlive).toBe(false);
+    expect(left?.leftGame).toBe(true);
+    expect(sub?.userId.startsWith('ai_')).toBe(true);
+    // 나간 뒤에도 라운드가 계속 올라갔다(= 판이 깨지지 않았다).
+    expect(r.rounds).toBeGreaterThanOrEqual(6);
   }, 300_000);
 
   // ── S6: 크래시(무응답) ─────────────────────────────────────────────────────
-  it('S6 크래시 — 탭이 죽으면 90초 몰수 워치독이 게임을 끝낸다', async () => {
+  it('S6 크래시 — 탭이 죽으면 90초 뒤 남은 사람이 그 자리를 AI에게 넘긴다', async () => {
     const r = await runTwoPlayerMatch({
       players: [P(A, 'cA', boardA, 20, 8000), P(B, 'cB', boardB, 20, 8000)],
-      maxRounds: 20,
+      maxRounds: 12,
       maxVirtualMs: 10 * 60 * 1000,
       events: [{
         atMs: 100_000, label: 'B crash',
         run: (ctx) => { ctx.clients[B].crash(); },
       }],
     });
-    const v = record('S6 크래시 + 몰수', r,
-      'presence offline 90초 → 남은 심판이 playerDefeated 로 몰수');
+    const v = record('S6 크래시 + AI 인수', r,
+      'presence offline 90초 → 남은 심판이 forfeitToAI → 끊긴 사람은 패배, 자리는 AI');
     expect(v).toEqual([]);
-    expect(r.endedBy).toBe('gameover');
+    const players = r.finalState?.players ?? [];
+    expect(players.find((p: any) => p.userId === B)?.isAlive).toBe(false);
+    expect(players.some((p: any) => p.subOf === B)).toBe(true);
+    // 방 명단에서도 AI로 바뀌어, 뒤늦게 돌아와도 자리를 되찾을 수 없다.
+    const roomPlayers = r.finalRoom?.players ?? [];
+    expect(roomPlayers.some((p: any) => p.userId === B)).toBe(false);
+    expect(roomPlayers.some((p: any) => p.subOf === B && p.isAI)).toBe(true);
   }, 300_000);
 
   // ── S7: 크래시 후 재접속 ───────────────────────────────────────────────────

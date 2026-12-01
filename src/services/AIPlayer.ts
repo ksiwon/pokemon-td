@@ -12,6 +12,13 @@
 // [V7-FIX-AI-5] forcePushTowerDetails: multiplayerService.forcePushTowerDetailsFull 사용
 //   - 이전: fbSet(set)으로 직접 쓰기 → tftPlacements 등 sibling 필드 덮어쓸 위험
 //   - 수정: 공식 API (update + normalize) 경유 → 일관성 확보
+//
+// ── 자리 인수(adopt) ──
+// [PVP-SUB] AI는 시작할 때 **서버에 있는 그 자리의 상태**(돈·라이프·웨이브·보드)를 먼저 읽는다.
+//   · 유저 대전에서 사람이 나간 자리를 이어받을 때: 사람이 키워 둔 팀을 그대로 굴린다.
+//   · AI를 돌리던 사람이 나가 다른 사람이 이어 돌릴 때: 예전엔 새 AIPlayer 가 500골드·빈 보드로
+//     다시 시작해서, 서버에 있던 AI의 팀이 다음 업로드에 통째로 덮였다.
+//   새 게임의 AI는 서버 값이 초기값(500/50/보드 없음)이라 결과가 예전과 같다.
 
 import { multiplayerService } from './MultiplayerService';
 import { pokeAPI } from '../api/pokeapi';
@@ -184,6 +191,11 @@ export class AIPlayer {
 
   private waveProcessing = false;
   private lastProcessedRound = -1;
+  /**
+   * 물려받은 타워의 특성 파생값(흡혈·광역·급소율·특성 원본). AI가 직접 산 타워에는 없다.
+   * 업로드할 때 다시 실어 보내지 않으면, 사람이 키운 팀이 AI 손에 넘어가는 순간 특성이 사라진다.
+   */
+  private inherited = new Map<string, Pick<TowerDetail, 'lifesteal' | 'aoeBonus' | 'critChance' | 'ability'>>();
 
   private cfg: typeof AI_CONFIG['medium'];
   private mapData: ReturnType<typeof getMapById>;
@@ -209,6 +221,77 @@ export class AIPlayer {
       }
     }).catch(() => {});
 
+    // 자리의 현재 상태를 물려받은 **뒤에** 구독을 건다 — 먼저 걸면 빈 보드로 웨이브를 치른다.
+    this.adopt()
+      .catch(err => console.warn(`[AI:${this.playerId}] adopt failed — starting fresh`, err))
+      .finally(() => { if (this.isRunning) this.subscribe(); });
+  }
+
+  /** 서버에 있는 이 자리의 돈·라이프·웨이브·보드를 로컬 상태로 가져온다. */
+  private async adopt(): Promise<void> {
+    const seat = await multiplayerService.getPlayerStateForRejoin(this.roomId, this.playerId);
+    if (!seat) return;
+    this.money = seat.money ?? this.money;
+    this.lives = seat.lives ?? this.lives;
+    this.wave = seat.wave ?? 0;
+    this.isAlive = seat.isAlive;
+    // 이미 정산된 라운드의 보상·부전승을 다시 더하지 않는다(서버 값에 이미 들어 있다).
+    this.lastAppliedBattleRound = seat.currentRound;
+    this.lastAppliedByeRound = seat.currentRound;
+    // 이번 라운드 웨이브를 그 자리가 이미 끝냈으면 다시 치르지 않는다.
+    if (seat.waveCompleted) this.lastProcessedRound = seat.currentRound;
+    if (seat.towerDetails.length > 0) {
+      this.towers = seat.towerDetails.map((td, i) => this.towerFromDetail(td, i));
+      console.log(`[AI:${this.playerId}] adopted seat: ${this.towers.length} towers, ${this.money}G, ${this.lives}L (round ${seat.currentRound})`);
+    }
+  }
+
+  /** 와이어에 실려 있던 타워(TowerDetail)를 AI가 굴릴 수 있는 형태로 되살린다. */
+  private towerFromDetail(td: TowerDetail, index: number): GamePokemon {
+    const moves: GameMove[] = (td.equippedMoves ?? []).map(m => ({
+      ...m,
+      cooldown: m.cooldown ?? 2.0,
+      currentCooldown: 0,
+    }));
+    const id = `ai_${this.playerId}_adopt_${index}_${Math.random().toString(36).slice(2, 7)}`;
+    this.inherited.set(id, {
+      lifesteal: td.lifesteal, aoeBonus: td.aoeBonus, critChance: td.critChance, ability: td.ability,
+    });
+    return {
+      id,
+      pokemonId: td.pokemonId,
+      name: td.name,
+      displayName: td.name,
+      level: td.level,
+      experience: 0,
+      maxHp: td.maxHp,
+      currentHp: td.currentHp,
+      baseAttack: td.attack ?? 0,
+      attack: td.attack ?? 0,
+      defense: td.defense ?? 0,
+      specialAttack: td.specialAttack ?? td.attack ?? 0,
+      specialDefense: td.specialDefense ?? td.defense ?? 0,
+      speed: td.speed ?? 50,
+      position: td.position,
+      range: 3,
+      equippedMoves: moves.length > 0 ? moves : [{
+        name: 'tackle', displayName: 'Tackle', type: 'normal', power: 40, accuracy: 100,
+        damageClass: 'physical', effect: { type: 'damage' }, cooldown: 2.0, currentCooldown: 0, isAOE: false,
+      }],
+      types: td.types?.length ? td.types : ['normal'],
+      sprite: td.sprite,
+      isFainted: !!td.isFainted,
+      targetEnemyId: null,
+      sellValue: td.level * 20,
+      kills: 0,
+      damageDealt: 0,
+      gender: 'genderless',
+      ability: undefined,
+      rejectedMoves: [],
+    };
+  }
+
+  private subscribe() {
     // [V6-FIX-AI] Firebase 구독 — wave, isAlive만 동기화
     //   money/lives는 로컬이 주인. GameLayout과 동일한 방식.
     this.gameStateSub = multiplayerService.onGameStateUpdate(this.roomId, players => {
@@ -406,7 +489,9 @@ export class AIPlayer {
 
   private async doShoppingTurn() {
     // [BUG-1 FIX] 동시 실행 방지 — setInterval + onPhaseChange가 동시에 호출될 수 있음
-    if (!this.isAlive || this.isShopping) return;
+    // isRunning: 예약해 둔 구매(setTimeout)가 stop() 뒤에 깨어나는 경우를 막는다 — 판을 나간 뒤에
+    //   AI가 혼자 포켓몬을 사서 업로드하려 들면 안 된다.
+    if (!this.isRunning || !this.isAlive || this.isShopping) return;
     this.isShopping = true;
     try {
       this.healFainted();
@@ -765,6 +850,18 @@ export class AIPlayer {
     return false;
   }
 
+  /** 물려받은 타워면 특성 파생값을 돌려준다(undefined 는 싣지 않는다 — RTDB가 거부한다). */
+  private extrasOf(towerId: string): Partial<TowerDetail> {
+    const x = this.inherited.get(towerId);
+    if (!x) return {};
+    const out: Partial<TowerDetail> = {};
+    if (x.lifesteal !== undefined) out.lifesteal = x.lifesteal;
+    if (x.aoeBonus !== undefined) out.aoeBonus = x.aoeBonus;
+    if (x.critChance !== undefined) out.critChance = x.critChance;
+    if (x.ability) out.ability = x.ability;
+    return out;
+  }
+
   private pushTowerDetails() {
     const details: TowerDetail[] = this.towers.map(t => ({
       pokemonId: t.pokemonId,
@@ -782,6 +879,7 @@ export class AIPlayer {
       types: t.types,
       speed: t.speed,
       equippedMoves: t.equippedMoves,
+      ...this.extrasOf(t.id),
     }));
     multiplayerService.updatePlayerTowerDetails(this.roomId, this.playerId, details);
   }
@@ -803,6 +901,7 @@ export class AIPlayer {
       types: t.types,
       speed: t.speed,
       equippedMoves: t.equippedMoves,
+      ...this.extrasOf(t.id),
     }));
     // [V7-FIX-AI-5] 공식 API 사용 — set→update로 변경되어 tftPlacements 보존됨
     multiplayerService.forcePushTowerDetailsFull(this.roomId, this.playerId, details)

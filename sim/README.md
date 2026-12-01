@@ -30,6 +30,8 @@ npm run sim:report     # 5) sim/reports/current/balance-compare.md 에 전후 �
 | `sim:single` | 싱글 50웨이브 몬테카를로 — 페르소나×맵×시드 | `single-runs.md` |
 | `sim:multi` | 멀티 8인 팟 — 게임 길이·라이프 손실 출처·데스스파이럴·연패EV | `multi-runs.md` |
 | `sim:2p` | **2인 멀티 프로토콜** — 실 MultiplayerService를 인메모리 RTDB 위에서 구동 | `multi-2p-protocol.md`, `multi-2p-wire.md` |
+| `sim:pve` | **AI 대전(로컬)** — 사람 1 + AI 로 한 판 완주, 서버 호출 0·레이팅 기록 0·보상 50% | — |
+| `sim:handover` | **유저 대전 이탈 → AI 인계** — 게스트/방장/탈락자가 나갈 때, 레이팅 정산 | — |
 | `sim:2p:rtdb` | 가짜 RTDB가 실제 RTDB 규칙을 지키는지 (상위 결론의 전제) | — |
 | `sim:2p:lobby` | 방 생성/참가/시작/퇴장 수명주기 | — |
 | `sim:2p:wire` | 보드가 Firebase를 왕복할 때 무엇이 사라지는가 | `multi-2p-wire.md` |
@@ -94,7 +96,8 @@ sim/
 그걸로 충분하지만, 그 결과 `MultiplayerService` 1500줄(방·페이즈·트랜잭션·스로틀·정리)은
 시뮬에서 한 줄도 실행된 적이 없었다. `sim/multi2`가 그 공백을 메운다.
 
-- `sim/net/rtdb.ts` — `firebase/database` 자리를 그대로 대체하는 인메모리 RTDB.
+- `src/services/rtdb/memoryRtdb.ts` (`sim/net/rtdb.ts` 는 그 재수출) — `firebase/database` 자리를
+  그대로 대체하는 인메모리 RTDB. **게임의 AI 대전(PvE)이 실제로 이 구현 위에서 돈다** — 그래서 src 로 옮겼다.
   null 프루닝(빈 배열/객체 = 노드 삭제), 배열↔객체 강제, undefined 거부, push 정렬키,
   **로컬 캐시 트리 기반 트랜잭션 재시도**, `onValue`의 동기 첫 발화, 쿼리, `onDisconnect`,
   오프라인 큐를 재현한다. 클라이언트별 지연·시계오차 주입.
