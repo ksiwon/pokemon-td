@@ -17,6 +17,7 @@ import {
 import {
   getDatabase, ref, onValue, onDisconnect, set, serverTimestamp, goOffline, goOnline,
 } from 'firebase/database';
+import { isLocalRtdb } from '../services/rtdb/rtdbDriver';
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -136,6 +137,9 @@ let _rtdbIntentionallyOffline = false;
  * 반납해 둔 연결이 있으면 다시 연결한다. 중복 호출은 안전(멱등).
  */
 export function initRtdbListeners(): void {
+  // [PVE-LOCAL] AI 대전은 브라우저 안에서만 돈다 — 진짜 RTDB에는 연결조차 하지 않는다.
+  //   여기서 .info/connected 를 구독하면 그 순간 소켓이 열려 무료 동시 연결 슬롯을 하나 먹는다.
+  if (isLocalRtdb()) return;
   // 이전에 슬롯을 반납해 둔 상태면 다시 연결한다.
   if (_rtdbIntentionallyOffline) {
     _rtdbIntentionallyOffline = false;
@@ -168,6 +172,7 @@ export function initRtdbListeners(): void {
  * `.info/connected` 구독은 유지되므로 goOnline() 시 그대로 되살아난다.
  */
 export function releaseRtdbConnection(): void {
+  if (isLocalRtdb()) return; // [PVE-LOCAL] 잡은 연결이 없다
   if (_rtdbIntentionallyOffline) return;
   try {
     goOffline(rtdb);
@@ -196,6 +201,7 @@ export function isRtdbReleased(): boolean {
  * 막을 이유는 없고, 실패 통보는 호출부의 타임아웃이 담당한다.
  */
 export function awaitRtdbConnected(timeoutMs = 8000): Promise<boolean> {
+  if (isLocalRtdb()) return Promise.resolve(true); // [PVE-LOCAL] 기다릴 소켓이 없다
   if (_rtdbConnected) return Promise.resolve(true);
   return new Promise(resolve => {
     let settled = false;
@@ -222,16 +228,19 @@ export function onRtdbConnected(cb: ConnectedCallback): () => void {
 
 /** 현재 RTDB 연결 여부 동기 조회 */
 export function isRtdbConnected(): boolean {
+  if (isLocalRtdb()) return true;
   return _rtdbConnected;
 }
 
 /** 서버 시간 오프셋 (ms). 클라이언트 시각 → 서버 시각 보정용 */
 export function getServerTimeOffset(): number {
+  if (isLocalRtdb()) return 0; // [PVE-LOCAL] 서버가 곧 이 기기다
   return _serverTimeOffset;
 }
 
 /** 서버 기준 현재 시각 (ms) */
 export function serverNow(): number {
+  if (isLocalRtdb()) return Date.now();
   return Date.now() + _serverTimeOffset;
 }
 
@@ -248,6 +257,8 @@ export function registerPresence(
   payloadOnline: Record<string, unknown> = { online: true },
   payloadOffline: Record<string, unknown> = { online: false, lastSeen: serverTimestamp() },
 ): () => void {
+  // [PVE-LOCAL] 접속 여부를 지켜볼 상대가 없다(나 말고는 전부 AI). 등록하면 진짜 서버로 나간다.
+  if (isLocalRtdb()) return () => {};
   const presRef = ref(rtdb, presencePath);
   const connectedRef = ref(rtdb, '.info/connected');
 
