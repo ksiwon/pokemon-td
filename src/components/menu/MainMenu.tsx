@@ -84,10 +84,10 @@ export const MainMenu = () => {
   };
 
   const handleMultiPlay = () => {
-    // [FREE-TIER] 오프라인 모드: 멀티플레이 차단
-    if (isOffline) { showToast(t('mainMenu.offlineMultiBlocked')); return; }
-    if (!hasMultiTutorialSeen()) { setPendingNav('/lobby'); setTutorial('multi'); }
-    else navigate('/lobby');
+    // 멀티는 두 갈래다 — AI 대전은 이 기기 안에서만 돌아 오프라인에서도 되고, 유저 대전만 서버가 필요하다.
+    // 어느 쪽이 막히는지는 고르는 화면(/multi)이 알려 준다.
+    if (!hasMultiTutorialSeen()) { setPendingNav('/multi'); setTutorial('multi'); }
+    else navigate('/multi');
   };
 
   // [FREE-TIER] 오프라인 모드: 서버 의존 기능(랭킹/전당) 차단
@@ -163,9 +163,9 @@ export const MainMenu = () => {
               <ModeDesc>{t('mainMenu.singlePlayDesc')}</ModeDesc>
             </ModeBtn>
 
-            <ModeBtn $c="teal" onClick={handleMultiPlay} disabled={isOffline}>
+            <ModeBtn $c="teal" onClick={handleMultiPlay}>
               <ModeName>{t('mainMenu.multiPlay')}</ModeName>
-              <ModeDesc>{isOffline ? t('mainMenu.offlineBadge') : t('mainMenu.multiPlayDesc')}</ModeDesc>
+              <ModeDesc>{isOffline ? t('mainMenu.multiPlayDescOffline') : t('mainMenu.multiPlayDesc')}</ModeDesc>
             </ModeBtn>
           </PrimaryGrid>
 

@@ -161,7 +161,9 @@ src/
 │   ├── multiplayer/
 │   │   ├── BattlePhaseUI.tsx         # PvP 배틀 페이즈 UI (4분할 관전 + 디버프)
 │   │   ├── MultiplayerGameOverModal.tsx # 멀티 게임 오버/순위 모달
-│   │   ├── MultiplayerLobby.tsx      # 로비 (방 생성/참가/AI 추가)
+│   │   ├── MapPicker.tsx             # 맵 고르기 격자 (유저 대전 방 만들기 · AI 대전 준비 공용)
+│   │   ├── MultiModeSelect.tsx       # 멀티 갈래 고르기(/multi) + AI 대전 준비(/multi/ai)
+│   │   ├── MultiplayerLobby.tsx      # 유저 대전 로비 (방 생성/참가 — 사람 2명 이상이면 시작)
 │   │   ├── MultiplayerView.tsx       # 멀티 게임 뷰 (상대방 미니뷰 포함)
 │   │   └── TFTBattleArena.tsx        # TFT 스타일 배틀 아레나 시뮬레이션
 │   ├── shared/
@@ -403,19 +405,38 @@ firebase deploy --only firestore   # Firestore 규칙 (firestore.rules) — 변�
 | `/game` | `GameLayout` | 실제 게임 화면 (싱글/멀티/스토리 공통) |
 
 > 모든 라우트는 `ProtectedRoute`로 보호되며, 비인증 사용자는 `/login`으로 리다이렉트됩니다.
-> 오프라인 모드에서는 로컬 유저 세션으로 `/`, `/map-select`, `/story`, `/game`은 이용 가능하나, `/lobby`(멀티)는 차단됩니다.
+> 오프라인 모드에서는 로컬 유저 세션으로 `/`, `/map-select`, `/story`, `/multi`, `/multi/ai`(AI 대전), `/game`은 이용 가능하나, `/lobby`(유저 대전)는 차단됩니다.
 
 ---
 
 ## 🧩 멀티플레이어 아키텍처
+
+멀티는 두 갈래이고 **게임 규칙과 코드는 같다**(웨이브 + 3웨이브마다 팀 배틀).
+
+| | AI 대전 (PvE) | 유저 대전 (PvP) |
+|---|---|---|
+| 참가자 | 나 + AI 1~7 | 사람만 (2명 이상이어야 시작) |
+| 백엔드 | 이 기기의 인메모리 RTDB (`services/rtdb/memoryRtdb.ts`) — Firebase 연결 0, 오프라인 가능 | Firebase RTDB |
+| 레이팅 | 변동 없음 | 사람끼리의 순위로 ELO |
+| 판 종료 보상 | 유저 대전의 50% (`battleRewards.matchEndReward`) | 순위 비례 |
+| 중간 이탈 | 판이 끝난다(이어하기 없음) | 그 자리를 AI가 이어받는다 (`handOverToAI`) — 나간 사람은 그 시점 순위로 레이팅 정산, 재입장 불가 |
+
+`MultiplayerService` 는 `firebase/database` 를 직접 부르지 않고 `services/rtdb/rtdbDriver.ts` 를 거친다.
+AI 대전을 시작하면(`startLocalMatch`) 드라이버가 인메모리 구현으로 갈아 끼워지고, 같은 서비스 코드가 서버 없이 돈다.
+AI 는 "살아 있는 사람 중 userId 가 가장 작은 클라이언트"가 돌린다(`services/aiHost.ts`) — 그 사람이 나가면 다음 사람이 이어받는다.
+
+방장(`hostId`)은 방이 생긴 뒤로 바뀌지 않는다 — RTDB 규칙이 막는다(대기방 탈취 방지). 그래서 **대기방에서 방장이 나가면 방이 닫히고**,
+게임 중에 방장이 나가면 `hostId` 는 그대로 둔 채 자리만 AI에게 넘어간다(게임 중에는 `hostId` 를 읽지 않는다).
+이 규칙은 인메모리 구현도 흉내 내고(`assertRoomFrozenFields`), 이탈 흐름 전체가 규칙을 통과하는지는 `npm run rules:check` 가 에뮬레이터에서 확인한다.
+
+아래는 유저 대전의 흐름이다.
 
 ```
 클라이언트 (Host)          Firebase RTDB            클라이언트 (Guest)
       │                         │                         │
       ├─ createRoom() ─────────►│                         │
       │                         │◄──── joinRoom() ────────┤
-      ├─ addAI(difficulty) ────►│                         │
-      ├─ startGame() ──────────►│                         │
+      ├─ startGame() ──────────►│  (사람 2명 이상)         │
       │                         │ initializePvPGameState  │
       │   markPlayerLoaded() ──►│◄── markPlayerLoaded() ──┤
       │                         │  (모두 로딩 완료 시)     │
@@ -426,6 +447,7 @@ firebase deploy --only firestore   # Firestore 규칙 (firestore.rules) — 변�
       │                  └──────┬──────┘
       │   submitBattleResult() ►│ (배틀 결과 + 보상 트랜잭션)
       │   playerDefeated() ────►│ (탈락 처리)
+      │   leaveRoom() ─────────►│ (게임 중 이탈 → 자리를 ai_*_sub_* 에게 인계)
       └─ finalizeGame() ───────►│ (게임 종료 + 레이팅 업데이트)
 ```
 

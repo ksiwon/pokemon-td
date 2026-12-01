@@ -28,6 +28,7 @@ import {
   modalPadX, ModalTabBtn,
 } from '../shared/modal.styles';
 import { MEGA_EVOLUTIONS, GIGANTAMAX_FORMS, FUSION_DATA } from '../../data/evolution';
+import { matchEndReward, PVE_REWARD_RATE } from '../../services/battleRewards';
 
 type TFunc = (key: string, params?: Record<string, string | number>) => string;
 
@@ -57,7 +58,7 @@ const TAB_COLOR: Record<TabId, BtnColor> = {
 const TABS: TabId[] = ['single', 'multi'];
 
 /** 최종 갱신일. 수치를 고치면 여기도 같이 올린다. */
-const UPDATED = '2026-08-30';
+const UPDATED = '2026-12-01';
 
 // ─── 내용 ────────────────────────────────────────────────────────────────────
 // 수치 출처: docs/BALANCE.md(밸런스 단일 출처 요약본)와 각 소스 파일.
@@ -131,6 +132,17 @@ const multiSections = (): Section[] => [
       { k: 'docs.multi.startLife', v: '50' },
     ],
     foot: 'docs.multi.flowFoot',
+  },
+  {
+    // AI 대전(이 기기 안에서만 돈다) / 유저 대전(서버) — 규칙은 같고 보상·레이팅만 다르다.
+    k: 'docs.multi.modes', src: 'services/battleRewards.ts · services/MultiplayerService.ts',
+    rows: [
+      { k: 'docs.multi.endCoins',  v: [1, 2, 3, 4, 5, 6, 7, 8].map(p => matchEndReward(p, false).coins).join(' · ') },
+      { k: 'docs.multi.endShards', v: [1, 2, 4].map(p => matchEndReward(p, false).starShards).join(' / ') },
+      { k: 'docs.multi.pveRate',   v: `${Math.round(PVE_REWARD_RATE * 100)}%` },
+      { k: 'docs.multi.subAi',     v: '0.7' },
+    ],
+    foot: 'docs.multi.modesFoot',
   },
   {
     k: 'docs.multi.reward', src: 'services/battleRewards.ts',

@@ -82,6 +82,125 @@ console.log('\n─── TD 방 입장 트랜잭션 ───');
   await remove(ref(hostDb, `rooms/${TR}`)).catch(() => {});
 }
 
+// ── 유저 대전: 게임 중 이탈 → AI 인계 ────────────────────────────────────────
+// MultiplayerService.leaveRoom 이 게임 중에 하는 쓰기를 순서대로 재현한다.
+// 시뮬(sim:handover)은 인메모리 RTDB 위에서 돌아 **규칙을 검사하지 않는다** — 인계가 실서버에서도
+// 통하는지는 여기서만 확인된다. 핵심은 "나간 사람이 방에서 빠진 뒤에도(memberIds 는 남는다)
+// 대체 AI(`ai_` 접두)의 자리와 보드를 쓸 수 있는가"와 "방장이 나갈 때도 같은 흐름이 통과하는가".
+//
+// 방장 쪽이 이 테스트가 생긴 이유다: rooms 의 .validate 는 방이 생긴 뒤 hostId 를 바꾸지 못하게 한다.
+// 예전 leaveRoom 은 방장이 나갈 때 hostId 를 다음 사람에게 넘겼고, 그 쓰기는 여기서 permission_denied 였다
+// (= 실서버에서 방장은 나가지지 않았다). 지금은 게임 중엔 hostId 를 두고, 대기방이면 방을 닫는다.
+console.log('\n─── 유저 대전: 게임 중 이탈 → AI 인계 ───');
+{
+  const R = 'roomHandover';
+  const P = (uid, name) => ({ userId: uid, userName: name, isReady: true, isAI: false, rating: 1000 });
+  const G = (uid, name) => ({ userId: uid, userName: name, wave: 2, lives: 40, money: 300, towers: 2, isAlive: true, rating: 1000 });
+  await set(ref(hostDb, `rooms/${R}`), {
+    id: R, name: 'Host의 방', mapId: 'map1', mapName: 'Map', hostId: HOST, hostName: 'Host', mode: 'pvp',
+    players: [P(HOST, 'Host'), P(P2, 'P2')], maxPlayers: 8, status: 'waiting', createdAt: Date.now(),
+    memberIds: { [HOST]: true },
+  });
+  // 입장(대기방 가입 규칙) → 시작
+  await runTransaction(ref(p2Db, `rooms/${R}`), r => r && ({ ...r, memberIds: { ...r.memberIds, [P2]: true } }));
+  await set(ref(hostDb, `rooms/${R}/status`), 'playing');
+  await set(ref(hostDb, `gameStates/${R}`), {
+    roomId: R, currentPhase: 'wave', currentRound: 2, players: [G(HOST, 'Host'), G(P2, 'P2')],
+    loadingReady: { [HOST]: true, [P2]: true },
+  });
+  await set(ref(p2Db, `towerDetails/${R}/${P2}`), { towers: [{ id: 't1', pokemonId: 1 }], updatedAt: 1 });
+  await set(ref(hostDb, `towerDetails/${R}/${HOST}`), { towers: [{ id: 't2', pokemonId: 4 }], updatedAt: 1 });
+
+  const committed = async (dbRef, fn) => {
+    const res = await runTransaction(dbRef, fn);
+    if (!res.committed) throw new Error('트랜잭션이 커밋되지 않음');
+  };
+
+  // 1) 게스트(P2)가 나간다
+  const SUB1 = 'ai_medium_sub_p2';
+  await expect('게스트 이탈: rooms 에서 자기 자리 제거(memberIds 는 유지)', true, () =>
+    committed(ref(p2Db, `rooms/${R}`), r => r && ({ ...r, players: r.players.filter(p => p.userId !== P2) })));
+  await expect('게스트 이탈: 대체 AI 보드 복사 (towerDetails/{room}/ai_*)', true, () =>
+    set(ref(p2Db, `towerDetails/${R}/${SUB1}`), { towers: [{ id: 't1', pokemonId: 1 }], updatedAt: 2 }));
+  await expect('게스트 이탈: gameStates 인계 트랜잭션(나는 탈락 처리 + 대체 AI 추가)', true, () =>
+    committed(ref(p2Db, `gameStates/${R}`), s => s && ({
+      ...s,
+      players: [...s.players.map(p => (p.userId === P2 ? { ...p, isAlive: false, placement: 2, leftGame: true } : p)),
+        { ...G(SUB1, 'P2'), subOf: P2 }],
+      rankings: [...(s.rankings ?? []), P2],
+      loadingReady: { ...s.loadingReady, [SUB1]: true },
+    })));
+  await expect('게스트 이탈: rooms 에 대체 AI 자리 추가', true, () =>
+    committed(ref(p2Db, `rooms/${R}`), r => r && ({
+      ...r, players: [...r.players, { userId: SUB1, userName: 'P2', isReady: true, isAI: true, rating: 1000, subOf: P2 }],
+    })));
+  await expect('게스트 이탈: 내 ratingChange 기록', true, () =>
+    committed(ref(p2Db, `gameStates/${R}`), s => s && ({
+      ...s, players: s.players.map(p => (p.userId === P2 ? { ...p, ratingChange: -16 } : p)),
+    })));
+  await expect('나간 사람이 남(방장)의 보드를 덮어쓰는 것은 차단', false, () =>
+    set(ref(p2Db, `towerDetails/${R}/${HOST}`), { towers: [], updatedAt: 3 }));
+
+  // 2) 남은 사람(방장)이 대체 AI를 돌린다 — AI 보드·상태 쓰기
+  await expect('남은 사람이 대체 AI 보드를 갱신', true, () =>
+    set(ref(hostDb, `towerDetails/${R}/${SUB1}`), { towers: [{ id: 't1', pokemonId: 2 }], updatedAt: 4 }));
+
+  // 3) 방장(HOST)이 나간다 — 방에 사람이 남아 있어야 하므로 P3 가 있는 방을 따로 만든다
+  const R2 = 'roomHostLeaves';
+  await set(ref(hostDb, `rooms/${R2}`), {
+    id: R2, name: 'Host의 방', mapId: 'map1', mapName: 'Map', hostId: HOST, hostName: 'Host', mode: 'pvp',
+    players: [P(HOST, 'Host'), P(P2, 'P2')], maxPlayers: 8, status: 'waiting', createdAt: Date.now(),
+    memberIds: { [HOST]: true },
+  });
+  await runTransaction(ref(p2Db, `rooms/${R2}`), r => r && ({ ...r, memberIds: { ...r.memberIds, [P2]: true } }));
+  await set(ref(hostDb, `rooms/${R2}/status`), 'playing');
+  await set(ref(hostDb, `gameStates/${R2}`), {
+    roomId: R2, currentPhase: 'wave', currentRound: 2, players: [G(HOST, 'Host'), G(P2, 'P2')],
+    loadingReady: { [HOST]: true, [P2]: true },
+  });
+  const SUB2 = 'ai_medium_sub_host';
+  await expect('hostId 를 바꾸는 쓰기는 차단(대기방 탈취 방지 — 방장 본인이어도)', false, () =>
+    committed(ref(hostDb, `rooms/${R2}`), r => r && ({
+      ...r, players: r.players.filter(p => p.userId !== HOST), hostId: P2, hostName: 'P2',
+    })));
+  await expect('방장 이탈(게임 중): rooms 에서 자기 자리 제거 — hostId 는 그대로', true, () =>
+    committed(ref(hostDb, `rooms/${R2}`), r => r && ({
+      ...r, players: r.players.filter(p => p.userId !== HOST),
+    })));
+  await expect('방장 이탈: gameStates 인계 트랜잭션', true, () =>
+    committed(ref(hostDb, `gameStates/${R2}`), s => s && ({
+      ...s,
+      players: [...s.players.map(p => (p.userId === HOST ? { ...p, isAlive: false, placement: 2, leftGame: true } : p)),
+        { ...G(SUB2, 'Host'), subOf: HOST }],
+      rankings: [HOST],
+    })));
+  await expect('방장 이탈: rooms 에 대체 AI 자리 추가', true, () =>
+    committed(ref(hostDb, `rooms/${R2}`), r => r && ({
+      ...r, players: [...r.players, { userId: SUB2, userName: 'Host', isReady: true, isAI: true, rating: 1000, subOf: HOST }],
+    })));
+
+  const r2 = (await get(ref(p2Db, `rooms/${R2}`))).val();
+  console.log(`  (참고) 방장 이탈 뒤 rooms/${R2}: hostId=${r2?.hostId}, players=${(r2?.players ?? []).map(p => p.userId).join(',')}`);
+
+  // 4) 마지막 사람이 나가며 방을 지운다(방장이 먼저 나간 방) — 방 → 하위 경로 순서
+  await expect('마지막 사람(손님)이 방을 삭제', true, () => remove(ref(p2Db, `rooms/${R2}`)));
+  await expect('방이 사라진 뒤 gameStates 정리', true, () => remove(ref(p2Db, `gameStates/${R2}`)));
+
+  // 5) 대기방에서 방장이 나간다 → 방을 닫는다(손님이 있어도)
+  const R3 = 'roomHostCloses';
+  await set(ref(hostDb, `rooms/${R3}`), {
+    id: R3, name: 'Host의 방', mapId: 'map1', mapName: 'Map', hostId: HOST, hostName: 'Host', mode: 'pvp',
+    players: [P(HOST, 'Host'), P(P2, 'P2')], maxPlayers: 8, status: 'waiting', createdAt: Date.now(),
+    memberIds: { [HOST]: true },
+  });
+  await runTransaction(ref(p2Db, `rooms/${R3}`), r => r && ({ ...r, memberIds: { ...r.memberIds, [P2]: true } }));
+  await set(ref(p2Db, `presence/${R3}/${P2}`), { online: true });
+  await expect('대기방 방장 이탈: 방 삭제', true, () => remove(ref(hostDb, `rooms/${R3}`)));
+  await expect('대기방 방장 이탈: 남은 presence 정리', true, () => remove(ref(hostDb, `presence/${R3}`)));
+
+  await remove(ref(hostDb, `rooms/${R}`)).catch(() => {});
+}
+
 console.log('\n' + results.join('\n'));
 console.log(`\n결과: ${pass} pass / ${fail} fail`);
 process.exit(fail ? 1 : 0);

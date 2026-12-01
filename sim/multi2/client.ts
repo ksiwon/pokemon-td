@@ -14,7 +14,9 @@
 //                · 배틀 진입 시 아레나 실행(자기 시야의 팀·배치로) · p1 제출 / p2 5초 폴백
 //                · 배틀 교착 90초 force-complete · 전원 결과 도착 시 waiting_wave
 //
-// 재현하지 않는 것: 화면/입력/토스트, 상점 구매(웨이브 스크립트가 대신함), AI 플레이어.
+// 재현하지 않는 것: 화면/입력/토스트, 상점 구매(웨이브 스크립트가 대신함).
+// AI 플레이어는 미러가 아니라 **실코드**(services/aiHost + AIPlayer)를 그대로 돌린다 —
+// 유저 대전에서 누가 나가면 그 자리를 AI가 이어받으므로, AI가 실제로 굴러야 판이 끝까지 간다.
 
 import type { ClientModules } from '../net/clientKit';
 import type { TowerDetail } from '../../src/types/multiplayer';
@@ -162,6 +164,8 @@ export class HeadlessClient {
     for (const t of this.timers) { clearTimeout(t as any); clearInterval(t as any); }
     this.timers = [];
     try { this.ms.stopAutoCleanup(); } catch { /* ignore */ }
+    // GameLayout 의 "AI 정리" effect(언마운트 시 stopAll)와 같다.
+    try { this.mods.aiPlayerManager.stopAll(); } catch { /* ignore */ }
   }
 
   /** 정상 퇴장 — 화면을 닫고 leaveRoom 을 부른다. */
@@ -296,6 +300,11 @@ export class HeadlessClient {
       if (phase !== 'loading') this.multiLoading = false;
 
       const last = this.lastPhase;
+
+      // 원본: GameLayout "[PVP-SUB] AI 구동" — 상태가 올 때마다 담당 여부를 다시 본다.
+      if (!this.trace.gameOverSeen && !this.stopped) {
+        this.mods.aiHost.syncAIHosting(this.roomId, state.players, this.uid, 'easiest_straight');
+      }
 
       if (phase === 'wave' && last !== 'wave') {
         if (!this.defeated) this.beginWave(round);
@@ -462,9 +471,10 @@ export class HeadlessClient {
   private subscribeGameOver(): void {
     this.sub(this.ms.onGameStateUpdate(this.roomId, (players: any[]) => {
       const alive = players.filter(p => p.isAlive);
-      if (alive.length <= 1 && players.length > 1) {
+      if ((alive.length <= 1 && players.length > 1) || this.mods.aiHost.noHumanLeft(players)) {
         if (!this.trace.gameOverSeen) {
           this.trace.gameOverSeen = true;
+          try { this.mods.aiPlayerManager.stopAll(); } catch { /* ignore */ }
           this.ms.finalizeGame(this.roomId).catch(() => {});
         }
       }
@@ -498,7 +508,9 @@ export class HeadlessClient {
         if (!p.isAlive || p.userId === this.uid || String(p.userId).startsWith('ai_')) continue;
         const since = this.presenceOfflineSince[p.userId];
         if (since && now - since >= FORFEIT_MS) {
-          this.ms.playerDefeated(this.roomId, p.userId).catch(() => {});
+          // 원본: 90초 안에 안 돌아오면 탈락이 아니라 자리를 AI에게 넘긴다.
+          delete this.presenceOfflineSince[p.userId];
+          this.ms.forfeitToAI(this.roomId, p.userId).catch(() => {});
         }
       }
     };

@@ -50,6 +50,8 @@ const lazyRoute = <T extends ComponentType<any>>(load: () => Promise<{ default: 
   lazy<T>(() => load().catch((err) => onChunkLoadError<{ default: T }>(err)));
 
 const MultiplayerLobby = lazyRoute(() => import("./components/multiplayer/MultiplayerLobby").then(m => ({ default: m.MultiplayerLobby })));
+const MultiModeSelect = lazyRoute(() => import("./components/multiplayer/MultiModeSelect").then(m => ({ default: m.MultiModeSelect })));
+const PveSetup = lazyRoute(() => import("./components/multiplayer/MultiModeSelect").then(m => ({ default: m.PveSetup })));
 const MapSelector = lazyRoute(() => import("./components/ui/MapSelector").then(m => ({ default: m.MapSelector })));
 const GameLayout = lazyRoute(() => import("./components/game/GameLayout").then(m => ({ default: m.GameLayout })));
 const StorySelector = lazyRoute(() => import('./components/story/StorySelector').then(m => ({ default: m.StorySelector })));
@@ -202,6 +204,9 @@ function App() {
    */
   const handleLeaveGame = useCallback(async () => {
     const multiRoomId = multiplayerService.getCurrentRoomId();
+    // AI 대전에서 나가면 유저 대전 로비가 아니라 모드 고르는 화면으로 돌아간다
+    // (오프라인 모드에서는 로비에 들어갈 수 없어, 로비로 보내면 튕겨 나온다).
+    const wasLocal = multiplayerService.isLocalMatch();
     resetGame();
     if (!multiRoomId) {
       multiplayerService.clearCurrentRoom();
@@ -215,8 +220,10 @@ function App() {
     const leaving = multiplayerService.leaveRoom(multiRoomId)
       .catch(err => { console.warn('[App] leaveRoom failed:', err); });
     await Promise.race([leaving, new Promise(r => setTimeout(r, LEAVE_ROOM_NAV_TIMEOUT))]);
-    multiplayerService.clearCurrentRoom(); // 타임아웃/실패 경로에서도 방 상태를 남기지 않는다
-    navigate('/lobby');
+    // 타임아웃/실패 경로에서도 방 상태를 남기지 않는다. AI 대전은 leaveRoom 이 이미 비웠다 —
+    // 여기서 한 번 더 부르면 (저장소가 진짜로 돌아온 뒤라) 유저 대전의 재접속 기록을 지워 버린다.
+    if (!wasLocal || multiplayerService.isLocalMatch()) multiplayerService.clearCurrentRoom();
+    navigate(wasLocal ? '/multi' : '/lobby');
   }, [resetGame, navigate]);
 
 
@@ -271,10 +278,32 @@ function App() {
         </ProtectedRoute>
       } />
 
+      {/* 멀티는 두 갈래 — AI 대전(/multi/ai, 이 기기 안에서만 돈다)과 유저 대전(/lobby, 서버). */}
+      <Route path="/multi" element={
+        <ProtectedRoute>
+          <MultiModeSelect
+            onBack={() => navigate('/')}
+            onPickPve={() => navigate('/multi/ai')}
+            onPickPvp={() => navigate('/lobby')}
+          />
+        </ProtectedRoute>
+      } />
+
+      <Route path="/multi/ai" element={
+        <ProtectedRoute>
+          <PveSetup
+            onBack={() => navigate('/multi')}
+            onStartGame={(_roomId, mapId) => {
+              handlePreloadAndNavigate(mapId, 'multi');
+            }}
+          />
+        </ProtectedRoute>
+      } />
+
       <Route path="/lobby" element={
         <ProtectedRoute>
           <MultiplayerLobby
-            onBack={() => navigate('/')}
+            onBack={() => navigate('/multi')}
             onStartGame={(_roomId, mapId) => {
               handlePreloadAndNavigate(mapId, 'multi');
             }}

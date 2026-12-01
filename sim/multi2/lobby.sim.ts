@@ -4,7 +4,7 @@
 // 실행: npm run sim:2p:lobby
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { resetWorld, readServer, getDatabase, ref, get } from '../net/rtdb';
+import { resetWorld, readServer, getDatabase, ref, get, update, runTransaction } from '../net/rtdb';
 import { spawnClient, makeUser, ClientModules } from '../net/clientKit';
 
 const db = getDatabase();
@@ -152,5 +152,92 @@ describe('P-1: 방 수명주기 (실 MultiplayerService)', () => {
     expect(readServer(`gameStates/${roomId}`)).toBeNull();
     expect(readServer(`towerDetails/${roomId}`)).toBeNull();
     expect(readServer(`presence/${roomId}`)).toBeNull();
+  });
+
+  // ── 방장 이탈 — 실서버 규칙(hostId 불변) 아래에서의 동작 ─────────────────────
+  // database.rules.json 은 방이 생긴 뒤 hostId 를 바꾸는 쓰기를 거절한다. 예전 코드는 방장이 나갈 때
+  // hostId 를 넘기려다 실서버에서 통째로 거절당했다(시뮬은 규칙이 없어 통과). 인메모리 RTDB 가 그
+  // 규칙 한 줄을 흉내 내므로(memoryRtdb.assertRoomFrozenFields), 같은 실수는 여기서 잡힌다.
+  it('hostId 를 바꾸는 쓰기는 거절된다 (실서버 규칙과 같다)', async () => {
+    const pCreate = A.multiplayerService.createRoom('easiest_straight', '직선');
+    await flush(); const roomId = await pCreate;
+
+    const viaUpdate = update(ref(db, `rooms/${roomId}`), { hostId: 'u_bob' }).then(() => 'ok', e => String(e.message));
+    await flush();
+    expect(await viaUpdate).toMatch(/permission_denied/);
+
+    const viaTxn = runTransaction(ref(db, `rooms/${roomId}`), (r: any) => r && ({ ...r, hostId: 'u_bob' }))
+      .then(() => 'ok', e => String(e.message));
+    await flush();
+    expect(await viaTxn).toMatch(/permission_denied/);
+    expect((readServer(`rooms/${roomId}`) as any).hostId).toBe('u_alice');
+
+    // hostId 를 그대로 둔 쓰기는 통과한다.
+    const fine = update(ref(db, `rooms/${roomId}`), { name: '새 이름' }).then(() => 'ok', e => String(e.message));
+    await flush();
+    expect(await fine).toBe('ok');
+  });
+
+  it('대기방에서 방장이 나가면 방이 닫힌다 (남은 사람은 방이 사라진 것을 본다)', async () => {
+    const pCreate = A.multiplayerService.createRoom('easiest_straight', '직선');
+    await flush(); const roomId = await pCreate;
+    const unsubB = enterLobby(B);
+    await flush();
+    const pJoin = B.multiplayerService.joinRoom(roomId);
+    await flush(); await pJoin;
+
+    const seenByB: Array<string | null> = [];
+    const unsubRoom = B.multiplayerService.onRoomUpdate(roomId, room => { seenByB.push(room ? room.status : null); });
+    await flush();
+
+    const la = A.multiplayerService.leaveRoom(roomId);
+    await flush(); await la;
+
+    expect(readServer(`rooms/${roomId}`)).toBeNull();
+    expect(readServer(`presence/${roomId}`)).toBeNull();
+    expect(seenByB[seenByB.length - 1]).toBeNull();
+    unsubRoom(); unsubB();
+  });
+
+  it('대기방에서 손님이 나가면 방은 남고 방장은 그대로다', async () => {
+    const pCreate = A.multiplayerService.createRoom('easiest_straight', '직선');
+    await flush(); const roomId = await pCreate;
+    const unsubB = enterLobby(B);
+    await flush();
+    const pJoin = B.multiplayerService.joinRoom(roomId);
+    await flush(); await pJoin;
+
+    const lb = B.multiplayerService.leaveRoom(roomId);
+    await flush(); await lb;
+
+    const room = readServer(`rooms/${roomId}`) as any;
+    expect(room.hostId).toBe('u_alice');
+    expect(room.players.map((p: any) => p.userId)).toEqual(['u_alice']);
+    unsubB();
+  });
+
+  it('게임이 끝난 뒤 방장이 먼저 나가도, 마지막 사람이 나가면 방이 지워진다', async () => {
+    const pCreate = A.multiplayerService.createRoom('easiest_straight', '직선');
+    await flush(); const roomId = await pCreate;
+    const unsubB = enterLobby(B);
+    await flush();
+    const pJoin = B.multiplayerService.joinRoom(roomId);
+    await flush(); await pJoin;
+    const pStart = A.multiplayerService.startGame(roomId);
+    await flush(4000); await pStart;
+
+    // 방장이 먼저 — hostId 는 그대로 두고 명단에서만 빠진다(유령으로 남지 않는다).
+    const la = A.multiplayerService.leaveRoom(roomId);
+    await flush(2000); await la;
+    const mid = readServer(`rooms/${roomId}`) as any;
+    expect(mid).not.toBeNull();
+    expect(mid.hostId).toBe('u_alice');
+    expect(mid.players.some((p: any) => p.userId === 'u_alice')).toBe(false);
+
+    const lb = B.multiplayerService.leaveRoom(roomId);
+    await flush(2000); await lb;
+    expect(readServer(`rooms/${roomId}`)).toBeNull();
+    expect(readServer(`gameStates/${roomId}`)).toBeNull();
+    unsubB();
   });
 });

@@ -1,14 +1,18 @@
 // src/components/multiplayer/MultiplayerGameOverModal.tsx
-import { useEffect, useRef } from 'react';
-import styled from 'styled-components';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import styled, { css } from 'styled-components';
+import { Coins, Sparkles } from 'lucide-react';
 import { Emoji } from '../shared/Emoji';
 import { lMedia} from '../../utils/responsive.utils';
 import { PlayerGameState } from '../../types/multiplayer';
 import { useTranslation } from '../../i18n';
-import { C, FONT, SP, SCALE } from '../../styles/tokens';
+import { C, FONT, SP, SCALE, ICON } from '../../styles/tokens';
 import { winThin, btn, sunken, pixelBold, shadowLg, focusRing } from '../../styles/pixel';
 import { ModalOverlay, MODAL_ACCENT, ModalPlainBox, ModalPlainHeader } from '../shared/modal.styles';
 import { walletService } from '../../services/WalletService';
+import { multiplayerService } from '../../services/MultiplayerService';
+import { matchEndReward, PVE_REWARD_RATE } from '../../services/battleRewards';
+import { isAIPlayerId } from '../../utils/aiSeat';
 
 interface MultiplayerGameOverModalProps {
   players: PlayerGameState[];
@@ -29,82 +33,106 @@ export const MultiplayerGameOverModal = ({
    * 2. 탈락자들끼리는 탈락한 순서(placement 필드)대로 정렬.
    *    (placement는 탈락 시점의 생존자 수로 기록됨)
    * 3. 동일 조건일 경우 도달 웨이브(wave)가 높은 쪽이 우선.
+   *
+   * 유저 대전에서 중간에 나간 사람(leftGame)은 그 시점의 생존자 수를 placement 로 받고,
+   * 자리를 이어받은 AI 는 살아 있는 채로 남는다 → 다음에 탈락하는 사람과 placement 가 겹친다.
+   * 먼저 나간 쪽이 아래다.
    */
-  const sortedPlayers = [...players].sort((a, b) => {
+  const sortedPlayers = useMemo(() => [...players].sort((a, b) => {
     // 생존자가 먼저
     if (a.isAlive && !b.isAlive) return -1;
     if (!a.isAlive && b.isAlive) return 1;
     // 둘 다 탈락했으면 placement로 정렬
     if (!a.isAlive && !b.isAlive) {
-      return (a.placement || 999) - (b.placement || 999);
+      const d = (a.placement || 999) - (b.placement || 999);
+      if (d !== 0) return d;
+      if (!!a.leftGame !== !!b.leftGame) return a.leftGame ? 1 : -1;
+      return b.wave - a.wave;
     }
     // 둘 다 생존이면 웨이브로 정렬
     return b.wave - a.wave;
-  });
+  }), [players]);
 
   const myPlayer = sortedPlayers.find(p => p.userId === myUserId);
   const myPlacement = sortedPlayers.findIndex(p => p.userId === myUserId) + 1;
 
+  // AI 대전(이 기기 안에서만 돈 판)인가 — 모달이 뜬 순간의 값으로 굳힌다(나가면 false 로 바뀐다).
+  const [isPve] = useState(() => multiplayerService.isLocalMatch());
+
   // [지갑] 멀티 결과 보상 — 1회만. 순위 비례, 최하위도 위로금(0 방지).
-  //   ⚠️ 순위는 AI 포함 전체 순위다(AI만 있는 방에서도 지급된다). PvE/PvP를 나누면 여기서 갈라야 한다.
+  //   금액은 battleRewards.matchEndReward 한 곳에 있다(자료실의 표도 그걸 읽는다).
+  //   AI 대전은 절반 — 레이팅이 걸리지 않고 상대를 내가 고르기 때문이다.
   const rewardGiven = useRef(false);
+  const [reward, setReward] = useState<{ coins: number; starShards: number } | null>(null);
   useEffect(() => {
     if (rewardGiven.current || myPlacement < 1) return;
     rewardGiven.current = true;
-    // [경제] 멀티는 재화의 최대 수급처 — 순위 비례 큰 보상, 최하위도 위로금.
-    const coins = Math.max(80, 300 - (myPlacement - 1) * 45);
-    const starShards = myPlacement === 1 ? 40 : myPlacement <= 3 ? 20 : 8;
-    walletService.grantRewards({ coins, starShards });
-  }, [myPlacement]);
+    const r = matchEndReward(myPlacement, isPve);
+    walletService.grantRewards(r);
+    setReward(r);
+  }, [myPlacement, isPve]);
 
   return (
     <ModalOverlay>
       <ModalPlainBox $size="lg" $accent={MODAL_ACCENT.blue} $animate="slideUp" $scroll>
         <Header>
           <Title>{t('multiGameOver.title')}</Title>
-          <MyPlacement placement={myPlacement}>
+          <MyPlacement $placement={myPlacement}>
             <Emoji glyph={myPlacement === 1 ? '🏆' : myPlacement === 2 ? '🥈' : myPlacement === 3 ? '🥉' : '📊'} size={18} />{' '}
             {t('multiGameOver.placement', { rank: myPlacement })}
           </MyPlacement>
         </Header>
 
         <ResultsTable>
-          <TableHeader>
+          <TableHeader $pve={isPve}>
             <HeaderCell>{t('multiGameOver.colRank')}</HeaderCell>
             <HeaderCell>{t('multiGameOver.colPlayer')}</HeaderCell>
             <HeaderCell>{t('multiGameOver.colWave')}</HeaderCell>
-            <HeaderCell>{t('multiGameOver.colRating')}</HeaderCell>
-            <HeaderCell>{t('multiGameOver.colChange')}</HeaderCell>
+            {!isPve && <RatingHeaderCell>{t('multiGameOver.colRating')}</RatingHeaderCell>}
+            {!isPve && <RatingHeaderCell>{t('multiGameOver.colChange')}</RatingHeaderCell>}
           </TableHeader>
 
           {sortedPlayers.map((player, index) => {
             const isMe = player.userId === myUserId;
             const placement = index + 1;
-            const ratingChange = player.ratingChange || 0;
+            const isAI = isAIPlayerId(player.userId);
+            // 레이팅은 사람만 오르내린다. AI 칸은 0 이 아니라 '없음'이다.
+            const ratingChange = player.ratingChange;
 
             return (
-              <PlayerRow key={player.userId} isMe={isMe}>
+              <PlayerRow key={player.userId} $isMe={isMe} $pve={isPve}>
                 <Cell>
-                  <Rank placement={placement}>
+                  <Rank $placement={placement}>
                   {placement <= 3
                     ? <Emoji glyph={placement === 1 ? '🏆' : placement === 2 ? '🥈' : '🥉'} size={16} />
                     : t('multiGameOver.rankSuffix', { rank: placement })}
                   </Rank>
                 </Cell>
-                <Cell>
+                {/* 이름 칸 — 칭호·테두리 같은 꾸미기가 생기면 NameCell 안, PlayerName 앞뒤에 붙인다. */}
+                <NameCell>
                   <PlayerName>{player.userName}</PlayerName>
-                </Cell>
+                  {isAI && <Tag $c={C.purple}>{player.subOf ? t('multiGameOver.tagSub') : 'AI'}</Tag>}
+                  {player.leftGame && <Tag $c={C.orange}>{t('multiGameOver.tagLeft')}</Tag>}
+                </NameCell>
                 <Cell>
                   <Wave>{t('multiGameOver.waveLabel', { wave: player.wave })}</Wave>
                 </Cell>
-                <Cell>
-                  <Rating>{player.rating}</Rating>
-                </Cell>
-                <Cell>
-                  <RatingChange positive={ratingChange >= 0}>
-                    {ratingChange >= 0 ? '+' : ''}{ratingChange}
-                  </RatingChange>
-                </Cell>
+                {!isPve && (
+                  <RatingCell>
+                    <Rating>{isAI ? '—' : player.rating}</Rating>
+                  </RatingCell>
+                )}
+                {!isPve && (
+                  <RatingCell>
+                    {isAI || ratingChange === undefined
+                      ? <Rating>—</Rating>
+                      : (
+                        <RatingChange $positive={ratingChange >= 0}>
+                          {ratingChange >= 0 ? '+' : ''}{ratingChange}
+                        </RatingChange>
+                      )}
+                  </RatingCell>
+                )}
               </PlayerRow>
             );
           })}
@@ -131,6 +159,16 @@ export const MultiplayerGameOverModal = ({
                 <StatValue>{myPlayer.money}</StatValue>
               </SummaryStat>
             </SummaryStats>
+            {reward && (
+              <RewardRow>
+                <RewardLabel>{t('multiGameOver.reward')}</RewardLabel>
+                <RewardAmount $c={C.gold}><Coins size={ICON.sm} aria-hidden /> +{reward.coins}</RewardAmount>
+                <RewardAmount $c={C.purple}><Sparkles size={ICON.sm} aria-hidden /> +{reward.starShards}</RewardAmount>
+                {isPve && (
+                  <RewardNote>{t('multiGameOver.pveNote', { pct: Math.round(PVE_REWARD_RATE * 100) })}</RewardNote>
+                )}
+              </RewardRow>
+            )}
           </Summary>
         )}
 
@@ -177,10 +215,10 @@ const Title = styled.h2`
   ${lMedia.phoneSm} { font-size: ${FONT.sm}; }
 `;
 
-const MyPlacement = styled.div<{ placement: number }>`
+const MyPlacement = styled.div<{ $placement: number }>`
   ${pixelBold}
   font-size: ${FONT.xl};
-  color: ${props => rankColor(props.placement)};
+  color: ${props => rankColor(props.$placement)};
   ${shadowLg}
   ${lMedia.phoneSm} { font-size: ${FONT.sm}; }
 `;
@@ -190,22 +228,31 @@ const ResultsTable = styled.div`
   border: ${SCALE}px solid ${C.ink};
 `;
 
-const TableHeader = styled.div`
-  ${pixelBold}
+/**
+ * 표 한 줄의 칸 나눔 — 머리줄과 본문 줄이 같이 쓴다.
+ * AI 대전($pve)은 레이팅 두 칸이 아예 없다(0 을 채워 두면 '변동 없음'으로 읽힌다).
+ * 폰 가로(phoneSm)는 원래도 레이팅 칸을 숨겨 세 칸이다.
+ */
+const rowGrid = css<{ $pve: boolean }>`
   display: grid;
-  grid-template-columns: 1fr 2fr 1.5fr 1.5fr 1.5fr;
+  grid-template-columns: ${p => (p.$pve ? '1fr 3fr 1.5fr' : '1fr 2fr 1.5fr 1.5fr 1.5fr')};
   gap: ${SP.md};
-  padding: ${SP.sm} ${SP.md};
-  background: ${C.panelSunk};
-  border-bottom: ${SCALE}px solid ${C.ink};
   ${lMedia.phone} {
-    grid-template-columns: 0.8fr 2fr 1.2fr 1.2fr 1.2fr;
+    grid-template-columns: ${p => (p.$pve ? '0.8fr 3fr 1.2fr' : '0.8fr 2fr 1.2fr 1.2fr 1.2fr')};
     gap: ${SP.sm};
   }
   ${lMedia.phoneSm} {
     grid-template-columns: 0.6fr 2fr 1fr;
     gap: ${SP.xs};
   }
+`;
+
+const TableHeader = styled.div<{ $pve: boolean }>`
+  ${pixelBold}
+  ${rowGrid}
+  padding: ${SP.sm} ${SP.md};
+  background: ${C.panelSunk};
+  border-bottom: ${SCALE}px solid ${C.ink};
 `;
 
 const HeaderCell = styled.div`
@@ -215,22 +262,19 @@ const HeaderCell = styled.div`
   text-align: center;
 `;
 
-const PlayerRow = styled.div<{ isMe: boolean }>`
-  display: grid;
-  grid-template-columns: 1fr 2fr 1.5fr 1.5fr 1.5fr;
-  gap: ${SP.md};
+/** 레이팅 머리칸 — 본문의 레이팅 칸이 숨는 곳(폰 가로)에서 같이 숨는다. */
+const RatingHeaderCell = styled(HeaderCell)`
+  ${lMedia.phoneSm} { display: none; }
+`;
+
+// 스타일 전용 값은 전부 $ 접두(transient) — 안 붙이면 DOM 까지 내려가 React 가
+// "isMe prop 을 모른다"는 콘솔 오류를 낸다(결과 화면이 뜰 때마다 나오던 것).
+const PlayerRow = styled.div<{ $isMe: boolean; $pve: boolean }>`
+  ${rowGrid}
   padding: ${SP.sm} ${SP.md};
-  background: ${props => (props.isMe ? C.panelSunk : 'transparent')};
+  background: ${props => (props.$isMe ? C.panelSunk : 'transparent')};
   border-bottom: 2px solid ${C.ink};
   &:last-child { border-bottom: none; }
-  ${lMedia.phone} {
-    grid-template-columns: 0.8fr 2fr 1.2fr 1.2fr 1.2fr;
-    gap: ${SP.sm};
-  }
-  ${lMedia.phoneSm} {
-    grid-template-columns: 0.6fr 2fr 1fr;
-    gap: ${SP.xs};
-  }
 `;
 
 const Cell = styled.div`
@@ -239,10 +283,33 @@ const Cell = styled.div`
   justify-content: center;
 `;
 
-const Rank = styled.div<{ placement: number }>`
+/** 레이팅 칸 — 폰 가로에서는 칸째로 숨는다(안의 글자만 숨기면 빈 줄이 한 줄 남는다). */
+const RatingCell = styled(Cell)`
+  ${lMedia.phoneSm} { display: none; }
+`;
+
+/** 이름 칸 — 이름 + 꼬리표(AI·대체 AI·이탈). 꾸미기(칭호·테두리)가 붙을 자리. */
+const NameCell = styled.div`
+  display: flex; align-items: center; justify-content: center;
+  flex-wrap: wrap; gap: ${SP.xs}; min-width: 0;
+`;
+
+/** 꼬리표 — 로비의 HOST/AI 배지와 같은 모양. */
+const Tag = styled.span<{ $c: string }>`
+  ${pixelBold}
+  font-size: ${FONT.sm}; line-height: 1.3;
+  padding: 0 ${SP.xs};
+  background: ${C.panelSunk};
+  border: 2px solid ${C.ink};
+  color: ${p => p.$c};
+  text-shadow: 1px 1px 0 ${C.textShadow};
+  white-space: nowrap;
+`;
+
+const Rank = styled.div<{ $placement: number }>`
   ${pixelBold}
   font-size: ${FONT.sm};
-  color: ${props => (props.placement <= 3 ? rankColor(props.placement) : C.text)};
+  color: ${props => (props.$placement <= 3 ? rankColor(props.$placement) : C.text)};
 `;
 
 const PlayerName = styled.div`
@@ -263,10 +330,10 @@ const Rating = styled.div`
   ${lMedia.phoneSm} { display: none; }
 `;
 
-const RatingChange = styled.div<{ positive: boolean }>`
+const RatingChange = styled.div<{ $positive: boolean }>`
   ${pixelBold}
   font-size: ${FONT.sm};
-  color: ${props => (props.positive ? C.green : C.red)};
+  color: ${props => (props.$positive ? C.green : C.red)};
   ${lMedia.phoneSm} { display: none; }
 `;
 
@@ -307,6 +374,27 @@ const StatValue = styled.div`
   ${pixelBold}
   font-size: ${FONT.sm};
   color: ${C.text};
+`;
+
+/** 이번 판 보상 한 줄. */
+const RewardRow = styled.div`
+  display: flex; align-items: center; flex-wrap: wrap; gap: ${SP.sm} ${SP.md};
+  margin-top: ${SP.md};
+`;
+
+const RewardLabel = styled.span`
+  ${pixelBold}
+  font-size: ${FONT.sm}; color: ${C.textSub};
+`;
+
+const RewardAmount = styled.span<{ $c: string }>`
+  ${pixelBold}
+  display: inline-flex; align-items: center; gap: ${SP.xs};
+  font-size: ${FONT.sm}; color: ${p => p.$c};
+`;
+
+const RewardNote = styled.span`
+  font-size: ${FONT.sm}; color: ${C.textDim}; word-break: keep-all;
 `;
 
 const ButtonRow = styled.div`

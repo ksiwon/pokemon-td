@@ -26,6 +26,9 @@ export interface ClientModules {
   fromWireAbility: (a: any) => any;
   arena: typeof import('../pvp/arenaRunner');
   net: typeof import('./rtdb');
+  /** AI 구동(실코드). GameLayout 이 부르는 것과 같은 함수다 — 미러가 아니라 원본. */
+  aiHost: typeof import('../../src/services/aiHost');
+  aiPlayerManager: { stopAll(): void };
 }
 
 export interface SpawnOptions {
@@ -64,7 +67,7 @@ export async function spawnClient(
     const net = await import('./rtdb');
     net.registerClient(clientId, opts);
 
-    const [msMod, authMod, storeMod, pvpMod, towerMod, arenaMod, abilMod] = await Promise.all([
+    const [msMod, authMod, storeMod, pvpMod, towerMod, arenaMod, abilMod, aiHostMod, aiMod] = await Promise.all([
       import('../../src/services/MultiplayerService'),
       import('../support/mocks/AuthService'),
       import('../../src/store/gameStore'),
@@ -72,6 +75,8 @@ export async function spawnClient(
       import('../../src/game/towerFactory'),
       import('../pvp/arenaRunner'),
       import('../../src/utils/abilities'),
+      import('../../src/services/aiHost'),
+      import('../../src/services/AIPlayer'),
     ]);
 
     return {
@@ -86,6 +91,8 @@ export async function spawnClient(
       fromWireAbility: (abilMod as any).fromWireAbility,
       arena: arenaMod as any,
       net: net as any,
+      aiHost: aiHostMod as any,
+      aiPlayerManager: (aiMod as any).aiPlayerManager,
     };
   } finally {
     delete G.__SIM_CLIENT_ID;

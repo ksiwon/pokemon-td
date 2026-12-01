@@ -113,9 +113,9 @@ const buildMultiSlides = (t: TFunc): Slide[] => [
     title: t('tutorial.multi.slide0.title'),
     desc:  t('tutorial.multi.slide0.desc'),
     details: [
-      { icon: '🏠', text: t('tutorial.multi.slide0.d0') },
-      { icon: '🤖', text: t('tutorial.multi.slide0.d1') },
-      { icon: '🚀', text: t('tutorial.multi.slide0.d2') },
+      { icon: '🤖', text: t('tutorial.multi.slide0.d0') },
+      { icon: '🏠', text: t('tutorial.multi.slide0.d1') },
+      { icon: '🏆', text: t('tutorial.multi.slide0.d2') },
     ],
   },
   {
