@@ -8,8 +8,9 @@ import { Emoji } from '../shared/Emoji';
 import { showToast } from '../shared/Toast';
 import {
   ModalOverlay, ModalBox, ModalHeader, ModalTitle, ModalCloseBtn,
-  ModalScrollBody, MODAL_ACCENT,
+  ModalScrollBody, ModalFooter, MODAL_ACCENT,
 } from '../shared/modal.styles';
+import { lMedia, media } from '../../utils/responsive.utils';
 
 // 포케리듬·레디언트와 같은 EmailJS 서비스·서식을 쓴다 — 받는 함이 하나라
 // 제목 머리의 [게임 이름]으로 어느 게임 제보인지 가른다. 서식을 바꾸면 셋을 같이 바꿀 것.
@@ -112,7 +113,10 @@ export const BugReport: React.FC<BugReportProps> = ({ onClose }) => {
         </ModalHeader>
 
         <ModalScrollBody>
-          <Form onSubmit={handleSubmit}>
+          <Form id="bug-report-form" onSubmit={handleSubmit}>
+            {/* 보내기 전에 늘 보이게 맨 위에 둔다 — 낮은 창에서는 아래쪽이 스크롤 밖으로 밀린다 */}
+            <Notice>{t('settings.bugNotice')}</Notice>
+
             <FormGroup>
               <Label htmlFor="bug-subject">{t('settings.bugSubject')} *</Label>
               <Input
@@ -158,14 +162,16 @@ export const BugReport: React.FC<BugReportProps> = ({ onClose }) => {
               {emailInvalid && <FieldError id="bug-email-error">{t('settings.bugEmailInvalid')}</FieldError>}
             </FormGroup>
 
-            {/* 보내기 전에 늘 보이게 — 답이 늦을 수 있다는 것과, 메일을 남기면 고친 뒤 알려 준다는 것 */}
-            <Notice>{t('settings.bugNotice')}</Notice>
-
-            <SubmitButton type="submit" disabled={isSending || emailInvalid}>
-              {isSending ? t('settings.bugSending') : t('settings.bugSend')}
-            </SubmitButton>
           </Form>
         </ModalScrollBody>
+
+        {/* 「제보하기」는 스크롤 밖 바닥 줄 — 낮은 창(1024×600 · 1366×641)에서 본문 아래로 잘려 보이지 않던 것.
+            폼 밖에 있어도 form 속성으로 같은 폼을 제출한다 */}
+        <ModalFooter>
+          <SubmitButton type="submit" form="bug-report-form" disabled={isSending || emailInvalid}>
+            {isSending ? t('settings.bugSending') : t('settings.bugSend')}
+          </SubmitButton>
+        </ModalFooter>
       </ModalBox>
     </ModalOverlay>
   );
@@ -206,6 +212,10 @@ const Input = styled.input`
   box-sizing: border-box;
 
   ${focusRing}
+  /* 폰: 16px 아래 글자의 칸은 아이폰 Safari가 누르는 순간 화면을 확대한다 */
+  ${media.mobile} { font-size: 16px; }
+  ${lMedia.phone} { font-size: 16px; }
+  ${lMedia.phoneSm} { font-size: 16px; }
   &::placeholder { color: ${C.textDim}; }
 `;
 
@@ -222,6 +232,10 @@ const TextArea = styled.textarea`
   box-sizing: border-box;
 
   ${focusRing}
+  /* 폰: 16px 아래 글자의 칸은 아이폰 Safari가 누르는 순간 화면을 확대한다 */
+  ${media.mobile} { font-size: 16px; }
+  ${lMedia.phone} { font-size: 16px; }
+  ${lMedia.phoneSm} { font-size: 16px; }
   &::placeholder { color: ${C.textDim}; }
 `;
 
@@ -232,7 +246,7 @@ const FieldError = styled.span`
   color: ${C.red};
 `;
 
-/** 대학원생 안내 — 보내기 버튼 바로 위, 흐린 글씨로 */
+/** 대학원생 안내 — 폼 맨 위, 흐린 글씨로 */
 const Notice = styled.p`
   ${pixelText}
   margin: 0;
@@ -249,6 +263,5 @@ const SubmitButton = styled.button`
   padding: ${SP.sm};
   color: ${C.text};
   font-size: ${FONT.sm};
-  margin-top: ${SP.sm};
   ${focusRing}
 `;
