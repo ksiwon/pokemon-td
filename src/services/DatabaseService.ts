@@ -13,6 +13,7 @@ import { Achievement } from '../types/game';
 import { authService } from './AuthService';
 import { quotaGuard, QuotaBlockedError } from './QuotaGuard';
 import { walletService, Wallet } from './WalletService';
+import { cosmeticsService } from './CosmeticsService';
 
 // [FREE-TIER] 무료 플랜 데이터 보존 한도
 const HALL_OF_FAME_MAX_AGE_DAYS = 60;  // 이 일수보다 오래된 자신의 기록은 삭제 후보
@@ -720,7 +721,9 @@ class DatabaseService {
     try {
       await setDoc(doc(db, 'backups', user.uid), {
         userId: user.uid,
-        wallet: JSON.stringify({ coins, starShards }),
+        // 꾸미기(산 칭호·테두리)도 같은 문자열에 싣는다 — 재화만 돌아오고 산 것이 사라지면 복원이 아니다.
+        // 품목 id 20개 남짓이라 규칙의 2KB 상한 안에 넉넉히 들어간다.
+        wallet: JSON.stringify({ coins, starShards, cosmetics: cosmeticsService.get() }),
         // 표시용 메타(복원 확인 다이얼로그에서 로컬과 비교) — 복원은 wallet 문자열만 믿는다
         coins, starShards,
         updatedAt: Date.now(),
@@ -755,7 +758,7 @@ class DatabaseService {
    * 클라우드 백업의 지갑 조회(1 read). 없거나 읽을 수 없으면 null.
    * source: 'wallet' = 새 형식, 'legacyCards' = 미니 포켓 시절 백업의 cards 안 wallet.
    */
-  async fetchWalletBackup(): Promise<{ wallet: Wallet; updatedAt: number; source: 'wallet' | 'legacyCards' } | null> {
+  async fetchWalletBackup(): Promise<{ wallet: Wallet; cosmetics: unknown; updatedAt: number; source: 'wallet' | 'legacyCards' } | null> {
     const user = authService.getCurrentUser();
     if (!user || !this.canWrite()) return null;
     try {
@@ -772,10 +775,14 @@ class DatabaseService {
           return { coins: n(w.coins), starShards: n(w.starShards) };
         } catch { return null; }
       };
+      /** 백업에 실린 꾸미기(없으면 undefined — 꾸미기 이전의 백업). 값 검증은 적용할 때 한다. */
+      const cosmeticsOf = (raw: unknown): unknown => {
+        try { return typeof raw === 'string' ? JSON.parse(raw)?.cosmetics : undefined; } catch { return undefined; }
+      };
       const fromWallet = pick(d.wallet, false);
-      if (fromWallet) return { wallet: fromWallet, updatedAt: d.updatedAt ?? 0, source: 'wallet' };
+      if (fromWallet) return { wallet: fromWallet, cosmetics: cosmeticsOf(d.wallet), updatedAt: d.updatedAt ?? 0, source: 'wallet' };
       const fromCards = pick(d.cards, true);
-      if (fromCards) return { wallet: fromCards, updatedAt: d.updatedAt ?? 0, source: 'legacyCards' };
+      if (fromCards) return { wallet: fromCards, cosmetics: undefined, updatedAt: d.updatedAt ?? 0, source: 'legacyCards' };
       return null;
     } catch (err) {
       quotaGuard.report(err);
@@ -785,8 +792,10 @@ class DatabaseService {
   }
 
   /** 백업 지갑을 로컬에 적용. 지갑 서비스가 즉시 통지하므로 새로고침이 필요 없다. */
-  applyWalletBackup(wallet: Wallet): void {
+  applyWalletBackup(wallet: Wallet, cosmetics?: unknown): void {
     walletService.replaceWallet(wallet);
+    // 꾸미기가 실리지 않은 옛 백업이면 지금 가진 것을 그대로 둔다(지우지 않는다).
+    if (cosmetics !== undefined) cosmeticsService.replace(cosmetics);
   }
 }
 

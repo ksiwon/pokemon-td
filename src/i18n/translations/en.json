@@ -935,7 +935,9 @@
     "offlineBadge": "Offline Mode",
     "offlineBannerDesc": "Multiplayer and rankings are temporarily unavailable due to free-server limits. Single Player and Story Mode work normally.",
     "offlineMultiBlocked": "Multiplayer is not available in offline mode.\nDue to free-server limits, only Single Player and Story Mode are available.",
-    "offlineRankingBlocked": "Rankings / Hall of Fame are not available in offline mode."
+    "offlineRankingBlocked": "Rankings / Hall of Fame are not available in offline mode.",
+    "shop": "Style Shop",
+    "shopDesc": "Titles and nameplate frames"
   },
   "multiGameOver": {
     "title": "Game Over!",
@@ -1602,6 +1604,47 @@
       "cosmic": {
         "line": "Pokémon HeartGold in 3D, in your browser"
       }
+    }
+  },
+  "cosmetics": {
+    "title": "Style Shop",
+    "preview": "Your nameplate",
+    "previewName": "Trainer",
+    "tabTitles": "Titles",
+    "tabFrames": "Frames",
+    "noTitle": "No title",
+    "buy": "Buy",
+    "equip": "Equip",
+    "unequip": "Remove",
+    "using": "Equipped",
+    "bought": "Purchased and equipped!",
+    "poorCoins": "Not enough coins.",
+    "poorShards": "Not enough star shards.",
+    "earnHint": "Earn coins from single-player waves, clears and multiplayer results; star shards from clears, top multiplayer placements and achievements.",
+    "cosmeticOnly": "Titles and frames are cosmetic only. They never affect battles.",
+    "backupHint": "Back up your currency and purchases so they follow you to another device.",
+    "backup": "Back up now",
+    "restore": "Load backup",
+    "backupDone": "Backed up.",
+    "backupFailed": "Couldn't back up. Please try again shortly.",
+    "restoreNone": "No backup found.",
+    "restoreConfirm": "Backup: {coins} coins · {shards} star shards. Replace this device's currency and cosmetics with it?",
+    "restoreYes": "Replace",
+    "restoreNo": "Cancel",
+    "restoreDone": "Backup loaded.",
+    "titles": {
+      "rookie": "Rookie Trainer",
+      "bugcatcher": "Bug Catcher",
+      "magikarp": "Magikarp Fan",
+      "rocket": "Team Rocket Grunt",
+      "eevee": "Eevee Keeper",
+      "challenger": "Gym Challenger",
+      "slowpoke": "Slowpoke Calm",
+      "ace": "Ace Trainer",
+      "tactician": "Master Tactician",
+      "elite4": "Elite Four",
+      "champion": "Champion",
+      "master": "Pokémon Master"
     }
   }
 }

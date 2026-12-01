@@ -38,6 +38,9 @@ import { TutorialModal, hasTowerTutorialSeen, hasMultiTutorialSeen, hasStoryTuto
 import { PatchNotes, hasUnreadPatchNotes } from '../modals/PatchNotes';
 import { GameDocs, DocsTab } from '../modals/GameDocs';
 import { OtherGames } from '../modals/OtherGames';
+import { StyleShop } from '../modals/StyleShop';
+import { NamePlate } from '../shared/NamePlate';
+import { useCosmetics } from '../../hooks/useCosmetics';
 import { showToast } from '../shared/Toast';
 import { useWallet } from '../../hooks/useWallet';
 import { C, FONT, SP, ICON } from '../../styles/tokens';
@@ -50,6 +53,9 @@ export const MainMenu = () => {
   const { t } = useTranslation();
   /** 코인·별조각 — 미니 포켓이 사라져도 재화는 남았다는 걸 여기서 보여 준다. */
   const wallet = useWallet();
+  /** 끼운 칭호·테두리 — 상단 이름표에 바로 보인다. */
+  const look = useCosmetics();
+  const [showShop, setShowShop] = useState(false);
   const [showAchievements, setShowAchievements] = useState(false);
   const [showHallOfFame, setShowHallOfFame] = useState(false);
   const [showRankings, setShowRankings] = useState(false);
@@ -124,7 +130,7 @@ export const MainMenu = () => {
               ) : (
                 <AvatarFallback>{avatarInitial}</AvatarFallback>
               )}
-              <UserName>{user?.displayName}</UserName>
+              <UserName><NamePlate name={user?.displayName ?? ''} title={look.title} frame={look.frame} /></UserName>
               <RatingChip>★{user?.rating ?? 0}</RatingChip>
               {/* 지갑 — 오프라인에서도 보인다(로컬 저장) */}
               <WalletChip $c={C.gold} title={t('mainMenu.walletCoins')}>
@@ -170,6 +176,11 @@ export const MainMenu = () => {
               <ModeName>{t('mainMenu.storyPlay')}</ModeName>
               <ModeDesc>{t('mainMenu.storyPlayDesc')}</ModeDesc>
             </ModeBtn>
+            {/* 꾸미기 상점 — 서버를 쓰지 않아 오프라인에서도 열린다 */}
+            <ModeBtn $c="purple" onClick={() => setShowShop(true)}>
+              <ModeName>{t('mainMenu.shop')}</ModeName>
+              <ModeDesc>{t('mainMenu.shopDesc')}</ModeDesc>
+            </ModeBtn>
           </SecondaryGrid>
 
           {/* 내 정보 — 업적·전당·랭킹·패치노트·자료실.
@@ -213,6 +224,7 @@ export const MainMenu = () => {
       )}
       {docsTab && <GameDocs initialTab={docsTab} onClose={() => setDocsTab(null)} />}
       {showOtherGames && <OtherGames onClose={() => setShowOtherGames(false)} />}
+      {showShop && <StyleShop onClose={() => setShowShop(false)} />}
     </>
   );
 };
@@ -272,10 +284,9 @@ const AvatarFallback = styled.div`
   pointer-events: none;
 `;
 
+/* 이름표(NamePlate)가 칭호·테두리까지 그린다. 여기서는 자리만 잡는다. */
 const UserName = styled.span`
-  ${pixelText}
-  font-size: ${FONT.sm}; color: ${C.text};
-  max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  display: inline-flex; align-items: center; min-width: 0;
   ${lMedia.phoneSm} { display: none; }
 `;
 

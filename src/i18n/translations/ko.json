@@ -967,7 +967,9 @@
     "offlineBadge": "오프라인 모드",
     "offlineBannerDesc": "무료 서버 한계로 멀티플레이·랭킹은 일시적으로 이용할 수 없습니다. 싱글 플레이와 스토리 모드는 정상 이용 가능합니다.",
     "offlineMultiBlocked": "오프라인 모드에서는 멀티플레이를 이용할 수 없습니다.\n무료 서버 한계로 인해 싱글 플레이와 스토리 모드만 이용 가능합니다.",
-    "offlineRankingBlocked": "오프라인 모드에서는 랭킹/전당을 이용할 수 없습니다."
+    "offlineRankingBlocked": "오프라인 모드에서는 랭킹/전당을 이용할 수 없습니다.",
+    "shop": "꾸미기 상점",
+    "shopDesc": "칭호와 이름표 테두리"
   },
   "multiGameOver": {
     "title": "게임 종료!",
@@ -1602,6 +1604,47 @@
       "cosmic": {
         "line": "포켓몬 하트골드를 브라우저에서 3D로"
       }
+    }
+  },
+  "cosmetics": {
+    "title": "꾸미기 상점",
+    "preview": "지금 내 이름표",
+    "previewName": "트레이너",
+    "tabTitles": "칭호",
+    "tabFrames": "테두리",
+    "noTitle": "칭호 없음",
+    "buy": "사기",
+    "equip": "끼우기",
+    "unequip": "떼기",
+    "using": "끼움",
+    "bought": "샀어요! 바로 끼웠습니다.",
+    "poorCoins": "코인이 모자라요.",
+    "poorShards": "별조각이 모자라요.",
+    "earnHint": "코인은 싱글 웨이브·클리어와 멀티 결과로, 별조각은 클리어·멀티 상위권·업적으로 모입니다.",
+    "cosmeticOnly": "칭호와 테두리는 보이기만 합니다. 전투에는 영향이 없어요.",
+    "backupHint": "기기를 바꿔도 재화와 산 것이 따라오게 백업해 둘 수 있어요.",
+    "backup": "지금 백업",
+    "restore": "백업 불러오기",
+    "backupDone": "백업했어요.",
+    "backupFailed": "백업하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
+    "restoreNone": "저장된 백업이 없어요.",
+    "restoreConfirm": "백업: 코인 {coins} · 별조각 {shards}. 지금 기기의 재화와 꾸미기를 이 값으로 바꿀까요?",
+    "restoreYes": "바꾸기",
+    "restoreNo": "그만두기",
+    "restoreDone": "백업을 불러왔어요.",
+    "titles": {
+      "rookie": "새내기 트레이너",
+      "bugcatcher": "곤충채집 소년",
+      "magikarp": "잉어킹 애호가",
+      "rocket": "로켓단 조무래기",
+      "eevee": "이브이 집사",
+      "challenger": "체육관 도전자",
+      "slowpoke": "야돈급 여유",
+      "ace": "엘리트 트레이너",
+      "tactician": "배치의 달인",
+      "elite4": "사천왕",
+      "champion": "챔피언",
+      "master": "포켓몬 마스터"
     }
   }
 }
