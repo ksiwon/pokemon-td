@@ -8,7 +8,7 @@ import { Settings } from '../modals/Settings';
 import { useTranslation } from '../../i18n';
 import { Emoji } from '../shared/Emoji';
 import { C, FONT, SP, SCALE, ICON } from '../../styles/tokens';
-import { win, winThin, btn, btnThin, sunken, backdrop, pixelText, pixelBold, shadowLg, focusRing } from '../../styles/pixel';
+import { win, winThin, btn, btnThin, sunken, backdrop, LANDING_MAP, pixelText, pixelBold, shadowLg, focusRing } from '../../styles/pixel';
 
 export const LoginScreen = () => {
   const { t } = useTranslation();
@@ -155,7 +155,7 @@ export const LoginScreen = () => {
 // 배경은 실제 게임 맵을 어둡게 깐다 — backdrop().
 
 const Root = styled(Screen)`
-  ${backdrop('easy_loop', 'scene')}
+  ${backdrop(LANDING_MAP, 'scene')}
   position: relative; z-index: 10;
 `;
 

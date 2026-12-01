@@ -47,7 +47,7 @@ import { useCosmetics } from '../../hooks/useCosmetics';
 import { showToast } from '../shared/Toast';
 import { useWallet } from '../../hooks/useWallet';
 import { C, FONT, SP, SCALE, ICON } from '../../styles/tokens';
-import { win, winThin, btn, btnThin, backdrop, pixelBold, cursorMark, cursorOn, CURSOR_GUTTER, BtnColor, pixelText, shadowLg, focusRing } from '../../styles/pixel';
+import { win, winThin, btn, btnThin, backdrop, LANDING_MAP, pixelBold, cursorMark, cursorOn, CURSOR_GUTTER, BtnColor, pixelText, shadowLg, focusRing } from '../../styles/pixel';
 
 export const MainMenu = () => {
   const navigate = useNavigate();
@@ -266,7 +266,7 @@ export const MainMenu = () => {
 // ═══════════════════════════════════════════════════════════════════════════════
 
 const Root = styled(Screen)`
-  ${backdrop('easy_loop', 'scene')}
+  ${backdrop(LANDING_MAP, 'scene')}
   position: relative;
 `;
 
@@ -392,7 +392,8 @@ const OfflineDesc = styled.div`
 const Hero = styled.div`
   display: flex; align-items: center; gap: ${SP.lg};
   margin: ${SP.sm} 0 ${SP.xs};
-  ${media.mobile}   { gap: ${SP.md}; margin: 0; }
+  /* 폰 세로: 옆으로 세우면 엠블럼이 88px까지 줄어 글자가 뭉개진다 — 위아래로 쌓아 크게 둔다. */
+  ${media.mobile}   { flex-direction: column; gap: ${SP.xs}; margin: 0; text-align: center; }
   /* 폰 가로는 세로가 390px 남짓이다 — 타이틀까지 세우면 버튼이 화면 밖으로 밀린다. */
   ${lMedia.phoneSm} { display: none; }
 `;
@@ -400,10 +401,13 @@ const Hero = styled.div`
 const HeroEmblem = styled.img`
   width: 168px; height: 168px; object-fit: contain; flex-shrink: 0;
   ${media.tablet} { width: 120px; height: 120px; }
-  ${media.mobile} { width: 88px; height: 88px; }
+  ${media.mobile} { width: 152px; height: 152px; }
 `;
 
-const HeroText = styled.div`display: flex; flex-direction: column; min-width: 0;`;
+const HeroText = styled.div`
+  display: flex; flex-direction: column; min-width: 0;
+  ${media.mobile} { align-items: center; }
+`;
 
 /** 맨바닥(맵) 위에 놓이는 글자라 굵은 글자 + 그림자로 받친다. */
 const HeroTagline = styled.div`

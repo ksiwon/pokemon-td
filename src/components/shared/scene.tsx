@@ -16,7 +16,7 @@
 import React, { useMemo } from 'react';
 import styled, { css, keyframes } from 'styled-components';
 import { C, FONT, SP, SCALE } from '../../styles/tokens';
-import { backdrop, pixelBold, shadowLg } from '../../styles/pixel';
+import { backdrop, LANDING_MAP, pixelBold, shadowLg } from '../../styles/pixel';
 import { media, lMedia } from '../../utils/responsive.utils';
 
 /** PokeAPI 도트 스프라이트(정면, 96×96). 게임 안에서 쓰는 것과 같은 그림이다. */
@@ -183,7 +183,7 @@ const LoadingRoot = styled.div`
   position: fixed; inset: 0;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: ${SP.md};
-  ${backdrop('easy_loop', 'quiet')}
+  ${backdrop(LANDING_MAP, 'scene')}
   animation: ${fadeIn} 0.3s ease-out;
 `;
 

@@ -154,40 +154,56 @@ export const winThin = (color: WinColor = 'plain') => css`
  *  · quiet : 목록·설정처럼 글이 많은 화면. 맵은 배경 그림으로만 남는다.
  */
 export type BackdropTone = 'scene' | 'quiet';
-const VEIL: Record<BackdropTone, number> = { scene: 52, quiet: 76 };
+const VEIL: Record<BackdropTone, number> = { scene: 52, quiet: 74 };
 
-/** 맵 썸네일의 원본 크기(px). 아래 배율 계산의 기준. */
-const THUMB_W = 480;
-const THUMB_H = 322;
-/** 카메라가 한쪽으로 움직이는 거리(px). 배율 단계마다 이만큼의 여유를 남겨 둔다. */
+/** 원본 맵의 크기(px). 배경은 이 그림을 1배로 깐다. */
+const MAP_W = 1920;
+const MAP_H = 1280;
+/** 카메라가 한쪽으로 움직이는 거리(px). */
 const PAN = 48;
 
-/**
- * 맵을 **정수 배율로만** 키운다.
- *
- * 예전에는 `cover` 로 깔았다. 그러면 480px 그림이 화면 폭에 맞춰 2.67배, 3.3배 같은 어중간한
- * 배율로 늘어나 도트가 칸마다 다른 굵기로 뭉개졌다 — 도트 그림이 아니라 저해상도 사진처럼 보였고,
- * 그게 "대충 만든 배경"으로 읽혔다. 3배·4배·5배·6배 중 화면을 덮는 가장 작은 배율을 고르면
- * 도트 한 칸이 정확히 n×n 픽셀이 되어 또렷하다(창틀의 SCALE 3과 같은 문법).
- */
-const tier = (n: number) => `background-size: ${THUMB_W * n}px ${THUMB_H * n}px;`;
-const fits = (n: number) => `(min-width: ${THUMB_W * n - PAN * 2 + 1}px), (min-height: ${THUMB_H * n + 1}px)`;
+/** 맵의 어디를 비출지 — background-position 의 x·y. 좁은 화면용을 따로 줄 수 있다. */
+export interface BackdropFocus { x: string; y: string; mobileX?: string; mobileY?: string }
 
-/** 카메라가 맵 위를 천천히 훑는다. 부드럽게 미끄러지지 않고 도트 단위로 딱딱 옮겨 간다. */
+/**
+ * 어느 화면에나 기본으로 까는 장면 — 야자수 해변.
+ * 맵 여덟 장 가운데 한 화면에 물·모래·풀이 다 들어오는 유일한 그림이고, 남색 창틀과 물색이 한 계열이다.
+ * 아래쪽 모래사장을 비춘다: 랜딩에서 화면 밑으로 지나가는 야생 포켓몬 행렬이 그 모래 위를 걷게 된다.
+ * 좁은 화면은 가운데가 물뿐이라 왼쪽 야자수 쪽으로 당긴다.
+ *
+ * 랜딩과 나머지 화면이 **같은 그림·같은 자리**를 쓴다. 화면을 넘겨도 장면은 그대로 있고 스크림만
+ * 짙어진다 — 다른 곳으로 옮겨 간 게 아니라 같은 세계 안에서 창을 하나 더 연 것으로 읽힌다.
+ * 파일도 하나만 받는다.
+ */
+export const LANDING_MAP = 'extreme_aggro_shortcut';
+export const LANDING_FOCUS: BackdropFocus = { x: '50%', y: '100%', mobileX: '36%', mobileY: '100%' };
+
+/**
+ * 카메라가 맵 위를 천천히 훑는다. 부드럽게 미끄러지지 않고 도트 단위로 딱딱 옮겨 간다.
+ * 기준 위치는 변수(--bx, --by)로 받는다 — 화면마다·폭마다 맵의 어디를 비출지가 다르다.
+ */
 const backdropPan = keyframes`
-  from { background-position: calc(50% - ${PAN}px) 50%; }
-  to   { background-position: calc(50% + ${PAN}px) 50%; }
+  from { background-position: calc(var(--bx, 50%) - ${PAN}px) var(--by, 50%); }
+  to   { background-position: calc(var(--bx, 50%) + ${PAN}px) var(--by, 50%); }
 `;
 
 /**
  * 페이지 배경 — 게임 맵을 깔고 그 위에 스크림을 덮는다.
  *
- * 장식용 파티클(별똥별) 대신 실제 게임 자산을 쓴다. 포케로그도 메뉴 뒤에 게임
- * 화면을 보여준다. 썸네일(480×322, 10~20KB)이라 대역폭 부담이 없다.
+ * 장식용 파티클(별똥별) 대신 실제 게임 자산을 쓴다. 포케로그도 메뉴 뒤에 게임 화면을 보여준다.
  *
- * 화면 Root에 붙여 쓴다.
+ * 그림은 **원본 맵(1920×1280)을 1배 그대로** 깐다(아주 큰 화면만 2배).
+ *  · `cover` 로 깔면 2.67배, 3.3배 같은 어중간한 배율이 되어 도트가 칸마다 다른 굵기로 뭉개진다.
+ *  · 썸네일(480px)을 정수 배율로 키우는 것도 해 봤다. 썸네일은 원본을 4분의 1로 줄인 그림이라
+ *    도트가 이미 뭉개져 있어서, 키우면 나무·풀이 번진 얼룩으로 남는다 — 저해상도 사진처럼 보였고
+ *    그게 "대충 만든 배경"으로 읽혔다.
+ *  · 원본은 게임 화면이 쓰는 바로 그 그림이라 도트가 또렷하고, 판을 시작하면 어차피 받는 파일이다.
+ *
+ * 화면 Root에 붙여 쓴다. `focus` 를 안 주면 기본 장면은 LANDING_FOCUS, 다른 맵은 한가운데.
  */
-export const backdrop = (map = 'easy_loop', tone: BackdropTone = 'quiet') => css`
+export const backdrop = (map = LANDING_MAP, tone: BackdropTone = 'quiet', focus?: BackdropFocus) => {
+  const f = focus ?? (map === LANDING_MAP ? LANDING_FOCUS : { x: '50%', y: '50%' });
+  return css`
   /* 쌓임 맥락을 여기서 만든다. 이게 없으면 아래 두 겹(z-index 음수)이 화면 자신의
      불투명 배경 **뒤로** 숨는다 — 메인 메뉴가 그래서 한동안 단색이었다. */
   isolation: isolate;
@@ -197,12 +213,15 @@ export const backdrop = (map = 'easy_loop', tone: BackdropTone = 'quiet') => css
     position: fixed;
     inset: 0;
     z-index: -3;
-    background: ${C.bg} url('/images/maps/thumbs/${map}.webp') 50% 50% no-repeat;
-    ${tier(3)}
-    @media ${fits(3)} { ${tier(4)} }
-    @media ${fits(4)} { ${tier(5)} }
-    @media ${fits(5)} { ${tier(6)} }
-    @media ${fits(6)} { ${tier(8)} }
+    --bx: ${f.x};
+    --by: ${f.y};
+    @media (max-width: 640px) {
+      --bx: ${f.mobileX ?? f.x};
+      --by: ${f.mobileY ?? f.y};
+    }
+    background: ${C.bg} url('/images/maps/${map}.webp') var(--bx) var(--by) no-repeat;
+    background-size: ${MAP_W}px auto;
+    @media (min-width: ${MAP_W - PAN * 2 + 1}px), (min-height: ${MAP_H + 1}px) { background-size: ${MAP_W * 2}px auto; }
     image-rendering: pixelated;
     @media (prefers-reduced-motion: no-preference) {
       animation: ${backdropPan} 64s steps(${(PAN * 2) / SCALE}, end) infinite alternate;
@@ -217,6 +236,7 @@ export const backdrop = (map = 'easy_loop', tone: BackdropTone = 'quiet') => css
     background: color-mix(in srgb, ${C.bg} ${VEIL[tone]}%, transparent);
   }
 `;
+};
 
 // ─── 폼 컨트롤 ───────────────────────────────────────────────────────────────
 // 슬라이더·체크박스·선택 상자를 브라우저 기본 모양으로 두면(둥근 파란 손잡이, 둥근 체크박스,

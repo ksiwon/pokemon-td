@@ -37,7 +37,7 @@ export const Screen = styled.div<{ $map?: string; $tone?: BackdropTone }>`
   display: flex;
   flex-direction: column;
   position: relative;
-  ${p => backdrop(p.$map ?? 'easy_loop', p.$tone ?? 'quiet')}
+  ${p => backdrop(p.$map, p.$tone ?? 'quiet')}
 `;
 
 /**
