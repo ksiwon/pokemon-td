@@ -111,6 +111,13 @@ export function resetWorld(): void {
 
 export function worldStats() { return { ...world().stats }; }
 
+/**
+ * push() 키의 일련번호 시작점. AI 대전은 판마다 세계를 비우므로(resetWorld) 그대로 두면
+ * 방 id 가 매번 같아진다(-LOCAL000000000001) — 앞 판의 지각 쓰기가 새 판의 같은 경로에 들어갈 수 있다.
+ * 판마다 다른 구간에서 시작하게 한다.
+ */
+export function setPushSeq(seq: number): void { world().pushSeq = seq; }
+
 /** push() 키 앞머리 바꾸기. resetWorld() 하면 기본값('-SIM')으로 돌아간다. */
 export function setPushPrefix(prefix: string): void { world().pushPrefix = prefix; }
 

@@ -13,14 +13,18 @@ import { walletService } from '../../services/WalletService';
 import { multiplayerService } from '../../services/MultiplayerService';
 import { matchEndReward, PVE_REWARD_RATE } from '../../services/battleRewards';
 import { isAIPlayerId } from '../../utils/aiSeat';
+import { claimMatchReward } from '../../services/matchRewardMemory';
 
 interface MultiplayerGameOverModalProps {
+  /** 이 판의 방 id — 보상을 방 단위로 한 번만 주는 데 쓴다. */
+  roomId: string;
   players: PlayerGameState[];
   myUserId: string;
   onClose: () => void;
 }
 
 export const MultiplayerGameOverModal = ({
+  roomId,
   players,
   myUserId,
   onClose
@@ -67,10 +71,11 @@ export const MultiplayerGameOverModal = ({
   useEffect(() => {
     if (rewardGiven.current || myPlacement < 1) return;
     rewardGiven.current = true;
-    const r = matchEndReward(myPlacement, isPve);
-    walletService.grantRewards(r);
+    // 방 단위로 한 번만 준다(matchRewardMemory.ts). 이미 받았으면 받은 액수만 다시 보여 준다.
+    const { reward: r, fresh } = claimMatchReward(roomId, isPve, () => matchEndReward(myPlacement, isPve));
+    if (fresh) walletService.grantRewards(r);
     setReward(r);
-  }, [myPlacement, isPve]);
+  }, [myPlacement, isPve, roomId]);
 
   return (
     <ModalOverlay>

@@ -333,6 +333,9 @@ export class AIPlayer {
     if (this.purchaseInterval) { clearInterval(this.purchaseInterval); this.purchaseInterval = null; }
     if (this.gameStateSub) { this.gameStateSub(); this.gameStateSub = null; }
     if (this.phaseSub) { this.phaseSub(); this.phaseSub = null; }
+    // 예약만 해 둔 이 자리의 업로드(3초 묶음)를 버린다. 담당이 다른 사람에게 넘어간 뒤에 깨어나면
+    // 새 담당이 올린 값을 옛 값으로 덮는다.
+    multiplayerService.dropPendingFor(this.roomId, this.playerId);
   }
 
   // [V6-FIX-AI] 배틀 보상/Bye 보너스 로컬 적용 — GameLayout과 동일 방식
@@ -937,6 +940,9 @@ class AIPlayerManager {
 }
 
 export const aiPlayerManager = new AIPlayerManager();
+
+// AI 대전을 접을 때 서비스가 AI 를 먼저 세울 수 있게 등록해 둔다(MultiplayerService.clearCurrentRoom).
+multiplayerService.registerAIStopper(() => aiPlayerManager.stopAll());
 
 function delay(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms));

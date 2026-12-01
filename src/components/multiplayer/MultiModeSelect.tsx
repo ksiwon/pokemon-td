@@ -7,7 +7,7 @@
 //
 // 게임 규칙(웨이브 + 3웨이브마다 팀 배틀)은 둘이 같다 — 같은 코드가 돈다.
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import styled from 'styled-components';
 import { Bot, Swords } from 'lucide-react';
 import { Screen, ScreenBackBtn, ScreenBody, ScreenSpacer, ScreenTitle, ScreenTopBar, SectionLabel } from '../shared/screen';
@@ -34,6 +34,7 @@ interface MultiModeSelectProps {
 export const MultiModeSelect = ({ onBack, onPickPve, onPickPvp }: MultiModeSelectProps) => {
   const { t } = useTranslation();
   const isOffline = authService.isOfflineMode();
+  useFoldLingeringLocalMatch();
 
   const handlePvp = () => {
     // 유저 대전은 서버가 있어야 한다. 버튼을 죽여 두지 않고, 눌렀을 때 이유를 말해 준다.
@@ -81,6 +82,17 @@ export const MultiModeSelect = ({ onBack, onPickPve, onPickPvp }: MultiModeSelec
 
 // ─── /multi/ai — AI 대전 준비 ────────────────────────────────────────────────
 
+/**
+ * 이 화면들에 있다 = 게임 중이 아니다. AI 대전을 하다 브라우저 '뒤로'로 빠져나오면 게임 화면만
+ * 내려가고 판(이 기기 안의 저장소)은 켜진 채 남는다 — 여기서 접는다(AI 정지 · 예약 쓰기 폐기 · 저장소 복귀).
+ * 멱등이라 개발 모드의 이중 마운트에도 안전하다.
+ */
+function useFoldLingeringLocalMatch(): void {
+  useEffect(() => {
+    if (multiplayerService.isLocalMatch()) multiplayerService.clearCurrentRoom();
+  }, []);
+}
+
 /** 난이도 고르기. 'mixed'는 쉬움·보통·어려움을 돌아가며 섞는다. */
 type DiffChoice = AIDifficulty | 'mixed';
 const DIFF_CHOICES: DiffChoice[] = ['easy', 'medium', 'hard', 'mixed'];
@@ -105,6 +117,7 @@ export const PveSetup = ({ onBack, onStartGame }: PveSetupProps) => {
   const [count, setCount] = useState(DEFAULT_AI_COUNT);
   const [diff, setDiff] = useState<DiffChoice>('medium');
   const [starting, setStarting] = useState(false);
+  useFoldLingeringLocalMatch();
 
   const handleStart = async () => {
     if (starting) return;

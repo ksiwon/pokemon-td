@@ -197,8 +197,9 @@ function App() {
    * [V5-FIX-APP-1] 게임에서 나갈 때 — 멀티는 leaveRoom 호출
    *   leaveRoom이 자동으로:
    *     - 본인을 players에서 제거
-   *     - 방장이 떠나면 비AI 우선 호스트 이전
-   *     - 본인이 마지막이면 방 삭제 (모든 관련 데이터 정리)
+   *     - 유저 대전에서 게임 중이면 내 자리를 AI에게 넘기고 레이팅을 정산
+   *     - 대기방의 방장이면 방을 닫는다(hostId 는 규칙상 바꿀 수 없다)
+   *     - 본인이 마지막 사람이면 방 삭제 (모든 관련 데이터 정리)
    *   따라서 별도 cleanupGame 호출 불필요. 단, 게임이 finished 상태일 때만
    *   서비스가 알아서 cleanupGame을 트리거.
    */
@@ -207,18 +208,26 @@ function App() {
     // AI 대전에서 나가면 유저 대전 로비가 아니라 모드 고르는 화면으로 돌아간다
     // (오프라인 모드에서는 로비에 들어갈 수 없어, 로비로 보내면 튕겨 나온다).
     const wasLocal = multiplayerService.isLocalMatch();
-    resetGame();
     if (!multiRoomId) {
+      resetGame();
       multiplayerService.clearCurrentRoom();
       navigate('/map-select');
       return;
     }
+    // [순서가 중요하다] leaveRoom 을 **먼저** 부르고 그 다음에 스토어를 비운다.
+    //   게임 화면의 '스토어 → 서버' 구독은 이 시점에 아직 살아 있다. 예전엔 resetGame() 이 먼저라
+    //   초기값(웨이브 0 · 500골드 · 라이프 50)이 서버로 올라갔고, 유저 대전에서 내 자리를 이어받는
+    //   AI가 그 값을 물려받았다. leaveRoom 은 첫 줄(동기 구간)에서 '나가는 중' 걸쇠를 걸어 그 뒤의
+    //   업로드를 버리고, 그 전에 쌓인 내 마지막 실제 상태만 올린 뒤 자리를 넘긴다.
+    //   (시뮬 클라이언트 sim/multi2/client.ts 의 leave() 가 이 순서를 그대로 따른다.)
+    //
     // [FIX] 퇴장 정리가 늦어도 화면 전환은 막지 않는다.
     //   예전엔 leaveRoom을 무조건 끝까지 await 한 뒤에 navigate 해서, RTDB 트랜잭션이
     //   경합·재시도로 늘어지면 "메인 메뉴로"를 눌러도 게임 화면에 그대로 갇혔다.
     //   정리는 백그라운드에서 계속되고, 실패해도 방 만료 정리·고아 회수 큐가 받아준다.
     const leaving = multiplayerService.leaveRoom(multiRoomId)
       .catch(err => { console.warn('[App] leaveRoom failed:', err); });
+    resetGame();
     await Promise.race([leaving, new Promise(r => setTimeout(r, LEAVE_ROOM_NAV_TIMEOUT))]);
     // 타임아웃/실패 경로에서도 방 상태를 남기지 않는다. AI 대전은 leaveRoom 이 이미 비웠다 —
     // 여기서 한 번 더 부르면 (저장소가 진짜로 돌아온 뒤라) 유저 대전의 재접속 기록을 지워 버린다.

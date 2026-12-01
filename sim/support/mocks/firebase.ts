@@ -68,6 +68,24 @@ export function releaseRtdbConnection(): void {
 
 export function isRtdbReleased(): boolean { return _rtdbIntentionallyOffline; }
 
+/** 원본과 같다(src/config/firebase.ts) — withRtdb 가 작업을 던지기 전에 연결을 기다린다. */
+export function awaitRtdbConnected(timeoutMs = 8000): Promise<boolean> {
+  if (_rtdbConnected) return Promise.resolve(true);
+  return new Promise(resolve => {
+    let settled = false;
+    const cb: ConnectedCallback = isConnected => { if (isConnected) finish(true); };
+    const timer = setTimeout(() => finish(false), timeoutMs);
+    function finish(ok: boolean): void {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      connectedListeners.delete(cb);
+      resolve(ok);
+    }
+    connectedListeners.add(cb);
+  });
+}
+
 export function onRtdbConnected(cb: ConnectedCallback): () => void {
   connectedListeners.add(cb);
   try { cb(_rtdbConnected); } catch { /* ignore */ }

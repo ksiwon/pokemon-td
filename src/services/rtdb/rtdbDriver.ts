@@ -50,8 +50,15 @@ export async function enterLocalRtdb(): Promise<void> {
   // 지연 0 — 한 기기 안에서 도는데 왕복 지연을 흉내 낼 이유가 없다.
   mem.registerClient(mem.myClientId(), { latencyMs: 0 });
   mem.setPushPrefix(LOCAL_ROOM_PREFIX);
+  // 판마다 다른 방 id — 세계를 비우면 일련번호도 0으로 돌아가 매번 같은 id 가 나온다.
+  // 같은 id 면 앞 판에서 늦게 깨어난 쓰기가 새 판의 같은 경로에 그대로 들어간다.
+  localMatchSeq += 1;
+  mem.setPushSeq(localMatchSeq * 1000);
   localActive = true;
 }
+
+/** 이 페이지에서 연 AI 대전의 수(방 id 를 판마다 다르게 하는 데 쓴다). */
+let localMatchSeq = 0;
 
 /** 로컬 모드에서 나온다. 세계를 비워 메모리를 돌려준다. 멱등. */
 export function exitLocalRtdb(): void {
