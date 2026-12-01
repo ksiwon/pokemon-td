@@ -1494,6 +1494,14 @@
       "changed": "Changed",
       "fixed": "Fixed"
     },
+    "v3_1": {
+      "tdOnly": "Aegis is now tower defense only. The Pokémon quizzes moved to a new site, Pokuiz (pokuiz.siwon.it.kr), and Mini Pocket has been retired.",
+      "pve": "Added vs AI to multiplayer. Start right away on your own, even offline. Rating does not change and rewards are half of vs Players.",
+      "pvp": "vs Players is now humans only. A match starts with two or more players, and an AI takes over the seat of anyone who leaves.",
+      "styleShop": "Added the Style Shop. Spend your saved currency on titles and nameplate frames.",
+      "scene": "Every screen now sits on a game map, and the main menu and login screen have been redesigned.",
+      "resultDelta": "Fixed rating changes showing up blank on the multiplayer result screen."
+    },
     "v2_25": {
       "uiOverhaul": "The interface has been rebuilt from the ground up, with pixel window frames and a dot font throughout.",
       "gameDocs": "Added Reference — damage formulas, drop rates and where currency comes from, all in one place. Open it from the help row on the main menu.",
