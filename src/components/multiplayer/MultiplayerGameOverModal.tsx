@@ -21,6 +21,8 @@ interface MultiplayerGameOverModalProps {
   /** 이 판의 방 id — 보상을 방 단위로 한 번만 주는 데 쓴다. */
   roomId: string;
   players: PlayerGameState[];
+  /** 탈락 순서 — 아직 서버에 안 적힌 레이팅 변화량을 미리 계산하는 데 쓴다. */
+  rankings?: string[];
   myUserId: string;
   onClose: () => void;
 }
@@ -28,10 +30,17 @@ interface MultiplayerGameOverModalProps {
 export const MultiplayerGameOverModal = ({
   roomId,
   players,
+  rankings,
   myUserId,
   onClose
 }: MultiplayerGameOverModalProps) => {
   const { t } = useTranslation();
+
+  // 레이팅 변화량 — 서버에 적힌 값이 없으면 같은 계산식으로 미리 보여 준다(값은 창을 닫을 때 그대로 정산된다).
+  const ratingChanges = useMemo(
+    () => multiplayerService.ratingChangesForDisplay(players, rankings ?? []),
+    [players, rankings],
+  );
 
   /**
    * [V8-FIX-13-2] 순위 결정 (Placement) 로직:
@@ -104,7 +113,7 @@ export const MultiplayerGameOverModal = ({
             const placement = index + 1;
             const isAI = isAIPlayerId(player.userId);
             // 레이팅은 사람만 오르내린다. AI 칸은 0 이 아니라 '없음'이다.
-            const ratingChange = player.ratingChange;
+            const ratingChange = player.ratingChange ?? ratingChanges.get(player.userId);
 
             return (
               <PlayerRow key={player.userId} $isMe={isMe} $pve={isPve}>
