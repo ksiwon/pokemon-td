@@ -67,7 +67,7 @@
   "hud": {
     "startWave": "Start Wave",
     "addPokemon": "Pokémon (20G)",
-    "managePokemon": "Manage/Sell",
+    "managePokemon": "Manage / Sell",
     "rival": "Rivals",
     "speed": "Speed",
     "inProgress": "In Progress",
@@ -677,10 +677,6 @@
     "tabMap": "Map Records",
     "tabAP": "AP Ranking",
     "tabRating": "Rating Rankings",
-    "tabTower": "Tower",
-    "tabCardPvp": "Battles",
-    "tabCollection": "Dex",
-    "tabQuiz": "Quiz",
     "tabClearTime": " Fastest Clear",
     "tabHighestWave": " Highest Wave",
     "myRank": "My Rank: #{rank}",
@@ -693,21 +689,9 @@
     "colHighestWave": "Highest Wave",
     "colAchCount": "Completions",
     "colAP": "AP",
-    "colFloor": "Best Floor",
-    "colDex": "Species",
-    "colScore": "Score",
     "rankSuffix": "#{rank}",
     "waveSuffix": "Wave {wave}",
-    "floorSuffix": "Floor {n}",
-    "dexSuffix": "{n}",
-    "scoreSuffix": "{n} pts",
-    "colWins": "Wins",
-    "winsSuffix": "{n}W",
-    "quotaNotice": "Server usage limit reached, so live rankings aren't available. Showing the last cached results; this recovers automatically in a few minutes.",
-    "seasonNote": "🗓 This week's season · resets in {n}d · weekly reset",
-    "quizSingle": "Solo",
-    "quizMulti": "Multi",
-    "quizWeekly": "Weekly"
+    "quotaNotice": "Server usage limit reached, so live rankings aren't available. Showing the last cached results; this recovers automatically in a few minutes."
   },
   "hallOfFame": {
     "title": " Hall of Fame",
@@ -738,7 +722,7 @@
     "roomOf": "{name}'s Room",
     "errRoomLimit": "The server is busy. Please try again shortly or join an existing room. (Too many active rooms)",
     "checkingRejoin": "Checking for active session...",
-    "title": "Multiplayer Lobby",
+    "title": "PvP Lobby",
     "back": "Back",
     "createRoom": "Create Room",
     "emptyList": "No rooms created.",
@@ -753,7 +737,6 @@
     "players": "Players",
     "readyOn": "Ready",
     "readyWait": "Waiting",
-    "addAI": "Add AI",
     "btnReadyCancel": "Cancel Ready",
     "btnReady": "Ready",
     "btnStart": "Start Game",
@@ -763,7 +746,7 @@
     "rejoinNo": "No (Leave Room)",
     "confirmLeaveTitle": "Leave Room",
     "confirmLeaveMsg": "Are you sure you want to leave?",
-    "confirmLeaveHostMsg": "Host will be transferred to another player.",
+    "confirmLeaveHostMsg": "If the host leaves, the room closes and everyone returns to the lobby.",
     "btnCancel": "Cancel",
     "btnLeave": "Leave",
     "kickBtn": "Kick",
@@ -775,7 +758,12 @@
     "emptyHintCreate": "Try creating a room yourself",
     "refresh": "Refresh room list",
     "playersCount": "{cur} / {max} players",
-    "emptySlot": "— Waiting —"
+    "emptySlot": "— Waiting —",
+    "needHumans": "PvP needs at least 2 players to start.",
+    "errAiNotAllowed": "AI cannot be added to a PvP room. Use vs AI to play against bots.",
+    "leaverNote": "If someone leaves mid-game, an AI takes over their seat and their rating is settled at their rank at that moment.",
+    "roomClosed": "The host left, so the room was closed.",
+    "settledAbandoned": "Your rating from the PvP match you did not finish has been settled ({delta})."
   },
   "battle": {
     "roundLabel": "ROUND {round}",
@@ -863,10 +851,10 @@
       "label": " Multiplayer",
       "slide0": {
         "title": "Multiplayer Mode",
-        "desc": "Up to 8 players compete in tower defense simultaneously\nin a PvP battle mode!",
-        "d0": "Create a room or join an existing one",
-        "d1": "Fill slots with AI bots",
-        "d2": "Game starts when all players are ready"
+        "desc": "Up to 8 players run tower defense simultaneously\nand compete in a battle mode!",
+        "d0": "vs AI: start right away against AI bots (works offline)",
+        "d1": "vs Players: create or join a room and battle other people",
+        "d2": "Rating only changes in vs Players"
       },
       "slide1": {
         "title": "Phase Flow",
@@ -920,37 +908,6 @@
         "d1": "Free placement except near path/entrance/exit; use Terastal & Friendly Shop tiles (same as Single)",
         "d2": "Strengthen heroes via level-ups, evolution, and moves"
       }
-    },
-    "cards": {
-      "label": "Mini Pocket",
-      "slide0": {
-        "title": "What is Mini Pocket?",
-        "desc": "A Pocket-TCG-style mini auto-battler!\nCollect cards, build a 6-card deck, and climb the tower via auto-battle.",
-        "d0": "Standalone content, fully separate from the main tower defense",
-        "d1": "Playable anywhere — online or offline",
-        "d2": "Battles run automatically — your deck IS your skill"
-      },
-      "slide1": {
-        "title": "Packs & Collection",
-        "desc": "You start with 6 cards and some coins! Jump into the tower right away, or open packs to collect more.\nDuplicate cards merge to raise a card's star rank.",
-        "d0": "Normal / Type / Premium packs — higher tiers boost rare odds",
-        "d1": "Duplicates auto-merge → ⭐ star rank up",
-        "d2": "Earn coins & shards in bulk from the main game, a trickle from the tower"
-      },
-      "slide2": {
-        "title": "Deck Building & Synergy",
-        "desc": "Place cards across 3 front + 3 back slots (6 total).\nGathering the same type triggers synergy buffs.",
-        "d0": "Front row tanks up front; back row deals from behind",
-        "d1": "Same type 2 / 4 / 6 units → ATK & DEF ×1.1 / ×1.3 / ×1.5",
-        "d2": "Some types 'pierce' — striking the enemy back row directly"
-      },
-      "slide3": {
-        "title": "Trainer Tower",
-        "desc": "Auto-battle rival trainers with your deck!\nEnemies grow stronger each floor, with boss floors ahead.",
-        "d0": "Battles are seed-based and deterministic — same deck, same result",
-        "d1": "Clearing a floor rewards coins & star shards",
-        "d2": "Spend rewards on more packs to strengthen your deck"
-      }
     }
   },
   "mainMenu": {
@@ -963,7 +920,9 @@
     "singlePlay": "Single Player",
     "singlePlayDesc": "Solo tower defense experience",
     "multiPlay": "Multiplayer",
-    "multiPlayDesc": "Defense X TFT Battle",
+    "multiPlayDesc": "vs AI · vs Players",
+    "walletCoins": "Coins",
+    "walletShards": "Star shards",
     "myInfo": "My Info",
     "achievements": "Achievements",
     "hallOfFame": "Hall of Fame",
@@ -973,15 +932,17 @@
     "helpSingle": "Single Player Guide",
     "helpStory": "Story Mode Guide",
     "helpMulti": "Multiplayer Guide",
-    "helpCards": "Mini Pocket Guide",
     "helpDocs": "Reference",
     "otherGames": "Looking for another game?",
     "gameTitle": "Pokémon Aegis",
     "ratingLabel": "⭐ Rating: {rating}",
     "offlineBadge": "Offline Mode",
-    "offlineBannerDesc": "Multiplayer and rankings are temporarily unavailable due to free-server limits. Single Player and Story Mode work normally.",
-    "offlineMultiBlocked": "Multiplayer is not available in offline mode.\nDue to free-server limits, only Single Player and Story Mode are available.",
-    "offlineRankingBlocked": "Rankings / Hall of Fame are not available in offline mode."
+    "offlineBannerDesc": "PvP and rankings are temporarily unavailable due to free-server limits. Single Player, Story Mode and vs AI work normally.",
+    "offlineMultiBlocked": "PvP is not available in offline mode.\nvs AI still works offline.",
+    "offlineRankingBlocked": "Rankings / Hall of Fame are not available in offline mode.",
+    "multiPlayDescOffline": "vs AI works offline",
+    "shop": "Style Shop",
+    "shopDesc": "Titles and nameplate frames"
   },
   "multiGameOver": {
     "title": "Game Over!",
@@ -998,7 +959,11 @@
     "towersPlaced": "Towers Placed",
     "goldLeft": "Gold Left",
     "backToMenu": "Main Menu",
-    "placement": "#{rank} Place"
+    "placement": "#{rank} Place",
+    "tagSub": "Sub AI",
+    "tagLeft": "Left",
+    "reward": "Rewards",
+    "pveNote": "vs AI pays {pct}% of PvP rewards."
   },
   "gameLayout": {
     "navAchievements": "Achievements",
@@ -1020,7 +985,10 @@
     "toastConsolation": "+{gold}G Consolation",
     "achUnlocked": "Achievement Unlocked",
     "achFirstTime": " (First Time!)",
-    "notEnoughMoneyPicker": "Not enough gold!"
+    "notEnoughMoneyPicker": "Not enough gold!",
+    "leaveConfirmPve": "Quit this vs AI match?\nIt cannot be resumed, and you will not receive match rewards.",
+    "leaveConfirmPvp": "Leave this match?\nAn AI will take over your seat and you cannot rejoin. Your rating is settled at your current rank, and you will not receive match rewards.",
+    "leaveConfirmPvpLast": "Leave this match?\nNo other players remain, so the match ends here. Your rating is settled at your current rank, and you will not receive match rewards."
   },
   "login": {
     "defaultOfflineName": "Player",
@@ -1044,7 +1012,7 @@
     "errNotAllowed": "This login method is not allowed.",
     "serverLimitedTitle": "⚠️ Free Server Limit Reached",
     "serverLimitedDesc": "The free server usage has been exceeded, so login is unavailable right now. For today, only Single Player and Story Mode can be played.",
-    "offlinePlay": "Play Offline (Single / Story)",
+    "offlinePlay": "Play Offline (Single / Story / vs AI)",
     "offlineHint": "Enjoy Single Player and Story Mode without logging in.",
     "brandTagline": "War of the Protectors",
     "feat1": "1025 Pokémon Tower Defense",
@@ -1090,438 +1058,6 @@
     "worldTitle": "Johto, Where People Vanished",
     "worldSub": "The Captain's Johto Drift · Story Mode",
     "worldSubShort": "The Captain's Johto Drift"
-  },
-  "cards": {
-    "menu": {
-      "title": "Mini Pocket",
-      "desc": "A Pocket-TCG-style auto-battler"
-    },
-    "rarity": {
-      "Bronze": "Bronze",
-      "Silver": "Silver",
-      "Gold": "Gold",
-      "Diamond": "Diamond",
-      "Master": "Master",
-      "Legend": "Legend"
-    },
-    "filter": {
-      "searchPlaceholder": "Search name / no.",
-      "clear": "Reset",
-      "sortPrefix": "Sort",
-      "allTypes": "All Types",
-      "allRarities": "All Rarities",
-      "resultCount": "{n}/{total}",
-      "sort": {
-        "number": "Dex No.",
-        "rarity": "Rarity",
-        "stars": "Stars",
-        "recent": "Recent",
-        "name": "Name"
-      }
-    },
-    "detail": {
-      "loading": "Loading...",
-      "failed": "Failed to load info.",
-      "baseStats": "Base Stats",
-      "statTotal": "Total",
-      "battleStats": "Battle Stats",
-      "height": "Height",
-      "weight": "Weight",
-      "beforeSynergy": "before synergy",
-      "mergeNext": "Next star: {n}/{of}",
-      "mergeMax": "★ Max level"
-    },
-    "common": {
-      "back": "Back"
-    },
-    "packNames": {
-      "normal": "Basic Pack",
-      "type": "Type Pack",
-      "premium": "Premium Pack"
-    },
-    "packDesc": {
-      "normal": "5 cards",
-      "type": "Only your chosen type",
-      "premium": "Higher high-rare rate"
-    },
-    "alerts": {
-      "openFail": "Failed to open pack. Please try again later.",
-      "deckEmpty": "Build a deck first!",
-      "deckLoadFail": "Failed to load deck cards.",
-      "battlePrepError": "An error occurred while preparing the battle."
-    },
-    "lab": {
-      "backToMenu": "Menu",
-      "packShop": "Pack Shop",
-      "autobattle": "Auto-Battle",
-      "trainerTower": "Trainer Tower",
-      "randomBattle": "Random Battle",
-      "pvpRecord": "{w}W {l}L",
-      "deckBuild": "Deck",
-      "dex": "Dex",
-      "collected": "{n} collected",
-      "emptyDex": "No cards yet. Open a pack to collect your first card!",
-      "noResults": "No cards match your filters.",
-      "devGrant": "+ Test currency",
-      "drawing": "Drawing...",
-      "floor": "Floor {n}",
-      "slots": "{n}/6"
-    },
-    "rank": {
-      "title": "Rankings",
-      "season": "This week",
-      "resetIn": "Resets in {n}d",
-      "viewAll": "View all",
-      "tower": "Tower",
-      "coll": "Dex",
-      "rankSuffix": "#{n}",
-      "unranked": "Unranked",
-      "floor": "F{n}",
-      "loginHint": "Sign in to join the weekly season ranking"
-    },
-    "pack": {
-      "cardCount": "{n} cards",
-      "pickType": "Choose a Type",
-      "tapToOpen": "Tap to open",
-      "tapResult": "Tap to see results",
-      "tapNext": "Tap for next",
-      "tapReveal": "Tap to reveal",
-      "skip": "Skip ≫",
-      "resultTitle": "Results",
-      "newCount": "New {n}",
-      "starUpCount": "Star-ups {n}",
-      "mergeCount": "Merging {n}",
-      "mergeProgress": "Merge {n}/{of}",
-      "refundCount": "Refund {n} coins",
-      "confirm": "OK",
-      "plusCoins": "+{n} coins"
-    },
-    "deck": {
-      "title": "Deck",
-      "front": "Front",
-      "back": "Back",
-      "placeHere": "Place here",
-      "save": "Save",
-      "saved": "Saved",
-      "synergyTitle": "Active Synergies",
-      "synergyEmpty": "Gather 2+ of the same type to trigger a synergy",
-      "penetrate": "Piercing active — {types} units hit the enemy back row directly",
-      "effectLegend": "Type synergy effects — Fire: Burn / Poison: Poison / Electric: Paralysis / Ice: Freeze / Grass: Lifesteal / Fighting: Crit rate↑ / Dark: Crit dmg↑ / Flying·Ghost: Piercing",
-      "owned": "Owned {n}",
-      "poolEmpty": "Open a pack to collect cards first",
-      "placed": "In deck"
-    },
-    "tower": {
-      "title": "Trainer Tower",
-      "floor": "Floor {n}",
-      "bossSuffix": " · Boss",
-      "noDeck": "No deck to send out. Build a deck first.",
-      "deckReady": "Challenging with {n} unit(s).",
-      "bossFloor": "Boss Floor",
-      "start": "Start Battle",
-      "bestReach": "Best: Floor {n}",
-      "preparing": "Preparing opponent...",
-      "enemyTrainer": "Opponent",
-      "myDeck": "My Deck",
-      "skip": "Skip",
-      "victory": "Victory!",
-      "defeat": "Defeat",
-      "clearResult": "Floor {n} cleared · {alive} left",
-      "defeatResult": "{p} vs {e} left",
-      "firstClear": "First Clear",
-      "coins": "+{n} coins",
-      "shards": "+{n} shards",
-      "nextFloor": "Next Floor",
-      "retry": "Retry",
-      "exit": "Exit"
-    },
-    "pvp": {
-      "title": "Random Battle",
-      "desc": "Challenge a random player's deck with your {n} unit(s).",
-      "find": "Find Opponent",
-      "searching": "Finding an opponent...",
-      "noOpponent": "No opponents available yet. Battles unlock as other players register their decks.",
-      "opponentLoadFail": "Failed to load the opponent's deck. Please try again.",
-      "loginNeeded": "Sign in to battle other players",
-      "hint": "Matching registers your deck in the battle pool so other players can face it. Battles run automatically.",
-      "record": "{w}W {l}L",
-      "opponentDeck": "{name}'s Deck",
-      "unknownPlayer": "Unknown Trainer",
-      "vsResult": "vs {name} · {p} : {e} left",
-      "rematch": "Rematch",
-      "dailyLimitReached": "You've used all of today's random battles ({n}/day). Resets at midnight KST.",
-      "dailyLeft": "{n}/{total} battles left today"
-    },
-    "daily": {
-      "firstWin": "Daily First Win"
-    },
-    "notice": {
-      "dexMilestone": "📖 Dex milestone — {n} species! +{c} coins +{s} shards",
-      "seasonReward": "🏆 Last week's season rewards — {detail} → +{c} coins +{s} shards",
-      "seasonTowerPart": "Tower #{rank} (F{n})",
-      "seasonPvpPart": "Battles #{rank} ({n}W)"
-    },
-    "backup": {
-      "last": "Last backup: {time}",
-      "never": "No backup yet — recommended before switching devices",
-      "backupBtn": "Back up now",
-      "restoreBtn": "Restore",
-      "backupFail": "Backup failed. Please check your connection.",
-      "noBackup": "No cloud backup found.",
-      "restoreConfirm": "Restore from cloud backup ({time})?\n\nBackup: {bOwned} species · Floor {bFloor}\nLocal: {lOwned} species · Floor {lFloor}\n\nRestoring overwrites your current local data."
-    },
-    "battleLog": {
-      "title": "Battle Log",
-      "turn": "Turn {n}",
-      "crit": "Crit!",
-      "superEffective": "Super effective",
-      "notEffective": "Not very effective",
-      "immune": "No effect",
-      "fainted": "{name} fainted!",
-      "waiting": "Waiting for battle to start...",
-      "statusBurn": "Burn",
-      "statusPoison": "Poison",
-      "statusParalyze": "Paralysis",
-      "statusFreeze": "Freeze",
-      "skipAction": "can't act",
-      "heal": "heal"
-    }
-  },
-  "quiz": {
-    "menu": {
-      "title": "Pokémon Quiz",
-      "desc": "Prove your Poké-fandom!"
-    },
-    "hub": {
-      "backToMenu": "Menu",
-      "backHub": "Quiz",
-      "headline": "Pick a quiz and play!",
-      "roundInfo": "10 questions · 4 choices",
-      "pickQuiz": "Quizzes by type",
-      "roundSize": "Questions",
-      "rankedRule": "Ranked at {n} questions",
-      "qCount": "{n}Q",
-      "best": "Best {n}",
-      "examBest": "Best {n}",
-      "myRank": "My rank #{rank}",
-      "bestStreak": "Best streak {n}",
-      "onlineNote": "Quiz data is loaded live from PokeAPI · internet required"
-    },
-    "types": {
-      "silhouette": {
-        "name": "Who's That?",
-        "desc": "Name the silhouette"
-      },
-      "cry": {
-        "name": "Cry",
-        "desc": "Guess by sound"
-      },
-      "zoom": {
-        "name": "Zoom",
-        "desc": "Guess the zoomed image"
-      },
-      "flavor": {
-        "name": "Dex Entry",
-        "desc": "Guess by description"
-      },
-      "bstDuel": {
-        "name": "Base Stat Duel",
-        "desc": "Guess which one's stat is higher"
-      },
-      "type": {
-        "name": "Type (Easy)",
-        "desc": "Pick the Pokémon's type"
-      },
-      "typeHard": {
-        "name": "Type (Hard)",
-        "desc": "Name a Pokémon matching the type exactly"
-      },
-      "dexNumber": {
-        "name": "Dex Number",
-        "desc": "Guess the National Dex no."
-      },
-      "chosungEasy": {
-        "name": "Initials (Easy)",
-        "desc": "Category shown · guess from Korean initials"
-      },
-      "chosungHard": {
-        "name": "Initials (Hard)",
-        "desc": "No category · guess from initials only"
-      },
-      "hint": {
-        "name": "Random Hints",
-        "desc": "Name it from 3 hints only"
-      },
-      "typeOdd": {
-        "name": "Type Odd One Out",
-        "desc": "Spot the different type combo of 4"
-      },
-      "special": {
-        "name": "Legendary & Mythical",
-        "desc": "Legendary / Mythical / Paradox / UB"
-      },
-      "similarName": {
-        "name": "Confusing Names",
-        "desc": "Pick the real name out of 4 look-alikes"
-      },
-      "signature": {
-        "name": "Signature Move",
-        "desc": "The only Pokémon that learns it"
-      }
-    },
-    "exam": {
-      "name": "Mock Exam",
-      "desc": "Expert-level mixed questions · graded"
-    },
-    "speed": {
-      "name": "Speed Race (Multi)",
-      "desc": "Everyone answers at once — faster means more points",
-      "title": "Quiz Speed Race",
-      "winCount": "{n} wins",
-      "createTitle": "Create a room",
-      "createBtn": "Create room and wait",
-      "secondsLabel": "Time limit",
-      "secondsValue": "{n}s",
-      "scoreHint": "Score = time left (up to 100) + order bonus (1st 50 · 2nd 30 · 3rd 15). Answers count in Korean or English; spacing and punctuation are ignored.",
-      "roomList": "Open rooms",
-      "noRooms": "No open rooms right now. Create one and others can join you.",
-      "hostRoom": "{name}'s room",
-      "refresh": "Refresh",
-      "loginRequired": "Speed Race is played live against other people, so it needs you to be signed in. Solo quizzes and the mock exam work offline.",
-      "waitingRoom": "Waiting room",
-      "waitingTitle": "Waiting for players",
-      "waitHost": "Waiting for {name} to start...",
-      "startBtn": "Start",
-      "needPlayers": "Needs at least 2 players",
-      "hostTag": "HOST",
-      "leave": "Leave",
-      "answered": "Answer submitted — waiting for the result",
-      "gotIt": "Correct! #{order} · +{n} pts",
-      "finalTitle": "Final results",
-      "winner": "{name} wins!",
-      "roomClosed": "This room has closed.",
-      "full": "FULL",
-      "roomsBusy": "All {n} rooms are in use right now. Join one when a seat opens, or refresh shortly.",
-      "langLabel": "Room language",
-      "langPick": "Pick the room language first — available quiz types depend on it.",
-      "passLabel": "Password (optional)",
-      "passPlaceholder": "Leave empty for an open room",
-      "passJoinPlaceholder": "Enter password",
-      "passPrompt": "{name}'s room needs a password",
-      "passEnter": "Join",
-      "lockedRoom": "Password-protected",
-      "errWrongPass": "That password doesn't match.",
-      "kindsLabel": "Quiz types",
-      "kindsAll": "All types",
-      "typePrompt": "What typing is this Pokémon? (e.g. Fire/Flying)",
-      "typeInputPlaceholder": "Type the typing",
-      "langNotice": "Questions are generated in the language you pick. Dex entries and hints are not translated.",
-      "lang": {
-        "ko": "한국어",
-        "en": "English"
-      },
-      "roomsBusyBtn": "All rooms in use",
-      "serverBusy": "The server is busy and we couldn't connect to the room. Please try again shortly.",
-      "errRoomLimit": "All rooms are in use right now. Try again shortly or join an open room.",
-      "errRoomFull": "That room is full.",
-      "errRoomGone": "That room no longer exists.",
-      "errStarted": "That room has already started.",
-      "errLoad": "Couldn't load the room list. Please try again shortly."
-    },
-    "chosung": {
-      "cat": {
-        "pokemon": "Pokémon",
-        "move": "Move",
-        "ability": "Ability",
-        "item": "Item"
-      }
-    },
-    "hint": {
-      "type": "Its type is {types}",
-      "gen": "A Generation {n} Pokémon",
-      "bst": "Base stat total is {n}",
-      "topStat": "Its highest stat is {stat} {n}",
-      "size": "Height {h}m · Weight {w}kg",
-      "genus": "Classified as the「{genus}」",
-      "ability": "One of its abilities is「{name}」",
-      "flavor": "Dex entry: {text}"
-    },
-    "special": {
-      "cat": {
-        "legendary": "Legendary Pokémon",
-        "mythical": "Mythical Pokémon",
-        "paradox": "Paradox Pokémon",
-        "ultraBeast": "Ultra Beast",
-        "normal": "Ordinary Pokémon"
-      }
-    },
-    "bst": {
-      "stat": {
-        "hp": "HP",
-        "attack": "Attack",
-        "defense": "Defense",
-        "specialAttack": "Sp. Atk",
-        "specialDefense": "Sp. Def",
-        "speed": "Speed"
-      }
-    },
-    "play": {
-      "silhouettePrompt": "Who's that Pokémon?",
-      "cryPrompt": "Whose cry is this?",
-      "zoomPrompt": "Which zoomed-in Pokémon?",
-      "playCry": "Play sound",
-      "flavorFallback": "(No Pokédex entry)",
-      "inputPlaceholder": "Type the Pokémon name",
-      "submit": "Submit",
-      "giveUp": "I don't know",
-      "bstDuelPrompt": "Which has the higher base stat total?",
-      "typePrompt": "What type is {name}?",
-      "typeHardPrompt": "Name a Pokémon whose type is exactly「{types}」",
-      "typeHardPlaceholder": "Type a Pokémon name",
-      "typeHardRevealSub": "e.g. {name}",
-      "dexPrompt": "What is {name}'s National Dex number?",
-      "bstRevealWin": "{name} wins (BST {total})",
-      "progress": "{cur} / {total}",
-      "correct": "Correct!",
-      "wrong": "Wrong",
-      "next": "Next",
-      "seeResult": "See results",
-      "loading": "Loading question...",
-      "loadError": "Couldn't load the question. Check your internet connection.",
-      "retryLoad": "Retry",
-      "chosungEasyPrompt": "Korean initials of this {cat} name",
-      "chosungHardPrompt": "What do these Korean initials spell?",
-      "chosungEasyPlaceholder": "Type the {cat} name",
-      "chosungHardPlaceholder": "Type your answer",
-      "bstDuelStatPrompt": "Which has higher {stat}? · Is the right one higher than the left?",
-      "duelMore": "Higher",
-      "duelLess": "Lower",
-      "duelReveal": "{ln} {lv}  vs  {rn} {rv}",
-      "hintPrompt": "Three hints — which Pokémon is it?",
-      "typeOddPrompt": "Which Pokémon has a different type combo?",
-      "typeOddRevealSub": "Alone as {odd} · the other three are {common}",
-      "specialPrompt": "How is「{name}」classified?",
-      "similarNamePrompt": "What is this Pokémon actually called?",
-      "signaturePrompt": "Which Pokémon learns「{move}」?",
-      "signatureRevealSub": "Signature move「{move}」",
-      "flavorPrompt": "Which Pokémon does this entry describe?"
-    },
-    "result": {
-      "title": "Results",
-      "score": "{score} / {total}",
-      "grade": "Grade {n}",
-      "newBest": "New best!",
-      "milestoneTitle": "🎓 Milestone reached! (Mini Pocket rewards)",
-      "milestoneAt": "{n}+ points",
-      "rewardCoins": "+{n} coins",
-      "rewardShards": "+{n} shards",
-      "best": "Best {n}",
-      "examBest": "Best {n}",
-      "maxStreak": "Best streak {n}",
-      "notRanked": "Only {n}-question runs are ranked. This one counted toward your personal best and rewards.",
-      "retry": "Play again",
-      "exit": "Exit"
-    }
   },
   "boss": {
     "incoming": "BOSS INCOMING",
@@ -1884,19 +1420,19 @@
       },
       "multi_first_win": {
         "name": "First Win",
-        "desc": "Win your first multiplayer match"
+        "desc": "Win your first PvP match"
       },
       "multi_5wins": {
         "name": "Contender",
-        "desc": "Win 5 multiplayer matches"
+        "desc": "Win 5 PvP matches"
       },
       "multi_20wins": {
         "name": "Dominator",
-        "desc": "Win 20 multiplayer matches"
+        "desc": "Win 20 PvP matches"
       },
       "multi_50wins": {
         "name": "Champion",
-        "desc": "Win 50 multiplayer matches"
+        "desc": "Win 50 PvP matches"
       },
       "rating1000": {
         "name": "Silver Rank",
@@ -1993,15 +1529,11 @@
     "updated": "Last updated {date}",
     "tab": {
       "single": "Single / Story",
-      "multi": "Multiplayer",
-      "cards": "Mini Pocket",
-      "quiz": "Quiz"
+      "multi": "Multiplayer"
     },
     "lead": {
       "single": "Formulas and numbers for tower defense (Single and Story). Story mode differs only in enemy scaling; everything else matches Single.",
-      "multi": "How a multiplayer match runs and how battles pay out. Damage uses the same formula as Single.",
-      "cards": "Pack odds, star merging, battle math, and where Mini Pocket currency comes from.",
-      "quiz": "How quiz rewards are paid out and how the rankings work."
+      "multi": "How a multiplayer match runs and how battles pay out. Damage uses the same formula as Single."
     },
     "single": {
       "damage": "Damage",
@@ -2060,80 +1592,13 @@
       "board": "Board",
       "myZone": "Your rows",
       "aiGrowth": "AI growth efficiency (easy / medium / hard)",
-      "arenaFoot": "Damage, type effectiveness and synergies are identical to Single. AI opponents grow the same way players do (+5% to all stats per level); difficulty only changes how fast."
-    },
-    "cards": {
-      "pack": "Packs",
-      "packNormal": "Normal pack (coins)",
-      "packType": "Type pack (coins)",
-      "packPremium": "Premium pack (star shards)",
-      "packSize": "Cards per pack",
-      "packMin": "Guaranteed minimum (normal / type / premium)",
-      "packBoost": "Rarity boost (normal / type / premium)",
-      "packPity": "Normal pack pity (cards)",
-      "packFoot": "Pity — after 20 normal-pack cards without a Gold or better, the next pack guarantees one. A higher rarity boost shifts the draw toward better grades.",
-      "rarity": "Rarity",
-      "weights": "Draw weights",
-      "cutoff": "Base stat total cutoffs",
-      "pool": "Card pool",
-      "rarityFoot": "Higher weight means more common. Card rarity comes from the base stat total of that Pokémon itself, not its evolution stage. The pool is cut at the Pokédex numbers, so Mega, Gigantamax, fusion and regional forms never appear as cards — one card per species.",
-      "stars": "Stars",
-      "merge": "Duplicates needed to merge",
-      "maxStars": "Max stars",
-      "level": "Level (★1 to ★5)",
-      "perStarLv": "Level per star",
-      "statMult": "Stats per star",
-      "refund": "Refund for duplicates at max stars (coins)",
-      "battle": "Battle math",
-      "power": "Power constant",
-      "crit": "Critical (rate / multiplier)",
-      "random": "Damage roll",
-      "immune": "Damage against an immunity",
-      "battleFoot": "A card attacks with the higher of ATK / SP.ATK, and the defender takes it on the matching DEF / SP.DEF. The move type is auto-picked from its own types for the best matchup. Turn order is by Speed, so a higher star rank moves first even on the same card.",
-      "synergy": "Type synergy (2 / 4 / 6 cards)",
-      "tier": "Stat multiplier",
-      "dot": "Burn / poison chance (Fire, Poison)",
-      "stun": "Paralysis / freeze chance (Electric, Ice)",
-      "lifesteal": "Lifesteal (Grass)",
-      "critAdd": "Added crit rate (Fighting)",
-      "critMult": "Crit multiplier (Dark)",
-      "synergyFoot": "Burn deals 5% of max HP per turn for 2 turns; poison deals 4% for 3 turns. Each synergy steps up at 2, 4 and 6 cards of the same type.",
-      "currency": "Currency income (coins / star shards)",
-      "tdWave": "Single wave clear (coins)",
-      "tdClear": "Single or Story full clear",
-      "multiTop": "Multiplayer 1st place",
-      "multiLow": "Multiplayer last place",
-      "tower": "Trainer Tower floor clear (coins)",
-      "pvp": "Card battle (win / loss, coins)",
-      "daily": "First win of the day",
-      "ach": "First achievement unlock (shards by tier)",
-      "currencyFoot": "W = wave, F = floor. Mini Pocket currency is not exchanged from main-game gold — it is granted separately. The big earners are Single and Multiplayer; auto-battle pays little on purpose, since it is meant to spend currency rather than farm it."
-    },
-    "quiz": {
-      "round": "Question count",
-      "roundSizes": "Selectable counts",
-      "ranked": "Counted for ranking",
-      "roundFoot": "Because the score is simply the number of correct answers, mixing question counts makes a board meaningless — a perfect 10-question run (10) would sit next to 40 out of 50. So only 50-question runs are ranked. Runs of 10 or 30 still count toward your personal best and rewards.",
-      "at": "{n} correct",
-      "total": "Total",
-      "examReward": "Mock exam rewards (coins / star shards)",
-      "examRewardFoot": "A tier unlocks only when you beat your best score, and pays out once. It cannot be farmed repeatedly.",
-      "kindReward": "Per-category rewards (coins / star shards)",
-      "kindRewardFoot": "Each category pays one fifth of the mock exam, under the same once-per-tier rule. The two initial-consonant categories are Korean-only, so other languages have 13 categories.",
-      "rank": "Rankings",
-      "boards": "Weekly boards",
-      "reset": "Weekly reset",
-      "resetV": "Mondays 00:00 KST",
-      "needLogin": "Sign-in",
-      "needLoginV": "Required",
-      "rankFoot": "Three separate boards run at once — all-time single is your best mock exam score, all-time speed is total wins, and weekly is your best score of the week per board. There are 17 weekly boards (15 categories, mock exam, speed quiz), each ranked on its own. As a guest, records stay on this device only.",
-      "speed": "Speed quiz scoring",
-      "speedTime": "Time score",
-      "speedOrder": "Order bonus (1st / 2nd / 3rd)",
-      "speedMiss": "Wrong or no answer",
-      "speedRound": "Room question count",
-      "speedSec": "Room time limit (seconds)",
-      "speedFoot": "The time score is proportional to time remaining, so 100 is the cap no matter the limit. The weekly speed board does not separate room sizes, which favours 30-question rooms."
+      "arenaFoot": "Damage, type effectiveness and synergies are identical to Single. AI opponents grow the same way players do (+5% to all stats per level); difficulty only changes how fast.",
+      "modes": "vs AI and vs Players",
+      "endCoins": "PvP end-of-match coins (1st → 8th)",
+      "endShards": "PvP end-of-match star shards (1st / 2nd–3rd / rest)",
+      "pveRate": "vs AI reward rate",
+      "subAi": "Difficulty of the AI that takes over a leaver (growth rate)",
+      "modesFoot": "vs AI runs entirely on this device, so it works offline; it does not affect rating or multiplayer win achievements. vs Players needs at least 2 people to start. When someone leaves mid-game, an AI inherits their Pokémon, gold and lives, and the leaver's rating is settled at their rank at that moment. Rating is computed from the ranking among human players only. The coins and star shards you receive when a match ends are spent in the Style Shop on the main menu for titles and nameplate frames; they never affect battles."
     }
   },
   "otherGames": {
@@ -2142,6 +1607,9 @@
     "open": "Opens in a new tab",
     "footnote": "All of these are unofficial, non-commercial fan games. Related trademarks and works belong to their respective owners.",
     "games": {
+      "pokuiz": {
+        "line": "Pokémon quizzes and real-time party games — speed quiz, draw-and-guess, liar game"
+      },
       "aegis": {
         "line": "Pokémon Tower Defense X TFT"
       },
@@ -2155,5 +1623,82 @@
         "line": "Pokémon HeartGold in 3D, in your browser"
       }
     }
+  },
+  "cosmetics": {
+    "title": "Style Shop",
+    "preview": "Your nameplate",
+    "previewName": "Trainer",
+    "tabTitles": "Titles",
+    "tabFrames": "Frames",
+    "noTitle": "No title",
+    "buy": "Buy",
+    "equip": "Equip",
+    "unequip": "Remove",
+    "using": "Equipped",
+    "bought": "Purchased and equipped!",
+    "poorCoins": "Not enough coins.",
+    "poorShards": "Not enough star shards.",
+    "earnHint": "Earn coins from single-player waves, clears and multiplayer results; star shards from clears, top multiplayer placements and achievements.",
+    "cosmeticOnly": "Titles and frames are cosmetic only. They never affect battles.",
+    "backupHint": "Back up your currency and purchases so they follow you to another device.",
+    "backup": "Back up now",
+    "restore": "Load backup",
+    "backupDone": "Backed up.",
+    "backupFailed": "Couldn't back up. Please try again shortly.",
+    "restoreNone": "No backup found.",
+    "restoreConfirm": "Backup: {coins} coins · {shards} star shards. Replace this device's currency and cosmetics with it?",
+    "restoreYes": "Replace",
+    "restoreNo": "Cancel",
+    "restoreDone": "Backup loaded.",
+    "titles": {
+      "rookie": "Rookie Trainer",
+      "bugcatcher": "Bug Catcher",
+      "magikarp": "Magikarp Fan",
+      "rocket": "Team Rocket Grunt",
+      "eevee": "Eevee Keeper",
+      "challenger": "Gym Challenger",
+      "slowpoke": "Slowpoke Calm",
+      "ace": "Ace Trainer",
+      "tactician": "Master Tactician",
+      "elite4": "Elite Four",
+      "champion": "Champion",
+      "master": "Pokémon Master"
+    }
+  },
+  "multiMode": {
+    "title": "Multiplayer",
+    "sameRule": "Both modes share the same rules: defend the waves, then fight a team battle every 3 waves.",
+    "pveName": "vs AI",
+    "pveDesc": "Play alone against AI bots.",
+    "pveFact1": "Starts right away, no waiting",
+    "pveFact2": "Works offline",
+    "pveFact3": "No rating change · {pct}% rewards",
+    "pvpName": "vs Players",
+    "pvpDesc": "Create or join a room and battle other players.",
+    "pvpFact1": "Starts with 2 or more players",
+    "pvpFact2": "Your rating goes up or down",
+    "pvpFact3": "An AI takes over for anyone who leaves",
+    "pvpOffline": "PvP is not available in offline mode.\nvs AI still works offline.",
+    "pvpOfflineShort": "Unavailable in offline mode",
+    "pveSetupTitle": "vs AI Setup",
+    "aiCount": "Number of AI",
+    "aiCountHint": "{n} players including you.",
+    "aiDifficulty": "AI Difficulty",
+    "diff": {
+      "easy": "Easy",
+      "medium": "Medium",
+      "hard": "Hard",
+      "mixed": "Mixed"
+    },
+    "diffHint": {
+      "easy": "AI grows slowly. A good place to start.",
+      "medium": "The standard difficulty.",
+      "hard": "AI grows fast and goes for synergies and Mega Evolution.",
+      "mixed": "A mix of Easy, Medium and Hard AI."
+    },
+    "start": "Start Game",
+    "starting": "Starting...",
+    "startFailed": "Could not start the game. Please try again.",
+    "pveNote": "vs AI does not affect your rating, and pays {pct}% of the PvP coin and star shard rewards."
   }
 }

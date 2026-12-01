@@ -18,9 +18,14 @@
 //   · ▶ 커서 — hover 글로우 대신 선택 포인터.
 //   · 눌리는 버튼 — 떠오르지 않고 그림자가 사라지며 내려앉는다.
 //   · 그리드 — 세로로 길게 늘어놓던 목록을 2열로 접어 가로 공간을 쓴다.
+//
+// 2026-12: 타워 디펜스만 남겼다(퀴즈 → Pokuiz 독립, 미니 포켓 삭제). 모드 칸은
+// 싱글·멀티(위) + 스토리(아래). 아래 줄은 칸 수만큼 균등 분할되는 줄이라, 꾸미기 상점
+// 버튼을 스토리 옆에 넣기만 하면 2×2가 된다(SecondaryGrid 주석 참고).
 // ─────────────────────────────────────────────────────────────────────────────
 import { useState } from 'react';
 import styled from 'styled-components';
+import { Coins, Sparkles } from 'lucide-react';
 import { media, lMedia } from '../../utils/responsive.utils';
 import { Screen, ScreenBody, ScreenTopBar as TopBar, SectionLabel } from '../shared/screen';
 import { authService } from '../../services/AuthService';
@@ -29,12 +34,16 @@ import { useTranslation } from '../../i18n';
 import { AchievementsPanel } from '../modals/Achievements';
 import { HallOfFame } from '../modals/HallOfFame';
 import { Rankings } from '../modals/Rankings';
-import { TutorialModal, hasTowerTutorialSeen, hasMultiTutorialSeen, hasStoryTutorialSeen, hasCardsTutorialSeen } from '../modals/TutorialModal';
+import { TutorialModal, hasTowerTutorialSeen, hasMultiTutorialSeen, hasStoryTutorialSeen } from '../modals/TutorialModal';
 import { PatchNotes, hasUnreadPatchNotes } from '../modals/PatchNotes';
 import { GameDocs, DocsTab } from '../modals/GameDocs';
 import { OtherGames } from '../modals/OtherGames';
+import { StyleShop } from '../modals/StyleShop';
+import { NamePlate } from '../shared/NamePlate';
+import { useCosmetics } from '../../hooks/useCosmetics';
 import { showToast } from '../shared/Toast';
-import { C, FONT, SP } from '../../styles/tokens';
+import { useWallet } from '../../hooks/useWallet';
+import { C, FONT, SP, ICON } from '../../styles/tokens';
 import { win, btn, btnThin, backdrop, pixelBold, cursorMark, cursorOn, CURSOR_GUTTER, BtnColor, pixelText, shadowLg, focusRing } from '../../styles/pixel';
 
 export const MainMenu = () => {
@@ -42,6 +51,11 @@ export const MainMenu = () => {
   const user = authService.getCurrentUser();
   const isOffline = authService.isOfflineMode();
   const { t } = useTranslation();
+  /** 코인·별조각 — 미니 포켓이 사라져도 재화는 남았다는 걸 여기서 보여 준다. */
+  const wallet = useWallet();
+  /** 끼운 칭호·테두리 — 상단 이름표에 바로 보인다. */
+  const look = useCosmetics();
+  const [showShop, setShowShop] = useState(false);
   const [showAchievements, setShowAchievements] = useState(false);
   const [showHallOfFame, setShowHallOfFame] = useState(false);
   const [showRankings, setShowRankings] = useState(false);
@@ -50,7 +64,7 @@ export const MainMenu = () => {
   const [showOtherGames, setShowOtherGames] = useState(false);
   // 안 본 최신 패치가 있으면 버튼에 점 표시. 모달을 열면 읽음 처리되므로 여기서 내린다.
   const [patchUnread, setPatchUnread] = useState(hasUnreadPatchNotes);
-  const [tutorial, setTutorial] = useState<'tower' | 'multi' | 'story' | 'cards' | null>(null);
+  const [tutorial, setTutorial] = useState<'tower' | 'multi' | 'story' | null>(null);
   /** 자료실(수치 문서). 가이드에서 넘어오면 그 모드 탭으로 연다. */
   const [docsTab, setDocsTab] = useState<DocsTab | null>(null);
   const [pendingNav, setPendingNav] = useState<string | null>(null);
@@ -70,20 +84,11 @@ export const MainMenu = () => {
   };
 
   const handleMultiPlay = () => {
-    // [FREE-TIER] 오프라인 모드: 멀티플레이 차단
-    if (isOffline) { showToast(t('mainMenu.offlineMultiBlocked')); return; }
-    if (!hasMultiTutorialSeen()) { setPendingNav('/lobby'); setTutorial('multi'); }
-    else navigate('/lobby');
+    // 멀티는 두 갈래다 — AI 대전은 이 기기 안에서만 돌아 오프라인에서도 되고, 유저 대전만 서버가 필요하다.
+    // 어느 쪽이 막히는지는 고르는 화면(/multi)이 알려 준다.
+    if (!hasMultiTutorialSeen()) { setPendingNav('/multi'); setTutorial('multi'); }
+    else navigate('/multi');
   };
-
-  // 미니 포켓 — 오프라인에서도 동작(로컬 수집/팩깡)
-  const handleCards = () => {
-    if (!hasCardsTutorialSeen()) { setPendingNav('/cards'); setTutorial('cards'); }
-    else navigate('/cards');
-  };
-
-  // 포켓몬 퀴즈 — PokeAPI만 사용(Firebase 무관). 인터넷 없으면 플레이 화면서 안내.
-  const handleQuiz = () => navigate('/quiz');
 
   // [FREE-TIER] 오프라인 모드: 서버 의존 기능(랭킹/전당) 차단
   const handleRankings = () => {
@@ -125,8 +130,15 @@ export const MainMenu = () => {
               ) : (
                 <AvatarFallback>{avatarInitial}</AvatarFallback>
               )}
-              <UserName>{user?.displayName}</UserName>
+              <UserName><NamePlate name={user?.displayName ?? ''} title={look.title} frame={look.frame} /></UserName>
               <RatingChip>★{user?.rating ?? 0}</RatingChip>
+              {/* 지갑 — 오프라인에서도 보인다(로컬 저장) */}
+              <WalletChip $c={C.gold} title={t('mainMenu.walletCoins')}>
+                <Coins size={ICON.sm} aria-hidden /> {wallet.coins.toLocaleString()}
+              </WalletChip>
+              <WalletChip $c={C.purple} title={t('mainMenu.walletShards')}>
+                <Sparkles size={ICON.sm} aria-hidden /> {wallet.starShards.toLocaleString()}
+              </WalletChip>
             </UserChip>
             <SignOutBtn onClick={handleSignOut}>{t('mainMenu.signOut')}</SignOutBtn>
           </TopBarRight>
@@ -151,27 +163,23 @@ export const MainMenu = () => {
               <ModeDesc>{t('mainMenu.singlePlayDesc')}</ModeDesc>
             </ModeBtn>
 
-            <ModeBtn $c="teal" onClick={handleMultiPlay} disabled={isOffline}>
+            <ModeBtn $c="teal" onClick={handleMultiPlay}>
               <ModeName>{t('mainMenu.multiPlay')}</ModeName>
-              <ModeDesc>{isOffline ? t('mainMenu.offlineBadge') : t('mainMenu.multiPlayDesc')}</ModeDesc>
+              <ModeDesc>{isOffline ? t('mainMenu.multiPlayDescOffline') : t('mainMenu.multiPlayDesc')}</ModeDesc>
             </ModeBtn>
           </PrimaryGrid>
 
-          {/* 부가 3종 — 스토리·미니 포켓·퀴즈 */}
+          {/* 아래 줄 — 스토리. 넷째 칸(꾸미기 상점)은 스토리 버튼 바로 뒤에 ModeBtn 하나를
+              넣으면 된다. 이 줄은 들어온 칸 수만큼 균등 분할돼 2×2로 맞춰진다. */}
           <SecondaryGrid>
             <ModeBtn $c="gold" onClick={handleStoryPlay}>
               <ModeName>{t('mainMenu.storyPlay')}</ModeName>
               <ModeDesc>{t('mainMenu.storyPlayDesc')}</ModeDesc>
             </ModeBtn>
-
-            <ModeBtn $c="purple" onClick={handleCards}>
-              <ModeName>{t('cards.menu.title')}</ModeName>
-              <ModeDesc>{t('cards.menu.desc')}</ModeDesc>
-            </ModeBtn>
-
-            <ModeBtn $c="cyan" onClick={handleQuiz}>
-              <ModeName>{t('quiz.menu.title')}</ModeName>
-              <ModeDesc>{t('quiz.menu.desc')}</ModeDesc>
+            {/* 꾸미기 상점 — 서버를 쓰지 않아 오프라인에서도 열린다 */}
+            <ModeBtn $c="purple" onClick={() => setShowShop(true)}>
+              <ModeName>{t('mainMenu.shop')}</ModeName>
+              <ModeDesc>{t('mainMenu.shopDesc')}</ModeDesc>
             </ModeBtn>
           </SecondaryGrid>
 
@@ -194,13 +202,12 @@ export const MainMenu = () => {
             <DocsBtn onClick={() => setDocsTab('single')}>{t('mainMenu.helpDocs')}</DocsBtn>
           </UtilRow>
 
-          {/* 도움말 — 가이드 4종은 '어떻게 노느냐'. 오른쪽 끝은 이 게임 밖으로
-              나가는 길이라, 넷과 성격이 달라 창틀 색으로 구분한다(자료실이 있던 자리). */}
+          {/* 도움말 — 가이드 3종은 '어떻게 노느냐'. 오른쪽 끝은 이 게임 밖으로
+              나가는 길이라, 셋과 성격이 달라 창틀 색으로 구분한다(자료실이 있던 자리). */}
           <HelpRow>
             <HelpBtn onClick={() => { setPendingNav(null); setTutorial('tower'); }}>{t('mainMenu.helpSingle')}</HelpBtn>
             <HelpBtn onClick={() => { setPendingNav(null); setTutorial('story'); }}>{t('mainMenu.helpStory')}</HelpBtn>
             <HelpBtn onClick={() => { setPendingNav(null); setTutorial('multi'); }}>{t('mainMenu.helpMulti')}</HelpBtn>
-            <HelpBtn onClick={() => { setPendingNav(null); setTutorial('cards'); }}>{t('mainMenu.helpCards')}</HelpBtn>
             <OtherGamesBtn onClick={() => setShowOtherGames(true)}>{t('mainMenu.otherGames')}</OtherGamesBtn>
           </HelpRow>
         </Main>
@@ -217,6 +224,7 @@ export const MainMenu = () => {
       )}
       {docsTab && <GameDocs initialTab={docsTab} onClose={() => setDocsTab(null)} />}
       {showOtherGames && <OtherGames onClose={() => setShowOtherGames(false)} />}
+      {showShop && <StyleShop onClose={() => setShowShop(false)} />}
     </>
   );
 };
@@ -276,10 +284,9 @@ const AvatarFallback = styled.div`
   pointer-events: none;
 `;
 
+/* 이름표(NamePlate)가 칭호·테두리까지 그린다. 여기서는 자리만 잡는다. */
 const UserName = styled.span`
-  ${pixelText}
-  font-size: ${FONT.sm}; color: ${C.text};
-  max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  display: inline-flex; align-items: center; min-width: 0;
   ${lMedia.phoneSm} { display: none; }
 `;
 
@@ -288,6 +295,16 @@ const RatingChip = styled.span`
   font-weight: 700;
   font-size: ${FONT.sm}; color: ${C.gold};
   flex-shrink: 0; white-space: nowrap;
+`;
+
+/** 코인·별조각 — 레이팅과 같은 무게의 표시용 글자(누를 수 없으니 창틀 없이). */
+const WalletChip = styled.span<{ $c: string }>`
+  ${pixelText}
+  font-weight: 700;
+  font-size: ${FONT.sm}; color: ${p => p.$c};
+  display: inline-flex; align-items: center; gap: ${SP.xs};
+  flex-shrink: 0; white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 `;
 
 /** 로그아웃 — 창틀 없이 글자만. 헤더의 보조 동작이라 테두리를 두르면
@@ -337,9 +354,8 @@ const OfflineDesc = styled.div`
 `;
 
 // ── 모드 선택 (그리드) ───────────────────────────────────────────────────────
-// 세로로 5개를 늘어놓으면 화면을 넘기고 가로가 비어 낭비된다.
-// 주력 2종(싱글·멀티)을 위에 2열, 부가 3종(스토리·미니 포켓·퀴즈)을 아래 3열로
-// 나눠 무게 차이를 칸 너비로 드러낸다.
+// 세로로 늘어놓으면 화면을 넘기고 가로가 비어 낭비된다.
+// 주력 2종(싱글·멀티)을 위에 2열, 스토리를 아래 줄에 둔다.
 
 const PrimaryGrid = styled.div`
   display: grid;
@@ -351,14 +367,21 @@ const PrimaryGrid = styled.div`
   ${lMedia.phoneSm} { grid-template-columns: repeat(2, 1fr); gap: ${SP.sm}; }
 `;
 
+/**
+ * 아래 줄 — 칸 수를 적지 않는다. `grid-auto-flow: column` + `1fr`라 들어온 버튼 수만큼
+ * 균등 분할된다: 지금은 스토리 1칸이 한 줄을 다 쓰고(위 두 칸 폭과 정확히 맞는다),
+ * 꾸미기 상점을 하나 더 넣으면 2칸이 되어 위 줄과 함께 2×2가 된다. CSS를 고칠 필요가 없다.
+ * 태블릿 세로에서는 위 줄처럼 한 줄에 하나씩 쌓는다.
+ */
 const SecondaryGrid = styled.div`
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: ${SP.md};
   margin-bottom: ${SP.lg};
 
-  ${media.tablet}   { grid-template-columns: 1fr; gap: ${SP.sm}; }
-  ${lMedia.phoneSm} { grid-template-columns: repeat(3, 1fr); gap: ${SP.sm}; }
+  ${media.tablet}   { grid-auto-flow: row; grid-auto-columns: auto; gap: ${SP.sm}; }
+  ${lMedia.phoneSm} { grid-auto-flow: column; grid-auto-columns: 1fr; gap: ${SP.sm}; }
 `;
 
 const ModeBtn = styled.button<{ $c: BtnColor }>`
@@ -431,10 +454,9 @@ const UnreadDot = styled.span`
   animation: blink 1s steps(1, end) infinite;
 `;
 
-/* 가이드 4종 + 다른 게임 = 한 줄 5칸. 좁아지면 2열로 접고, 마지막 칸만 한 줄을
-   다 쓴다 (5개를 2열에 넣으면 마지막 칸이 혼자 왼쪽에 남아 빠뜨린 것처럼 보인다). */
+/* 가이드 3종 + 다른 게임 = 한 줄 4칸. 좁아지면 2×2로 접는다. */
 const HelpRow = styled.div`
-  display: grid; grid-template-columns: repeat(5, 1fr); gap: ${SP.sm};
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: ${SP.sm};
   ${media.mobile} { grid-template-columns: repeat(2, 1fr); }
 `;
 
@@ -451,12 +473,11 @@ const HelpBtn = styled.button`
 /**
  * 교차 홍보 — 만든 사람의 다른 게임 (modals/OtherGames.tsx).
  *
- * 가이드 넷과 같은 줄이되 창틀 색이 다르다. 저 넷은 이 게임 안으로 들어가는
+ * 가이드 셋과 같은 줄이되 창틀 색이 다르다. 저 셋은 이 게임 안으로 들어가는
  * 길이고 이것만 밖으로 나가는 길이라, 같은 회색으로 두면 잘못 누른다.
  */
 const OtherGamesBtn = styled(HelpBtn)`
   ${btnThin('gold')}
   padding: ${SP.sm} ${SP.xs};
   color: ${C.gold};
-  ${media.mobile} { grid-column: 1 / -1; }
 `;

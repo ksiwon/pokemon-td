@@ -13,8 +13,6 @@
 import { describe, it, expect } from 'vitest';
 import { setRngSource, mulberry32 } from '../../src/utils/rng';
 import { pvpBattleService } from '../../src/services/PvPBattleService';
-import { cardBattleService, buildBattleCard } from '../../src/services/CardBattleService';
-import { pokeAPI } from '../../src/api/pokeapi';
 import { buildAllBoards } from '../pvp/boards';
 import {
   runArenaBattle, runArenaBattleTwoClients, roleBasedPlacements,
@@ -58,29 +56,6 @@ describe('P0e: 결정론 & desync 전수', () => {
         if (sig() !== first) findings.push(`아레나 ${boards[i].name} vs ${boards[i + 1].name}`);
       }
     }
-
-    // ── 카드: 승자·턴수·로그 동일해야 ───────────────────────────────────────
-    const mk = async (ids: number[], side: 'player' | 'enemy') => {
-      const out = [];
-      for (let i = 0; i < ids.length; i++) {
-        const p = await pokeAPI.getPokemon(ids[i]);
-        out.push(buildBattleCard(p, {
-          stars: 3, row: i < 3 ? 'front' : 'back', slot: i % 3, side, uid: `${side}-${i}`,
-        }));
-      }
-      return out;
-    };
-    const cp = await mk([1, 4, 7, 25, 39, 52], 'player');
-    const ce = await mk([10, 13, 16, 19, 21, 23], 'enemy');
-    const cardSig = () => {
-      const r = cardBattleService.simulate(cp.map(c => ({ ...c })), ce.map(c => ({ ...c })), 909);
-      return JSON.stringify({
-        w: r.winner, t: r.turns,
-        log: r.log.map(l => `${l.turn}:${l.attackerUid}>${l.targetUid}:${l.damage}`),
-      });
-    };
-    const cardFirst = cardSig();
-    for (let k = 0; k < 3; k++) if (cardSig() !== cardFirst) findings.push('카드');
 
     console.log(`  재실행 동일성: ${findings.length === 0 ? '전 엔진 통과' : `실패 ${findings.join(', ')}`}`);
     expect(findings).toEqual([]);

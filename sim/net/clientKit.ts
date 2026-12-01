@@ -17,9 +17,6 @@ export interface ClientModules {
   clientId: string;
   user: SimUser;
   multiplayerService: any;
-  /** 퀴즈 속도전 방 서비스(실코드). 호스트만 채점하는 구조라 2클라이언트가 반드시 필요하다. */
-  quizRoomService: any;
-  speedPoints: (msTaken: number, limitMs: number, order: number) => number;
   authService: any;
   useGameStore: any;
   pvpBattleService: any;
@@ -29,6 +26,9 @@ export interface ClientModules {
   fromWireAbility: (a: any) => any;
   arena: typeof import('../pvp/arenaRunner');
   net: typeof import('./rtdb');
+  /** AI 구동(실코드). GameLayout 이 부르는 것과 같은 함수다 — 미러가 아니라 원본. */
+  aiHost: typeof import('../../src/services/aiHost');
+  aiPlayerManager: { stopAll(): void };
 }
 
 export interface SpawnOptions {
@@ -67,7 +67,7 @@ export async function spawnClient(
     const net = await import('./rtdb');
     net.registerClient(clientId, opts);
 
-    const [msMod, authMod, storeMod, pvpMod, towerMod, arenaMod, abilMod, quizMod] = await Promise.all([
+    const [msMod, authMod, storeMod, pvpMod, towerMod, arenaMod, abilMod, aiHostMod, aiMod] = await Promise.all([
       import('../../src/services/MultiplayerService'),
       import('../support/mocks/AuthService'),
       import('../../src/store/gameStore'),
@@ -75,15 +75,14 @@ export async function spawnClient(
       import('../../src/game/towerFactory'),
       import('../pvp/arenaRunner'),
       import('../../src/utils/abilities'),
-      import('../../src/services/QuizRoomService'),
+      import('../../src/services/aiHost'),
+      import('../../src/services/AIPlayer'),
     ]);
 
     return {
       clientId,
       user,
       multiplayerService: (msMod as any).multiplayerService,
-      quizRoomService: (quizMod as any).quizRoomService,
-      speedPoints: (quizMod as any).speedPoints,
       authService: (authMod as any).authService,
       useGameStore: (storeMod as any).useGameStore,
       pvpBattleService: (pvpMod as any).pvpBattleService,
@@ -92,6 +91,8 @@ export async function spawnClient(
       fromWireAbility: (abilMod as any).fromWireAbility,
       arena: arenaMod as any,
       net: net as any,
+      aiHost: aiHostMod as any,
+      aiPlayerManager: (aiMod as any).aiPlayerManager,
     };
   } finally {
     delete G.__SIM_CLIENT_ID;

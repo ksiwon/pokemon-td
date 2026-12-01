@@ -2,6 +2,7 @@
 //
 // mode: 'tower' = 싱글플레이 버튼 클릭 시
 //       'multi' = 멀티플레이 버튼 클릭 시 (멀티 게임 방식 + TFT 배틀 통합 안내)
+//       'story' = 스토리 모드 버튼 클릭 시
 //
 // Props:
 //   onClose   : X버튼 / 오버레이 클릭 / 도움말로 열었을 때 그냥 닫기
@@ -26,7 +27,6 @@ const KEYS = {
   tower: 'pokemon-td-tutorial-tower-v1',
   multi: 'pokemon-td-tutorial-multi-v1',
   story: 'pokemon-td-tutorial-story-v1',
-  cards: 'pokemon-td-tutorial-cards-v1',
 } as const;
 
 type TutorialMode = keyof typeof KEYS;
@@ -51,7 +51,6 @@ const setSeen = (mode: TutorialMode, seen: boolean): void => {
 export const hasTowerTutorialSeen  = () => isSeen('tower');
 export const hasMultiTutorialSeen  = () => isSeen('multi');
 export const hasStoryTutorialSeen  = () => isSeen('story');
-export const hasCardsTutorialSeen  = () => isSeen('cards');
 
 // ─── 슬라이드 타입 ───────────────────────────────────────────────────────────
 type TFunc = (key: string, params?: Record<string, string | number>) => string;
@@ -114,9 +113,9 @@ const buildMultiSlides = (t: TFunc): Slide[] => [
     title: t('tutorial.multi.slide0.title'),
     desc:  t('tutorial.multi.slide0.desc'),
     details: [
-      { icon: '🏠', text: t('tutorial.multi.slide0.d0') },
-      { icon: '🤖', text: t('tutorial.multi.slide0.d1') },
-      { icon: '🚀', text: t('tutorial.multi.slide0.d2') },
+      { icon: '🤖', text: t('tutorial.multi.slide0.d0') },
+      { icon: '🏠', text: t('tutorial.multi.slide0.d1') },
+      { icon: '🏆', text: t('tutorial.multi.slide0.d2') },
     ],
   },
   {
@@ -194,52 +193,6 @@ const buildStorySlides = (t: TFunc): Slide[] => [
   },
 ];
 
-const buildCardsSlides = (t: TFunc): Slide[] => [
-  {
-    icon: '🃏',
-    title: t('tutorial.cards.slide0.title'),
-    desc:  t('tutorial.cards.slide0.desc'),
-    details: [
-      { icon: '🎴', text: t('tutorial.cards.slide0.d0') },
-      { icon: '📶', text: t('tutorial.cards.slide0.d1') },
-      { icon: '⚙️', text: t('tutorial.cards.slide0.d2') },
-    ],
-  },
-  {
-    icon: '📦',
-    title: t('tutorial.cards.slide1.title'),
-    desc:  t('tutorial.cards.slide1.desc'),
-    details: [
-      { icon: '🎁', text: t('tutorial.cards.slide1.d0') },
-      { icon: '⭐', text: t('tutorial.cards.slide1.d1') },
-      { icon: '📖', text: t('tutorial.cards.slide1.d2') },
-    ],
-  },
-  {
-    icon: '🛡️',
-    title: t('tutorial.cards.slide2.title'),
-    desc:  t('tutorial.cards.slide2.desc'),
-    details: [
-      { icon: '⚔️', text: t('tutorial.cards.slide2.d0') },
-      { icon: '🔗', text: t('tutorial.cards.slide2.d1') },
-      { icon: '🎯', text: t('tutorial.cards.slide2.d2') },
-    ],
-  },
-  {
-    icon: '🗼',
-    title: t('tutorial.cards.slide3.title'),
-    desc:  t('tutorial.cards.slide3.desc'),
-    details: [
-      { icon: '🎲', text: t('tutorial.cards.slide3.d0') },
-      { icon: '🪙', text: t('tutorial.cards.slide3.d1') },
-      { icon: '🔁', text: t('tutorial.cards.slide3.d2') },
-    ],
-  },
-  // [이관] 재화 수급표(구 slide4)와 전투 계산식(구 slide5)은 자료실(GameDocs)로 옮겼다.
-  //   슬라이드는 아이콘+한 줄 3개짜리 그릇이라 표를 담기에 나쁘고, 처음 들어온
-  //   사람에게 계산식부터 들이미는 순서도 아니었다. 각 화면의 '자료실' 버튼으로 간다.
-];
-
 // ─── 메인 컴포넌트 ───────────────────────────────────────────────────────────
 interface TutorialModalProps {
   mode: TutorialMode;
@@ -251,7 +204,7 @@ interface TutorialModalProps {
 
 /** 가이드 모드 → 자료실 탭. 스토리는 싱글과 같은 엔진이라 같은 탭을 본다. */
 const DOCS_TAB: Record<TutorialMode, DocsTab> = {
-  tower: 'single', story: 'single', multi: 'multi', cards: 'cards',
+  tower: 'single', story: 'single', multi: 'multi',
 };
 
 export const TutorialModal: React.FC<TutorialModalProps> = ({ mode, onClose, onProceed, onOpenDocs }) => {
@@ -260,7 +213,6 @@ export const TutorialModal: React.FC<TutorialModalProps> = ({ mode, onClose, onP
   // t를 받아 슬라이드 생성 — 언어 변경 시 자동 반영
   const slides = mode === 'tower' ? buildTowerSlides(t)
                : mode === 'multi' ? buildMultiSlides(t)
-               : mode === 'cards' ? buildCardsSlides(t)
                : buildStorySlides(t);
 
   const [page, setPage]         = useState(0);
@@ -270,26 +222,21 @@ export const TutorialModal: React.FC<TutorialModalProps> = ({ mode, onClose, onP
 
   const toggleDontShow = (v: boolean) => { setDontShow(v); setSeen(mode, v); };
 
-  // 모드별 테마색 (tower=청록 / multi=보라 / story=주황 / cards=자홍)
+  // 모드별 테마색 (tower=청록 / multi=보라 / story=주황)
   // 창틀 색(디자인 시스템의 이름)과 장식용 색(점·막대)을 나눠 쓴다.
   const accentWin: WinColor = mode === 'tower' ? 'cyan'
                             : mode === 'multi' ? 'purple'
-                            : mode === 'cards' ? 'purple'
                             : 'gold';
   const accent = mode === 'tower' ? C.cyan
                : mode === 'multi' ? C.purple
-               : mode === 'cards' ? C.purple
                : C.gold;
   const grad   = mode === 'tower'
     ? 'linear-gradient(135deg,#0284c7,#0369a1)'
     : mode === 'multi'
     ? 'linear-gradient(135deg,#7c3aed,#6d28d9)'
-    : mode === 'cards'
-    ? 'linear-gradient(135deg,#c026d3,#a21caf)'
     : 'linear-gradient(135deg,#d97706,#b45309)';
   const shadow = mode === 'tower' ? 'rgba(3,105,161,0.55)'
                : mode === 'multi' ? 'rgba(109,40,217,0.55)'
-               : mode === 'cards' ? 'rgba(162,28,175,0.55)'
                : 'rgba(180,83,9,0.55)';
 
   const isLast = page === slides.length - 1;
@@ -320,8 +267,6 @@ export const TutorialModal: React.FC<TutorialModalProps> = ({ mode, onClose, onP
     ? <><Emoji glyph="🏰" size={13} /> {t('tutorial.tower.label').trim()}</>
     : mode === 'multi'
     ? <><Emoji glyph="👥" size={13} /> {t('tutorial.multi.label').trim()}</>
-    : mode === 'cards'
-    ? <><Emoji glyph="🃏" size={13} /> {t('tutorial.cards.label').trim()}</>
     : <><Emoji glyph="📖" size={13} /> {t('tutorial.story.label').trim()}</>;
 
   return (
@@ -331,8 +276,8 @@ export const TutorialModal: React.FC<TutorialModalProps> = ({ mode, onClose, onP
 
         <Header>
           <ModeTag
-            $bg={mode === 'tower' ? 'rgba(3,105,161,0.18)' : mode === 'multi' ? 'rgba(124,58,237,0.18)' : mode === 'cards' ? 'rgba(192,38,211,0.18)' : 'rgba(180,83,9,0.18)'}
-            $border={mode === 'tower' ? 'rgba(3,105,161,0.45)' : mode === 'multi' ? 'rgba(124,58,237,0.45)' : mode === 'cards' ? 'rgba(192,38,211,0.45)' : 'rgba(180,83,9,0.45)'}
+            $bg={mode === 'tower' ? 'rgba(3,105,161,0.18)' : mode === 'multi' ? 'rgba(124,58,237,0.18)' : 'rgba(180,83,9,0.18)'}
+            $border={mode === 'tower' ? 'rgba(3,105,161,0.45)' : mode === 'multi' ? 'rgba(124,58,237,0.45)' : 'rgba(180,83,9,0.45)'}
             $color={accent}
           >
             {modeLabel}

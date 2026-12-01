@@ -49,6 +49,11 @@ export interface Room {
   kickedUserIds?: string[];
   /** [SEC] RTDB 보안 룰용 멤버십 맵(uid → true). 룰이 players 배열을 검사할 수 없어 별도 유지 */
   memberIds?: Record<string, boolean>;
+  /**
+   * 'pve' = AI 대전(나 + AI, 이 기기 안에서만 돈다) / 'pvp' = 유저 대전.
+   * 없으면 pvp 로 본다(분리 이전에 만들어진 방).
+   */
+  mode?: 'pve' | 'pvp';
 }
 
 export interface RoomPlayer {
@@ -58,6 +63,14 @@ export interface RoomPlayer {
   isAI: boolean;
   aiDifficulty?: AIDifficulty;
   rating: number;
+  /**
+   * 꾸미기 — 끼우고 있는 칭호·이름표 테두리. 기본 상태면 키 자체가 없다(RTDB에 바이트를 쓰지 않는다).
+   * 남이 쓴 값이라 믿을 수 없으니, 그릴 때는 반드시 sanitizeLook 을 거친다.
+   */
+  title?: string;
+  frame?: string;
+  /** 이 AI가 이어받은 사람의 uid(유저 대전에서 중도 이탈한 자리). */
+  subOf?: string;
 }
 
 // [수정 2] 게임 페이즈 (멀티플레이어) — 'loading' 추가
@@ -119,6 +132,16 @@ export interface PlayerGameState {
   placement?: number;
   ratingChange?: number;
   waveCompleted?: boolean;
+  /** 꾸미기(칭호·테두리) — 방에 들어올 때의 값을 그대로 가져온다. 결과 창이 쓴다. RoomPlayer 주석 참고. */
+  title?: string;
+  frame?: string;
+  /**
+   * 이 자리(AI)가 이어받은 사람의 uid. 유저 대전에서 누가 중간에 나가면 그 사람은 패배로 정산되고,
+   * 타워·돈·라이프는 새 AI 자리(`ai_…_sub_…`)가 물려받아 판이 깨지지 않게 한다.
+   */
+  subOf?: string;
+  /** 스스로 나갔거나 끊겨서 자리를 AI에게 넘긴 사람. 결과 화면이 '이탈'로 표시한다. */
+  leftGame?: boolean;
   /**
    * [REWARD-LEDGER] 서버가 지금까지 이 플레이어에게 확정한 PvP 보상의 **누적합**.
    * submitBattleResult 트랜잭션만 쓴다(클라 쓰기 금지 — CLIENT_WRITABLE_PLAYER_FIELDS 밖).

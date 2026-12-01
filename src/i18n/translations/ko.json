@@ -666,10 +666,6 @@
     "tabMap": "맵 기록",
     "tabAP": "AP 랭킹",
     "tabRating": "레이팅 랭킹",
-    "tabTower": "타워 층",
-    "tabCardPvp": "대전",
-    "tabCollection": "수집",
-    "tabQuiz": "퀴즈",
     "tabClearTime": " 최단 클리어",
     "tabHighestWave": " 최고 Wave",
     "myRank": "내 순위: {rank}위",
@@ -682,21 +678,9 @@
     "colHighestWave": "최고 Wave",
     "colAchCount": "달성 수",
     "colAP": "AP",
-    "colFloor": "최고 층",
-    "colDex": "수집 종",
-    "colScore": "점수",
     "rankSuffix": "#{rank}위",
     "waveSuffix": "Wave {wave}",
-    "floorSuffix": "{n}층",
-    "dexSuffix": "{n}종",
-    "scoreSuffix": "{n}점",
-    "colWins": "승수",
-    "winsSuffix": "{n}승",
-    "quotaNotice": "지금은 서버 사용량 한도에 걸려 최신 랭킹을 불러올 수 없습니다. 마지막으로 받아둔 기록을 보여주는 중이며, 잠시 후 자동으로 복구됩니다.",
-    "seasonNote": "🗓 이번 주 시즌 · 리셋까지 {n}일 · 매주 초기화",
-    "quizSingle": "싱글",
-    "quizMulti": "멀티",
-    "quizWeekly": "주간 랭킹"
+    "quotaNotice": "지금은 서버 사용량 한도에 걸려 최신 랭킹을 불러올 수 없습니다. 마지막으로 받아둔 기록을 보여주는 중이며, 잠시 후 자동으로 복구됩니다."
   },
   "hallOfFame": {
     "title": " 전당등록",
@@ -745,7 +729,7 @@
     "errNotAllowed": "허용되지 않은 로그인 방식입니다",
     "serverLimitedTitle": "⚠️ 무료 서버 한계 도달",
     "serverLimitedDesc": "현재 무료 서버 사용량을 초과하여 로그인할 수 없습니다. 오늘은 싱글 플레이와 스토리 모드만 이용할 수 있습니다.",
-    "offlinePlay": "오프라인으로 플레이 (싱글·스토리)",
+    "offlinePlay": "오프라인으로 플레이 (싱글·스토리·AI 대전)",
     "offlineHint": "로그인 없이 싱글 플레이와 스토리 모드를 즐길 수 있어요",
     "brandTagline": "지키는 자들의 전쟁",
     "feat1": "1025종 포켓몬 타워 디펜스",
@@ -769,7 +753,7 @@
   "lobby": {
     "roomOf": "{name}의 방",
     "errRoomLimit": "서버가 혼잡합니다. 잠시 후 다시 시도하거나 기존 방에 참가해주세요. (최대 동시 방 수 초과)",
-    "title": "멀티플레이어 로비",
+    "title": "유저 대전 로비",
     "back": "뒤로 가기",
     "createRoom": "방 만들기",
     "emptyList": "생성된 방이 없습니다.",
@@ -784,7 +768,6 @@
     "players": "플레이어",
     "readyOn": "준비 완료",
     "readyWait": "준비 대기중",
-    "addAI": "AI 추가",
     "btnReadyCancel": "준비 취소",
     "btnReady": "준비",
     "btnStart": "게임 시작",
@@ -795,7 +778,7 @@
     "rejoinNo": "아니오 (방 나가기)",
     "confirmLeaveTitle": "방 나가기",
     "confirmLeaveMsg": "정말로 방을 나가시겠습니까?",
-    "confirmLeaveHostMsg": "방장이 나가면 다른 플레이어에게 자동으로 호스트가 이전됩니다.",
+    "confirmLeaveHostMsg": "방장이 나가면 방이 닫히고, 함께 있던 플레이어도 로비로 돌아갑니다.",
     "btnCancel": "취소",
     "btnLeave": "나가기",
     "kickBtn": "강퇴",
@@ -807,7 +790,12 @@
     "emptyHintCreate": "방을 직접 만들어보세요",
     "refresh": "방 목록 새로고침",
     "playersCount": "{cur} / {max} 플레이어",
-    "emptySlot": "— 대기 중 —"
+    "emptySlot": "— 대기 중 —",
+    "needHumans": "유저 대전은 사람 2명 이상이 모여야 시작할 수 있습니다.",
+    "errAiNotAllowed": "유저 대전에는 AI를 추가할 수 없습니다. AI와 겨루려면 AI 대전을 이용해 주세요.",
+    "leaverNote": "게임 중에 나가면 그 자리는 AI가 이어받고, 나간 사람의 레이팅은 그 시점 순위로 정산됩니다.",
+    "roomClosed": "방장이 나가 방이 닫혔습니다.",
+    "settledAbandoned": "끝맺지 못한 지난 유저 대전의 레이팅이 정산되었습니다 ({delta})."
   },
   "battle": {
     "roundLabel": "ROUND {round}",
@@ -895,10 +883,10 @@
       "label": " 멀티 플레이",
       "slide0": {
         "title": "멀티플레이 모드",
-        "desc": "최대 8인이 동시에 타워 디펜스를 진행하며\n서로 경쟁하는 PvP 배틀 모드입니다!",
-        "d0": "방 만들기 또는 기존 방 참가",
-        "d1": "AI 봇으로 인원 자동 채움 가능",
-        "d2": "모든 플레이어 준비 완료 시 게임 시작"
+        "desc": "최대 8인이 동시에 타워 디펜스를 진행하며\n서로 경쟁하는 배틀 모드입니다!",
+        "d0": "AI 대전: 혼자서 AI 봇들과 바로 시작 (오프라인 가능)",
+        "d1": "유저 대전: 방을 만들거나 참가해 사람끼리 겨루기",
+        "d2": "레이팅은 유저 대전에서만 변동됩니다"
       },
       "slide1": {
         "title": "페이즈 흐름",
@@ -952,37 +940,6 @@
         "d1": "길·입출구 근처만 빼면 자유 배치, 테라스탈·프렌들리숍 타일 활용 (싱글과 동일)",
         "d2": "레벨업·진화·기술 습득으로 영웅을 강화"
       }
-    },
-    "cards": {
-      "label": "미니 포켓",
-      "slide0": {
-        "title": "미니 포켓이란?",
-        "desc": "Pocket TCG 감성의 미니 오토배틀!\n카드를 모아 6장 덱을 짜고 자동 전투로 타워를 오릅니다.",
-        "d0": "타워 디펜스 본편과 완전히 분리된 독립 콘텐츠",
-        "d1": "온라인·오프라인 어디서나 플레이 가능",
-        "d2": "전투는 자동 진행 — 덱 구성이 곧 실력"
-      },
-      "slide1": {
-        "title": "팩 뽑기 & 도감",
-        "desc": "처음 오면 스타터 카드 6장과 코인을 드려요! 바로 타워에 도전하거나 팩을 열어 더 모으세요.\n같은 카드가 겹치면 별이 올라 더 강해집니다.",
-        "d0": "일반 / 타입 / 고급 3종 팩 — 위로 갈수록 고레어 확률 ↑",
-        "d1": "중복 카드는 자동 합성 → ⭐ 등급 상승",
-        "d2": "코인·별조각은 본편 플레이로 크게, 타워로 조금씩 모아요"
-      },
-      "slide2": {
-        "title": "덱 편성 & 시너지",
-        "desc": "전열 3 · 후열 3, 총 6칸에 카드를 배치하세요.\n같은 타입을 모으면 시너지 버프가 발동합니다.",
-        "d0": "전열은 앞에서 버티고, 후열은 뒤에서 딜",
-        "d1": "같은 타입 2 / 4 / 6마리 → 공·방 ×1.1 / ×1.3 / ×1.5",
-        "d2": "일부 타입은 '관통' — 적 후열을 직접 타격"
-      },
-      "slide3": {
-        "title": "트레이너 타워",
-        "desc": "짠 덱으로 상대 트레이너와 자동 전투!\n층을 오를수록 적이 강해지고 보스 층이 등장합니다.",
-        "d0": "전투는 시드 기반 결정적 진행 — 같은 덱은 같은 결과",
-        "d1": "층 클리어 시 코인·별조각 보상",
-        "d2": "보상으로 다시 팩을 열어 덱을 강화하세요"
-      }
     }
   },
   "mainMenu": {
@@ -995,7 +952,9 @@
     "singlePlay": "싱글 플레이",
     "singlePlayDesc": "포켓몬 타워 디펜스",
     "multiPlay": "멀티 플레이",
-    "multiPlayDesc": "디펜스 X TFT 배틀",
+    "multiPlayDesc": "AI 대전 · 유저 대전",
+    "walletCoins": "코인",
+    "walletShards": "별조각",
     "myInfo": "내 정보",
     "achievements": "업적",
     "hallOfFame": "전당",
@@ -1005,15 +964,17 @@
     "helpSingle": "싱글 플레이 가이드",
     "helpStory": "스토리 모드 가이드",
     "helpMulti": "멀티 플레이 가이드",
-    "helpCards": "미니 포켓 가이드",
     "helpDocs": "자료실",
     "otherGames": "이런 게임은 어떠세요?",
     "gameTitle": "포켓몬 아이기스",
     "ratingLabel": "⭐ Rating: {rating}",
     "offlineBadge": "오프라인 모드",
-    "offlineBannerDesc": "무료 서버 한계로 멀티플레이·랭킹은 일시적으로 이용할 수 없습니다. 싱글 플레이와 스토리 모드는 정상 이용 가능합니다.",
-    "offlineMultiBlocked": "오프라인 모드에서는 멀티플레이를 이용할 수 없습니다.\n무료 서버 한계로 인해 싱글 플레이와 스토리 모드만 이용 가능합니다.",
-    "offlineRankingBlocked": "오프라인 모드에서는 랭킹/전당을 이용할 수 없습니다."
+    "offlineBannerDesc": "무료 서버 한계로 유저 대전·랭킹은 일시적으로 이용할 수 없습니다. 싱글 플레이, 스토리 모드, AI 대전은 정상 이용 가능합니다.",
+    "offlineMultiBlocked": "오프라인 모드에서는 유저 대전을 이용할 수 없습니다.\nAI 대전은 오프라인에서도 플레이할 수 있습니다.",
+    "offlineRankingBlocked": "오프라인 모드에서는 랭킹/전당을 이용할 수 없습니다.",
+    "multiPlayDescOffline": "AI 대전은 오프라인에서도 됩니다",
+    "shop": "꾸미기 상점",
+    "shopDesc": "칭호와 이름표 테두리"
   },
   "multiGameOver": {
     "title": "게임 종료!",
@@ -1030,7 +991,11 @@
     "towersPlaced": "배치 타워",
     "goldLeft": "남은 골드",
     "backToMenu": "메인 메뉴로",
-    "placement": "{rank}등"
+    "placement": "{rank}등",
+    "tagSub": "대체 AI",
+    "tagLeft": "이탈",
+    "reward": "이번 판 보상",
+    "pveNote": "AI 대전 보상은 유저 대전의 {pct}%입니다."
   },
   "gameLayout": {
     "navAchievements": "업적",
@@ -1052,7 +1017,10 @@
     "toastConsolation": "+{gold}G 위로금",
     "achUnlocked": "업적 달성",
     "achFirstTime": " (첫 달성!)",
-    "notEnoughMoneyPicker": "골드가 부족합니다!"
+    "notEnoughMoneyPicker": "골드가 부족합니다!",
+    "leaveConfirmPve": "AI 대전을 그만두시겠습니까?\n이 판은 이어서 할 수 없으며, 결과 보상도 받을 수 없습니다.",
+    "leaveConfirmPvp": "게임에서 나가시겠습니까?\n나간 자리는 AI가 이어받으며 다시 들어올 수 없습니다. 레이팅은 지금 순위로 정산되며, 결과 보상은 받을 수 없습니다.",
+    "leaveConfirmPvpLast": "게임에서 나가시겠습니까?\n남은 유저가 없어 이 판은 여기서 끝납니다. 레이팅은 지금 순위로 정산되며, 결과 보상은 받을 수 없습니다."
   },
   "multiView": {
     "playerRank": "플레이어 순위",
@@ -1090,438 +1058,6 @@
     "worldTitle": "사람이 사라진 성도지방",
     "worldSub": "포대장의 성도 표류기 · Story Mode",
     "worldSubShort": "포대장의 성도 표류기"
-  },
-  "cards": {
-    "menu": {
-      "title": "미니 포켓",
-      "desc": "Pocket TCG 감성의 오토배틀"
-    },
-    "rarity": {
-      "Bronze": "브론즈",
-      "Silver": "실버",
-      "Gold": "골드",
-      "Diamond": "다이아",
-      "Master": "마스터",
-      "Legend": "레전드"
-    },
-    "filter": {
-      "searchPlaceholder": "이름·번호 검색",
-      "clear": "초기화",
-      "sortPrefix": "정렬",
-      "allTypes": "모든 타입",
-      "allRarities": "모든 레어도",
-      "resultCount": "{n}/{total}",
-      "sort": {
-        "number": "도감번호",
-        "rarity": "레어도",
-        "stars": "별",
-        "recent": "최근 획득",
-        "name": "이름"
-      }
-    },
-    "detail": {
-      "loading": "불러오는 중...",
-      "failed": "정보를 불러오지 못했습니다.",
-      "baseStats": "종족값",
-      "statTotal": "총합",
-      "battleStats": "전투 스탯",
-      "height": "키",
-      "weight": "몸무게",
-      "beforeSynergy": "시너지 적용 전",
-      "mergeNext": "다음 별까지 {n}/{of}",
-      "mergeMax": "★ 최대 단계"
-    },
-    "common": {
-      "back": "뒤로"
-    },
-    "packNames": {
-      "normal": "일반 팩",
-      "type": "타입 팩",
-      "premium": "고급 팩"
-    },
-    "packDesc": {
-      "normal": "기본 5장",
-      "type": "선택한 타입만",
-      "premium": "고레어 확률 ↑"
-    },
-    "alerts": {
-      "openFail": "개봉에 실패했습니다. 잠시 후 다시 시도해주세요.",
-      "deckEmpty": "먼저 덱을 편성하세요!",
-      "deckLoadFail": "덱 카드를 불러오지 못했습니다.",
-      "battlePrepError": "전투 준비 중 오류가 발생했습니다."
-    },
-    "lab": {
-      "backToMenu": "메뉴",
-      "packShop": "팩 상점",
-      "autobattle": "오토배틀",
-      "trainerTower": "트레이너 타워",
-      "randomBattle": "랜덤 대전",
-      "pvpRecord": "{w}승 {l}패",
-      "deckBuild": "덱 편성",
-      "dex": "도감",
-      "collected": "수집 {n}종",
-      "emptyDex": "아직 카드가 없습니다. 팩을 열어 첫 카드를 모아보세요!",
-      "noResults": "조건에 맞는 카드가 없습니다.",
-      "devGrant": "+ 테스트 화폐",
-      "drawing": "추첨 중...",
-      "floor": "{n}층",
-      "slots": "{n}/6"
-    },
-    "rank": {
-      "title": "랭킹",
-      "season": "이번 주 시즌",
-      "resetIn": "리셋까지 {n}일",
-      "viewAll": "전체 보기",
-      "tower": "타워",
-      "coll": "수집",
-      "rankSuffix": "#{n}",
-      "unranked": "미등록",
-      "floor": "{n}층",
-      "loginHint": "로그인하면 시즌 랭킹에 참여할 수 있어요"
-    },
-    "pack": {
-      "cardCount": "{n}장",
-      "pickType": "타입 선택",
-      "tapToOpen": "탭하여 개봉",
-      "tapResult": "탭하여 결과 보기",
-      "tapNext": "탭하여 다음",
-      "tapReveal": "탭하여 공개",
-      "skip": "건너뛰기 ≫",
-      "resultTitle": "개봉 결과",
-      "newCount": "신규 {n}",
-      "starUpCount": "별 상승 {n}",
-      "mergeCount": "합성 진행 {n}",
-      "mergeProgress": "합성 {n}/{of}",
-      "refundCount": "환급 {n} 코인",
-      "confirm": "확인",
-      "plusCoins": "+{n} 코인"
-    },
-    "deck": {
-      "title": "덱 편성",
-      "front": "전열",
-      "back": "후열",
-      "placeHere": "여기 배치",
-      "save": "저장",
-      "saved": "저장됨",
-      "synergyTitle": "활성 시너지",
-      "synergyEmpty": "같은 타입 2마리 이상 모으면 시너지가 발동합니다",
-      "penetrate": "관통 활성 — {types} 유닛이 적 후열 직격",
-      "effectLegend": "타입 시너지 특수효과 — 불: 화상 / 독: 독 / 전기: 마비 / 얼음: 빙결 / 풀: 흡혈 / 격투: 급소율↑ / 악: 급소 배율↑ / 비행·고스트: 관통",
-      "owned": "보유 카드 {n}",
-      "poolEmpty": "먼저 팩을 열어 카드를 모으세요",
-      "placed": "출전"
-    },
-    "tower": {
-      "title": "트레이너 타워",
-      "floor": "{n}층",
-      "bossSuffix": " · 보스",
-      "noDeck": "출전할 덱이 없습니다. 먼저 덱을 편성하세요.",
-      "deckReady": "편성된 {n}마리로 도전합니다.",
-      "bossFloor": "보스 층",
-      "start": "전투 시작",
-      "bestReach": "최고 도달: {n}층",
-      "preparing": "상대 트레이너 준비 중...",
-      "enemyTrainer": "상대 트레이너",
-      "myDeck": "내 덱",
-      "skip": "건너뛰기",
-      "victory": "승리!",
-      "defeat": "패배",
-      "clearResult": "{n}층 클리어 · 잔존 {alive}마리",
-      "defeatResult": "잔존 {p} vs {e}",
-      "firstClear": "첫 클리어",
-      "coins": "+{n} 코인",
-      "shards": "+{n} 별조각",
-      "nextFloor": "다음 층",
-      "retry": "다시 도전",
-      "exit": "나가기"
-    },
-    "pvp": {
-      "title": "랜덤 대전",
-      "desc": "편성된 {n}마리로 무작위 플레이어의 덱에 도전합니다.",
-      "find": "상대 찾기",
-      "searching": "상대를 찾는 중...",
-      "noOpponent": "아직 매칭 가능한 상대가 없습니다. 다른 플레이어가 덱을 등록하면 대전할 수 있어요.",
-      "opponentLoadFail": "상대 덱을 불러오지 못했습니다. 다시 시도해주세요.",
-      "loginNeeded": "로그인하면 다른 플레이어와 대전할 수 있어요",
-      "hint": "매칭하면 내 덱이 대전 풀에 등록돼 다른 플레이어의 상대로 등장합니다. 전투는 자동으로 진행돼요.",
-      "record": "{w}승 {l}패",
-      "opponentDeck": "{name}의 덱",
-      "unknownPlayer": "이름없는 트레이너",
-      "vsResult": "vs {name} · 잔존 {p} : {e}",
-      "rematch": "다시 매칭",
-      "dailyLimitReached": "오늘의 랜덤 대전을 모두 소화했습니다 (하루 {n}판). 자정(KST)에 초기화돼요.",
-      "dailyLeft": "오늘 남은 대전 {n}/{total}판"
-    },
-    "daily": {
-      "firstWin": "일일 첫 승"
-    },
-    "notice": {
-      "dexMilestone": "📖 도감 {n}종 달성! +{c} 코인 +{s} 별조각",
-      "seasonReward": "🏆 지난주 시즌 보상 — {detail} → +{c} 코인 +{s} 별조각",
-      "seasonTowerPart": "타워 {rank}위({n}층)",
-      "seasonPvpPart": "대전 {rank}위({n}승)"
-    },
-    "backup": {
-      "last": "마지막 백업: {time}",
-      "never": "아직 백업 없음 — 기기 변경 대비 백업을 권장해요",
-      "backupBtn": "지금 백업",
-      "restoreBtn": "복원",
-      "backupFail": "백업에 실패했습니다. 네트워크를 확인해주세요.",
-      "noBackup": "클라우드에 저장된 백업이 없습니다.",
-      "restoreConfirm": "클라우드 백업({time})으로 복원할까요?\n\n백업: 도감 {bOwned}종 · 타워 {bFloor}층\n현재: 도감 {lOwned}종 · 타워 {lFloor}층\n\n복원하면 현재 로컬 데이터를 덮어씁니다."
-    },
-    "battleLog": {
-      "title": "전투 기록",
-      "turn": "{n}턴",
-      "crit": "급소!",
-      "superEffective": "효과 굉장",
-      "notEffective": "효과 별로",
-      "immune": "효과 없음",
-      "fainted": "{name} 쓰러짐!",
-      "waiting": "전투 시작을 기다리는 중...",
-      "statusBurn": "화상",
-      "statusPoison": "독",
-      "statusParalyze": "마비",
-      "statusFreeze": "빙결",
-      "skipAction": "행동 불가",
-      "heal": "회복"
-    }
-  },
-  "quiz": {
-    "menu": {
-      "title": "포켓몬 퀴즈",
-      "desc": "포덕임을 증명하라!"
-    },
-    "hub": {
-      "backToMenu": "메뉴",
-      "backHub": "퀴즈",
-      "headline": "퀴즈를 골라 도전!",
-      "roundInfo": "한 판 10문제 · 4지선다",
-      "pickQuiz": "종목별 퀴즈",
-      "roundSize": "문항 수",
-      "rankedRule": "랭킹은 {n}문항 기준",
-      "qCount": "{n}문제",
-      "best": "최고 {n}",
-      "examBest": "최고 {n}점",
-      "myRank": "내 순위 #{rank}",
-      "bestStreak": "최고 연속 {n}",
-      "onlineNote": "퀴즈 데이터는 PokeAPI에서 실시간으로 불러옵니다 · 인터넷 연결 필요"
-    },
-    "types": {
-      "silhouette": {
-        "name": "누구게?",
-        "desc": "실루엣 보고 이름 맞히기"
-      },
-      "cry": {
-        "name": "울음소리",
-        "desc": "소리 듣고 맞히기"
-      },
-      "zoom": {
-        "name": "확대 퀴즈",
-        "desc": "확대 이미지 맞히기"
-      },
-      "flavor": {
-        "name": "도감설명",
-        "desc": "설명 보고 맞히기"
-      },
-      "bstDuel": {
-        "name": "종족값 대결",
-        "desc": "스탯 하나로 더 높은 쪽 맞히기"
-      },
-      "type": {
-        "name": "타입 (쉬움)",
-        "desc": "포켓몬 보고 타입 고르기"
-      },
-      "typeHard": {
-        "name": "타입 (어려움)",
-        "desc": "제시 타입과 정확히 일치하는 포켓몬 입력"
-      },
-      "dexNumber": {
-        "name": "도감번호",
-        "desc": "전국도감 번호 맞히기"
-      },
-      "chosungEasy": {
-        "name": "초성 (쉬움)",
-        "desc": "유형 힌트 O · 초성 보고 맞히기"
-      },
-      "chosungHard": {
-        "name": "초성 (어려움)",
-        "desc": "유형 힌트 X · 초성만 보고 맞히기"
-      },
-      "hint": {
-        "name": "랜덤 힌트",
-        "desc": "힌트 3개만 보고 이름 맞히기"
-      },
-      "typeOdd": {
-        "name": "타입 오드원",
-        "desc": "4마리 중 타입 조합이 혼자 다른 하나"
-      },
-      "special": {
-        "name": "전설 · 환상",
-        "desc": "전설/환상/패러독스/UB 분류하기"
-      },
-      "similarName": {
-        "name": "헷갈리는 이름",
-        "desc": "비슷한 이름 4개 중 진짜 고르기"
-      },
-      "signature": {
-        "name": "전용기술",
-        "desc": "그 기술을 배우는 유일한 포켓몬"
-      }
-    },
-    "exam": {
-      "name": "수능 모의고사",
-      "desc": "포덕 고인물용 종합 시험 · 등급 산출"
-    },
-    "speed": {
-      "name": "속도전 (멀티)",
-      "desc": "여럿이 동시에 풀고 빨리 맞힐수록 고득점",
-      "title": "퀴즈 속도전",
-      "winCount": "{n}승",
-      "createTitle": "방 만들기",
-      "createBtn": "방 만들고 대기하기",
-      "secondsLabel": "제한 시간",
-      "secondsValue": "{n}초",
-      "scoreHint": "점수 = 남은 시간 비례(최대 100점) + 순위 보너스(1등 50 · 2등 30 · 3등 15). 정답은 한글·영문을 둘 다 인정하고 띄어쓰기·기호는 무시해요.",
-      "roomList": "대기 중인 방",
-      "noRooms": "지금 대기 중인 방이 없어요. 직접 만들면 다른 사람이 들어올 수 있어요.",
-      "hostRoom": "{name}님의 방",
-      "refresh": "새로고침",
-      "loginRequired": "속도전은 다른 사람과 실시간으로 겨루는 모드라 로그인이 필요해요. 혼자 하는 종목별 퀴즈와 모의고사는 오프라인에서도 즐길 수 있어요.",
-      "waitingRoom": "대기실",
-      "waitingTitle": "참가자를 기다리는 중",
-      "waitHost": "{name}님이 시작하기를 기다리는 중...",
-      "startBtn": "시작하기",
-      "needPlayers": "2명부터 시작할 수 있어요",
-      "hostTag": "방장",
-      "leave": "나가기",
-      "answered": "제출 완료 — 결과를 기다리는 중",
-      "gotIt": "정답! {order}번째 · +{n}점",
-      "finalTitle": "최종 결과",
-      "winner": "{name} 우승!",
-      "roomClosed": "방이 닫혔어요.",
-      "full": "가득 참",
-      "roomsBusy": "지금 방 {n}개가 전부 사용 중이에요. 기존 방에 자리가 나면 들어가거나, 잠시 뒤 새로고침해 주세요.",
-      "langLabel": "방 언어",
-      "langPick": "먼저 방 언어를 고르세요. 언어에 따라 낼 수 있는 종목이 달라집니다.",
-      "passLabel": "비밀번호 (선택)",
-      "passPlaceholder": "비우면 공개 방",
-      "passJoinPlaceholder": "비밀번호 입력",
-      "passPrompt": "{name}님의 방은 비밀번호가 필요해요",
-      "passEnter": "입장",
-      "lockedRoom": "비밀번호 방",
-      "errWrongPass": "비밀번호가 맞지 않아요.",
-      "kindsLabel": "출제 종목",
-      "kindsAll": "전 종목",
-      "typePrompt": "이 포켓몬의 타입은? (예: 불꽃/비행)",
-      "typeInputPlaceholder": "타입 조합 입력",
-      "langNotice": "고른 언어로 문제가 나갑니다. 도감설명·힌트·초성은 번역되지 않아요.",
-      "lang": {
-        "ko": "한국어",
-        "en": "English"
-      },
-      "roomsBusyBtn": "방이 모두 사용 중",
-      "serverBusy": "서버가 붐벼서 방에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
-      "errRoomLimit": "지금은 방이 가득 찼어요. 잠시 뒤 다시 시도하거나 대기 중인 방에 들어가 보세요.",
-      "errRoomFull": "그 방은 정원이 찼어요.",
-      "errRoomGone": "그 방은 이미 사라졌어요.",
-      "errStarted": "그 방은 이미 게임이 시작됐어요.",
-      "errLoad": "방 목록을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요."
-    },
-    "chosung": {
-      "cat": {
-        "pokemon": "포켓몬",
-        "move": "기술",
-        "ability": "특성",
-        "item": "도구"
-      }
-    },
-    "hint": {
-      "type": "타입은 {types}",
-      "gen": "{n}세대 포켓몬",
-      "bst": "종족값 총합은 {n}",
-      "topStat": "가장 높은 능력치는 {stat} {n}",
-      "size": "키 {h}m · 몸무게 {w}kg",
-      "genus": "분류는 「{genus}」",
-      "ability": "특성 중 하나는 「{name}」",
-      "flavor": "도감설명: {text}"
-    },
-    "special": {
-      "cat": {
-        "legendary": "전설의 포켓몬",
-        "mythical": "환상의 포켓몬",
-        "paradox": "패러독스 포켓몬",
-        "ultraBeast": "울트라비스트",
-        "normal": "일반 포켓몬"
-      }
-    },
-    "bst": {
-      "stat": {
-        "hp": "HP",
-        "attack": "공격",
-        "defense": "방어",
-        "specialAttack": "특공",
-        "specialDefense": "특방",
-        "speed": "스피드"
-      }
-    },
-    "play": {
-      "silhouettePrompt": "이 포켓몬은 누구?",
-      "cryPrompt": "울음소리의 주인공은?",
-      "zoomPrompt": "확대된 이 포켓몬은?",
-      "playCry": "소리 재생",
-      "flavorFallback": "(도감 설명 없음)",
-      "inputPlaceholder": "포켓몬 이름 입력",
-      "submit": "제출",
-      "giveUp": "모르겠어요",
-      "bstDuelPrompt": "종족값 총합이 더 높은 쪽은?",
-      "typePrompt": "{name}의 타입은?",
-      "typeHardPrompt": "타입이 정확히 「{types}」인 포켓몬을 입력하세요",
-      "typeHardPlaceholder": "포켓몬 이름 입력",
-      "typeHardRevealSub": "예: {name}",
-      "dexPrompt": "{name}의 전국도감 번호는?",
-      "bstRevealWin": "{name} 승 (종족값 {total})",
-      "progress": "{cur} / {total}",
-      "correct": "정답!",
-      "wrong": "오답",
-      "next": "다음",
-      "seeResult": "결과 보기",
-      "loading": "문제 준비 중...",
-      "loadError": "문제를 불러오지 못했어요. 인터넷 연결을 확인해주세요.",
-      "retryLoad": "다시 시도",
-      "chosungEasyPrompt": "이 {cat} 이름의 초성이에요",
-      "chosungHardPrompt": "이 초성의 정체는 무엇일까요?",
-      "chosungEasyPlaceholder": "{cat} 이름 입력",
-      "chosungHardPlaceholder": "정답 입력",
-      "bstDuelStatPrompt": "「{stat}」이(가) 더 높은 쪽은? · 오른쪽은 왼쪽보다?",
-      "duelMore": "더 많이",
-      "duelLess": "더 적게",
-      "duelReveal": "{ln} {lv}  vs  {rn} {rv}",
-      "hintPrompt": "힌트 3개, 이 포켓몬은?",
-      "typeOddPrompt": "타입 조합이 혼자 다른 포켓몬은?",
-      "typeOddRevealSub": "혼자 {odd} · 나머지 셋은 {common}",
-      "specialPrompt": "「{name}」의 분류는?",
-      "similarNamePrompt": "이 포켓몬의 진짜 이름은?",
-      "signaturePrompt": "「{move}」를 배우는 포켓몬은?",
-      "signatureRevealSub": "전용기술 「{move}」",
-      "flavorPrompt": "이 도감설명의 주인공은?"
-    },
-    "result": {
-      "title": "결과",
-      "score": "{score} / {total}",
-      "grade": "{n}등급",
-      "newBest": "최고 기록 갱신!",
-      "milestoneTitle": "🎓 마일스톤 달성! (미니 포켓 보상)",
-      "milestoneAt": "{n}점 돌파",
-      "rewardCoins": "+{n} 코인",
-      "rewardShards": "+{n} 별조각",
-      "best": "최고 {n}",
-      "examBest": "최고 {n}점",
-      "maxStreak": "최고 연속 {n}",
-      "notRanked": "{n}문항 완주만 랭킹에 반영됩니다. 이 판은 개인 기록과 재화에만 반영됐어요.",
-      "retry": "다시하기",
-      "exit": "나가기"
-    }
   },
   "boss": {
     "incoming": "보스 출현",
@@ -1884,19 +1420,19 @@
       },
       "multi_first_win": {
         "name": "첫 승리",
-        "desc": "멀티플레이 첫 승리"
+        "desc": "유저 대전 첫 승리"
       },
       "multi_5wins": {
         "name": "승부사",
-        "desc": "멀티플레이 5승"
+        "desc": "유저 대전 5승"
       },
       "multi_20wins": {
         "name": "지배자",
-        "desc": "멀티플레이 20승"
+        "desc": "유저 대전 20승"
       },
       "multi_50wins": {
         "name": "최강자",
-        "desc": "멀티플레이 50승"
+        "desc": "유저 대전 50승"
       },
       "rating1000": {
         "name": "실버 등급",
@@ -1993,15 +1529,11 @@
     "updated": "최종 갱신 {date}",
     "tab": {
       "single": "싱글·스토리",
-      "multi": "멀티",
-      "cards": "미니 포켓",
-      "quiz": "퀴즈"
+      "multi": "멀티"
     },
     "lead": {
       "single": "타워 디펜스(싱글·스토리)의 계산식과 수치입니다. 스토리 모드는 적 성장률만 다르고 나머지는 싱글과 같습니다.",
-      "multi": "멀티플레이의 진행과 배틀 정산입니다. 데미지 계산은 싱글과 같은 공식을 씁니다.",
-      "cards": "미니 포켓의 팩 확률, 별 합성, 전투 계산, 재화 수급표입니다.",
-      "quiz": "퀴즈의 재화 지급 기준과 랭킹 규칙입니다."
+      "multi": "멀티플레이의 진행과 배틀 정산입니다. 데미지 계산은 싱글과 같은 공식을 씁니다."
     },
     "single": {
       "damage": "데미지 계산",
@@ -2060,80 +1592,13 @@
       "board": "보드",
       "myZone": "내 배치 열",
       "aiGrowth": "AI 성장 효율 (쉬움 · 보통 · 어려움)",
-      "arenaFoot": "데미지 공식·타입 상성·시너지는 싱글과 완전히 같습니다. AI 봇도 사람과 같은 방식으로 성장하고(레벨당 전 스탯 +5%), 난이도에 따라 그 속도만 달라집니다."
-    },
-    "cards": {
-      "pack": "팩",
-      "packNormal": "일반팩 (코인)",
-      "packType": "타입팩 (코인)",
-      "packPremium": "고급팩 (별조각)",
-      "packSize": "팩당 장수",
-      "packMin": "최소 보장 (일반 · 타입 · 고급)",
-      "packBoost": "고레어 보정 (일반 · 타입 · 고급)",
-      "packPity": "일반팩 천장 (장)",
-      "packFoot": "천장 — 일반팩에서 Gold 이상 없이 20장을 뽑으면 다음 팩에 Gold 이상이 1장 보장됩니다. 고레어 보정이 클수록 높은 등급이 잘 나옵니다.",
-      "rarity": "레어도",
-      "weights": "추첨 가중치",
-      "cutoff": "등급 종족값 하한",
-      "pool": "카드 풀",
-      "rarityFoot": "가중치가 클수록 흔합니다. 카드 레어도는 진화 단계가 아니라 그 포켓몬 자신의 종족값 합계로 정해집니다. 풀이 도감 번호로 잘려 있어서 메가진화·거다이맥스·합체·리전폼은 카드로 나오지 않습니다 — 한 종당 한 장입니다.",
-      "stars": "별",
-      "merge": "합성에 필요한 중복 (장)",
-      "maxStars": "최대 별",
-      "level": "레벨 (★1 → ★5)",
-      "perStarLv": "별당 레벨",
-      "statMult": "별당 스탯",
-      "refund": "최대 별에서 중복 시 환급 (코인)",
-      "battle": "전투 계산",
-      "power": "위력 상수",
-      "crit": "급소 (확률 · 배율)",
-      "random": "데미지 난수",
-      "immune": "무효 상성 데미지",
-      "battleFoot": "공격·특공 중 높은 쪽으로 때리고, 상대는 그에 맞는 방어·특방으로 받습니다. 기술 타입은 자기 타입 중 상대에게 가장 잘 통하는 쪽이 자동으로 뽑힙니다. 행동 순서는 스피드 내림차순이라 같은 카드라도 별이 높으면 먼저 움직입니다.",
-      "synergy": "타입 시너지 (2 · 4 · 6마리)",
-      "tier": "스탯 배율",
-      "dot": "화상·독 부여 (불꽃 · 독)",
-      "stun": "마비·빙결 부여 (전기 · 얼음)",
-      "lifesteal": "흡혈 (풀)",
-      "critAdd": "급소율 가산 (격투)",
-      "critMult": "급소 배율 (악)",
-      "synergyFoot": "화상은 매 턴 최대 체력의 5%씩 2턴, 독은 4%씩 3턴입니다. 같은 타입을 2·4·6마리 모을 때마다 한 단계씩 올라갑니다.",
-      "currency": "재화 수급 (코인 · 별조각)",
-      "tdWave": "싱글 웨이브 클리어 (코인)",
-      "tdClear": "싱글·스토리 완주",
-      "multiTop": "멀티 1위",
-      "multiLow": "멀티 최하위",
-      "tower": "트레이너 타워 층 클리어 (코인)",
-      "pvp": "카드 대전 (승 · 패, 코인)",
-      "daily": "일일 첫 승",
-      "ach": "업적 최초 달성 (등급별 별조각)",
-      "currencyFoot": "W = 웨이브, F = 층. 미니 포켓 재화는 본편 골드와 환전되지 않고 따로 지급됩니다. 크게 버는 곳은 싱글·멀티이고 오토배틀은 소액입니다 — 오토배틀은 파밍이 아니라 소비 콘텐츠로 두었습니다."
-    },
-    "quiz": {
-      "round": "문항 수",
-      "roundSizes": "고를 수 있는 문항 수",
-      "ranked": "랭킹 반영 문항 수",
-      "roundFoot": "점수가 '맞힌 개수'라서 문항 수를 섞으면 보드가 무의미해집니다 — 10문항 만점(10점)과 50문항 40점이 같은 줄에 서기 때문입니다. 그래서 랭킹은 50문항 완주만 집계합니다. 10·30문항도 개인 기록과 재화에는 그대로 반영됩니다.",
-      "at": "정답 {n}개",
-      "total": "누적",
-      "examReward": "모의고사 보상 (코인 · 별조각)",
-      "examRewardFoot": "최고 정답 수를 새로 넘길 때만 그 구간이 열리고, 한 번 받으면 끝입니다. 반복해서 받을 수 없습니다.",
-      "kindReward": "종목별 보상 (코인 · 별조각)",
-      "kindRewardFoot": "종목 하나당 모의고사의 1/5입니다. 규칙은 같아서 구간마다 한 번만 받습니다. 초성 2종목은 한국어에서만 출제되므로 다른 언어에서는 13종목이 대상입니다.",
-      "rank": "랭킹",
-      "boards": "주간 보드 수",
-      "reset": "주간 리셋",
-      "resetV": "매주 월요일 00:00 KST",
-      "needLogin": "로그인",
-      "needLoginV": "필요",
-      "rankFoot": "랭킹은 세 판이 따로 돕니다 — 통산 싱글은 모의고사 최고 정답 수, 통산 속도전은 누적 승수, 주간은 보드별 그 주 최고 점수입니다. 주간 보드는 종목 15개 + 모의고사 + 속도전으로 17개이고 각각 따로 매겨집니다. 게스트로 하면 기록이 이 기기에만 남습니다.",
-      "speed": "속도전 점수",
-      "speedTime": "시간 점수",
-      "speedOrder": "등수 보너스 (1 · 2 · 3위)",
-      "speedMiss": "오답·무응답",
-      "speedRound": "방 설정 문항 수",
-      "speedSec": "방 설정 제한 시간 (초)",
-      "speedFoot": "시간 점수는 남은 시간에 비례합니다(제한 시간이 몇 초든 만점은 100). 주간 속도전 보드는 방의 문항 수를 구분하지 않아서 30문항 방이 유리합니다."
+      "arenaFoot": "데미지 공식·타입 상성·시너지는 싱글과 완전히 같습니다. AI 봇도 사람과 같은 방식으로 성장하고(레벨당 전 스탯 +5%), 난이도에 따라 그 속도만 달라집니다.",
+      "modes": "AI 대전과 유저 대전",
+      "endCoins": "유저 대전 종료 코인 (1위 → 8위)",
+      "endShards": "유저 대전 종료 별조각 (1위 / 2~3위 / 그 외)",
+      "pveRate": "AI 대전 보상 비율",
+      "subAi": "이탈 자리를 이어받는 AI 난이도 (성장 효율)",
+      "modesFoot": "AI 대전은 이 기기 안에서만 진행되어 오프라인에서도 플레이할 수 있으며, 레이팅과 멀티 승리 업적에는 반영되지 않습니다. 유저 대전은 사람 2명 이상이 모여야 시작됩니다. 게임 중에 나간 사람의 자리는 포켓몬·골드·라이프를 그대로 넘겨받은 AI가 이어받고, 나간 사람의 레이팅은 그 시점 순위로 정산됩니다. 레이팅은 사람끼리의 순위로만 계산합니다. 판이 끝나고 받는 코인과 별조각은 메인 메뉴의 꾸미기 상점에서 칭호와 이름표 테두리를 사는 데 쓰며, 전투에는 영향을 주지 않습니다."
     }
   },
   "otherGames": {
@@ -2142,6 +1607,9 @@
     "open": "새 탭에서 열기",
     "footnote": "모두 비공식·비영리 팬 게임입니다. 관련 상표와 저작물은 각 권리자의 것입니다.",
     "games": {
+      "pokuiz": {
+        "line": "포켓몬 퀴즈와 실시간 파티 게임 — 속도전·캐치마인드·라이어 게임"
+      },
       "aegis": {
         "line": "포켓몬 타워 디펜스 X TFT 게임"
       },
@@ -2155,5 +1623,82 @@
         "line": "포켓몬 하트골드를 브라우저에서 3D로"
       }
     }
+  },
+  "cosmetics": {
+    "title": "꾸미기 상점",
+    "preview": "지금 내 이름표",
+    "previewName": "트레이너",
+    "tabTitles": "칭호",
+    "tabFrames": "테두리",
+    "noTitle": "칭호 없음",
+    "buy": "사기",
+    "equip": "끼우기",
+    "unequip": "떼기",
+    "using": "끼움",
+    "bought": "샀어요! 바로 끼웠습니다.",
+    "poorCoins": "코인이 모자라요.",
+    "poorShards": "별조각이 모자라요.",
+    "earnHint": "코인은 싱글 웨이브·클리어와 멀티 결과로, 별조각은 클리어·멀티 상위권·업적으로 모입니다.",
+    "cosmeticOnly": "칭호와 테두리는 보이기만 합니다. 전투에는 영향이 없어요.",
+    "backupHint": "기기를 바꿔도 재화와 산 것이 따라오게 백업해 둘 수 있어요.",
+    "backup": "지금 백업",
+    "restore": "백업 불러오기",
+    "backupDone": "백업했어요.",
+    "backupFailed": "백업하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
+    "restoreNone": "저장된 백업이 없어요.",
+    "restoreConfirm": "백업: 코인 {coins} · 별조각 {shards}. 지금 기기의 재화와 꾸미기를 이 값으로 바꿀까요?",
+    "restoreYes": "바꾸기",
+    "restoreNo": "그만두기",
+    "restoreDone": "백업을 불러왔어요.",
+    "titles": {
+      "rookie": "새내기 트레이너",
+      "bugcatcher": "곤충채집 소년",
+      "magikarp": "잉어킹 애호가",
+      "rocket": "로켓단 조무래기",
+      "eevee": "이브이 집사",
+      "challenger": "체육관 도전자",
+      "slowpoke": "야돈급 여유",
+      "ace": "엘리트 트레이너",
+      "tactician": "배치의 달인",
+      "elite4": "사천왕",
+      "champion": "챔피언",
+      "master": "포켓몬 마스터"
+    }
+  },
+  "multiMode": {
+    "title": "멀티플레이",
+    "sameRule": "두 모드의 규칙은 같습니다. 웨이브를 막고, 3웨이브마다 팀 배틀을 치릅니다.",
+    "pveName": "AI 대전",
+    "pveDesc": "혼자서 AI 봇들과 겨룹니다.",
+    "pveFact1": "기다림 없이 바로 시작합니다",
+    "pveFact2": "오프라인에서도 플레이할 수 있습니다",
+    "pveFact3": "레이팅 변동 없음 · 보상 {pct}%",
+    "pvpName": "유저 대전",
+    "pvpDesc": "방을 만들거나 참가해 다른 유저와 겨룹니다.",
+    "pvpFact1": "사람 2명 이상이 모이면 시작합니다",
+    "pvpFact2": "결과에 따라 레이팅이 변동됩니다",
+    "pvpFact3": "중간에 나간 자리는 AI가 이어받습니다",
+    "pvpOffline": "오프라인 모드에서는 유저 대전을 이용할 수 없습니다.\nAI 대전은 오프라인에서도 플레이할 수 있습니다.",
+    "pvpOfflineShort": "오프라인 모드에서는 이용할 수 없습니다",
+    "pveSetupTitle": "AI 대전 준비",
+    "aiCount": "AI 수",
+    "aiCountHint": "나를 포함해 {n}명이 겨룹니다.",
+    "aiDifficulty": "AI 난이도",
+    "diff": {
+      "easy": "쉬움",
+      "medium": "보통",
+      "hard": "어려움",
+      "mixed": "섞기"
+    },
+    "diffHint": {
+      "easy": "AI가 천천히 성장합니다. 처음이시라면 여기서 시작해 보세요.",
+      "medium": "기본 난이도입니다.",
+      "hard": "AI가 빠르게 성장하고 시너지와 메가진화까지 챙깁니다.",
+      "mixed": "쉬움·보통·어려움 AI를 고루 섞습니다."
+    },
+    "start": "게임 시작",
+    "starting": "준비 중...",
+    "startFailed": "게임을 시작하지 못했습니다. 다시 시도해 주세요.",
+    "pveNote": "AI 대전은 레이팅에 반영되지 않으며, 코인·별조각 보상은 유저 대전의 {pct}%입니다."
   }
 }

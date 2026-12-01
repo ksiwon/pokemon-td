@@ -191,6 +191,8 @@ export async function runTwoPlayerMatch(opts: MatchOptions): Promise<MatchResult
       if (!gs) { endedBy = 'gameover'; break; }
       const alive = (gs.players ?? []).filter((p: any) => p.isAlive);
       if (alive.length <= 1) { endedBy = 'gameover'; break; }
+      // 살아 있는 사람이 없으면 끝이다(남은 AI끼리 겨루게 두지 않는다 — aiHost.noHumanLeft).
+      if (!alive.some((p: any) => !String(p.userId).startsWith('ai_'))) { endedBy = 'gameover'; break; }
       if ((gs.currentRound ?? 0) >= maxRounds && gs.currentPhase === 'waiting_wave') {
         endedBy = 'maxRounds'; break;
       }
@@ -333,9 +335,18 @@ export function checkInvariants(r: MatchResult, uids: string[]): Violation[] {
   }
 
   // 9. ELO 는 한 번만 — ratingChange 가 기록됐다면 값이 일관돼야 한다.
-  const withChange = (r.finalState?.players ?? []).filter((p: any) => p.ratingChange !== undefined);
-  if (withChange.length > 0 && withChange.length !== (r.finalState?.players ?? []).length) {
-    v.push({ rule: 'ELO', detail: `ratingChange 가 일부에만 기록됨(${withChange.length}/${(r.finalState?.players ?? []).length})` });
+  //    사람끼리만 본다 — AI(이탈 자리를 이어받은 AI 포함)는 ELO 계산에서 빠지므로 기록이 없는 게 정상이다.
+  const humans = (r.finalState?.players ?? []).filter((p: any) => !String(p.userId).startsWith('ai_'));
+  //    중간에 나간 사람은 나가는 순간 자기 몫이 먼저 기록된다(settleExitRating) — 끝까지 남은 사람끼리만 맞춰 본다.
+  const stayers = humans.filter((p: any) => !p.leftGame);
+  const withChange = stayers.filter((p: any) => p.ratingChange !== undefined);
+  if (withChange.length > 0 && withChange.length !== stayers.length) {
+    v.push({ rule: 'ELO', detail: `ratingChange 가 일부에만 기록됨(${withChange.length}/${stayers.length})` });
+  }
+  const aiWithChange = (r.finalState?.players ?? []).filter((p: any) =>
+    String(p.userId).startsWith('ai_') && p.ratingChange !== undefined);
+  if (aiWithChange.length > 0) {
+    v.push({ rule: 'ELO', detail: `AI 자리에 ratingChange 가 기록됨(${aiWithChange.map((p: any) => p.userId).join(', ')})` });
   }
 
   // 10. 방이 지워졌으면 하위 경로도 남으면 안 된다.

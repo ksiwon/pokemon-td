@@ -11,6 +11,9 @@
 //    화면에 낼 때 SELF만 걸러낸다 — 그래서 이 파일은 세 저장소에 같은 내용으로
 //    놓이고 SELF 한 줄만 다르다.
 //
+// Pokuiz는 원래 이 게임 안에 있던 '포켓몬 퀴즈'가 독립한 사이트다(2026-12). 퀴즈를
+// 하러 오던 사람이 길을 잃지 않게 맨 앞에 둔다.
+//
 // ⚠️ 설명문은 여기 없다. 한국어/영어 둘 다 필요하므로 i18n(otherGames.games.*)에
 //    있고, 여기 남는 것은 언어를 안 타는 것뿐이다 — 이름·주소·창틀 색.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -30,6 +33,7 @@ export interface OtherGame {
 export const SELF = 'aegis';
 
 export const GAMES: OtherGame[] = [
+  { key: 'pokuiz',     name: 'Pokuiz',           url: 'https://pokuiz.siwon.it.kr',     accent: 'cyan'   },
   { key: 'aegis',      name: 'Pokemon Aegis',    url: 'https://aegis.siwon.it.kr',      accent: 'gold'   },
   { key: 'radiant',    name: 'Radiant Platinum', url: 'https://radiant.siwon.it.kr',    accent: 'green'  },
   { key: 'pokerhythm', name: 'PokeRhythm',       url: 'https://pokerhythm.siwon.it.kr', accent: 'purple' },

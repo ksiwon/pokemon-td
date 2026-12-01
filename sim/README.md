@@ -30,10 +30,12 @@ npm run sim:report     # 5) sim/reports/current/balance-compare.md 에 전후 �
 | `sim:single` | 싱글 50웨이브 몬테카를로 — 페르소나×맵×시드 | `single-runs.md` |
 | `sim:multi` | 멀티 8인 팟 — 게임 길이·라이프 손실 출처·데스스파이럴·연패EV | `multi-runs.md` |
 | `sim:2p` | **2인 멀티 프로토콜** — 실 MultiplayerService를 인메모리 RTDB 위에서 구동 | `multi-2p-protocol.md`, `multi-2p-wire.md` |
+| `sim:pve` | **AI 대전(로컬)** — 사람 1 + AI 로 한 판 완주, 서버 호출 0·레이팅 기록 0·보상 50% | — |
+| `sim:handover` | **유저 대전 이탈 → AI 인계** — 게스트/방장/탈락자가 나갈 때, 레이팅 정산 | — |
+| `sim:review` | **리뷰 지적 회귀 감시** — 나가기 순서(앱과 동일)·미정산 장부·끊긴 담당 교체·보상 1회·AI 대전 누수 | — |
 | `sim:2p:rtdb` | 가짜 RTDB가 실제 RTDB 규칙을 지키는지 (상위 결론의 전제) | — |
 | `sim:2p:lobby` | 방 생성/참가/시작/퇴장 수명주기 | — |
 | `sim:2p:wire` | 보드가 Firebase를 왕복할 때 무엇이 사라지는가 | `multi-2p-wire.md` |
-| `sim:2p:quiz` | **퀴즈 속도전 2인** — 정답·답안이 방에 새지 않는가, 채점 결과만 방송되는가 | — |
 | `sim:report` | 위 지표들을 baseline과 전후 비교 | `balance-compare.md` |
 
 환경변수로 규모 조절: `SIM_SEEDS`(싱글 시드 수), `SIM_MAPS`, `SIM_PERSONAS`,
@@ -82,7 +84,6 @@ sim/
 - 보상: `src/services/battleRewards.ts` — MultiplayerService도 이걸 씀
 - 매칭/bye: `PvPBattleService.generateMatchups` 그대로
 - 방·페이즈·트랜잭션: `MultiplayerService` **전체** (sim/multi2 한정 — 아래 참조)
-- 퀴즈 속도전 방: `QuizRoomService` **전체** (sim/multi2/quizSpeed.sim.ts — 위와 같은 인메모리 RTDB)
 
 ### 결정론
 
@@ -96,7 +97,8 @@ sim/
 그걸로 충분하지만, 그 결과 `MultiplayerService` 1500줄(방·페이즈·트랜잭션·스로틀·정리)은
 시뮬에서 한 줄도 실행된 적이 없었다. `sim/multi2`가 그 공백을 메운다.
 
-- `sim/net/rtdb.ts` — `firebase/database` 자리를 그대로 대체하는 인메모리 RTDB.
+- `src/services/rtdb/memoryRtdb.ts` (`sim/net/rtdb.ts` 는 그 재수출) — `firebase/database` 자리를
+  그대로 대체하는 인메모리 RTDB. **게임의 AI 대전(PvE)이 실제로 이 구현 위에서 돈다** — 그래서 src 로 옮겼다.
   null 프루닝(빈 배열/객체 = 노드 삭제), 배열↔객체 강제, undefined 거부, push 정렬키,
   **로컬 캐시 트리 기반 트랜잭션 재시도**, `onValue`의 동기 첫 발화, 쿼리, `onDisconnect`,
   오프라인 큐를 재현한다. 클라이언트별 지연·시계오차 주입.
@@ -107,12 +109,6 @@ sim/
   ⚠ 컴포넌트의 멀티 흐름을 고치면 여기도 같이 고쳐야 한다(arenaRunner ↔ TFTBattleArena와 동일 계약).
 - `sim/multi2/match.ts` — 시나리오 러너 + 불변식 11종(라운드 단조성, 결과 유일성,
   양측 로컬 결과 일치, 아레나 입력 동일성, 보상 중복/누락, 보상 정산 완결, 고아 노드 등).
-- `sim/multi2/quizSpeed.sim.ts` — **퀴즈 속도전**도 같은 하네스를 쓴다. TD와 목적이 다르다:
-  여기서 보는 건 밸런스가 아니라 **"안 보여야 하는 것이 안 보이는가"** 다. 정답(accept)과
-  정답 공개(reveal)가 문제 진행 중 방에 실리지 않는지, 제출한 답 본문이 방이 아니라
-  `quizAnswers/{roomId}`로 가는지 — 한 클라이언트 안에서는 검증할 수 없는 성질이라 2인이 필요하다.
-  ⚠ 가상 시계라 **호출 → 시계 진행 → await** 순서를 지켜야 한다(`run()` 헬퍼). `await 호출()`을
-  먼저 하면 타이머가 안 돌아 프로미스가 영영 settle되지 않는다.
 
 ⚠ **보드 생성 전 `setRngSource(mulberry32(...))` 를 반드시 건다.** `mapAbilityToGameEffect`는
 매핑 목록에 없는 특성에 rng로 효과를 하나 뽑는데(crit/lifesteal/speed/tank), 기본 난수원이
@@ -129,6 +125,16 @@ sim/
 
 재현하지 않는 것(결론을 여기까지만 믿을 것): 트랜잭션의 로컬 낙관적 반영(applyLocally),
 보안 룰, 대역폭 쿼터, 화면/입력.
+
+**보안 룰은 여기서 초록이어도 운영에서 깨질 수 있다.** 실제로 "방장이 나가면 hostId 를 넘긴다"는
+코드가 규칙(`rooms` `.validate` — hostId 불변)에 걸려 운영에서 통째로 거절되는데 시뮬은 통과했다.
+그 규칙 한 줄은 이제 인메모리 RTDB 가 흉내 내지만(`assertRoomFrozenFields`), 권한(`.write`) 규칙은
+여전히 시뮬 밖이다. **멀티의 쓰기 흐름을 바꾸면 `scripts/rulesCheck.mjs` 에 그 쓰기를 순서대로
+추가하고 `npm run rules:check` (RTDB 에뮬레이터, 포트 9900)로 확인할 것.**
+
+시뮬 클라이언트(`client.ts`)의 `leave()` 는 `App.handleLeaveGame` 과 **같은 순서**여야 한다
+(leaveRoom → 스토어 초기화 → 구독 해제). 예전엔 구독부터 끊어서, 살아 있는 구독이 초기값을
+서버로 올리는 문제를 볼 수 없었다.
 
 ## 주의: vitest 실행 시 드라이브 문자 케이스
 

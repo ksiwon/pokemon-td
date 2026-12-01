@@ -32,7 +32,14 @@ let _serverTimeOffset = 0;
 let _rtdbListenersActive = false;
 let _rtdbIntentionallyOffline = false;
 
+/** 연결 관리 함수가 불린 횟수 — AI 대전(로컬)은 이 중 어느 것도 부르면 안 된다. */
+function count(name: string): void {
+  const calls = ((globalThis as any).__SIM_FB_CALLS ??= {}) as Record<string, number>;
+  calls[name] = (calls[name] ?? 0) + 1;
+}
+
 export function initRtdbListeners(): void {
+  count('initRtdbListeners');
   if (_rtdbIntentionallyOffline) {
     _rtdbIntentionallyOffline = false;
     try { goOnline(rtdb); } catch { /* ignore */ }
@@ -50,6 +57,7 @@ export function initRtdbListeners(): void {
 }
 
 export function releaseRtdbConnection(): void {
+  count('releaseRtdbConnection');
   if (_rtdbIntentionallyOffline) return;
   try {
     goOffline(rtdb);
@@ -59,6 +67,24 @@ export function releaseRtdbConnection(): void {
 }
 
 export function isRtdbReleased(): boolean { return _rtdbIntentionallyOffline; }
+
+/** 원본과 같다(src/config/firebase.ts) — withRtdb 가 작업을 던지기 전에 연결을 기다린다. */
+export function awaitRtdbConnected(timeoutMs = 8000): Promise<boolean> {
+  if (_rtdbConnected) return Promise.resolve(true);
+  return new Promise(resolve => {
+    let settled = false;
+    const cb: ConnectedCallback = isConnected => { if (isConnected) finish(true); };
+    const timer = setTimeout(() => finish(false), timeoutMs);
+    function finish(ok: boolean): void {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      connectedListeners.delete(cb);
+      resolve(ok);
+    }
+    connectedListeners.add(cb);
+  });
+}
 
 export function onRtdbConnected(cb: ConnectedCallback): () => void {
   connectedListeners.add(cb);
@@ -78,6 +104,7 @@ export function registerPresence(
   payloadOnline: Record<string, unknown> = { online: true },
   payloadOffline: Record<string, unknown> = { online: false, lastSeen: serverTimestamp() },
 ): () => void {
+  count('registerPresence');
   const presRef = ref(rtdb, presencePath);
   const connectedRef = ref(rtdb, '.info/connected');
 

@@ -14,7 +14,9 @@
 //                · 배틀 진입 시 아레나 실행(자기 시야의 팀·배치로) · p1 제출 / p2 5초 폴백
 //                · 배틀 교착 90초 force-complete · 전원 결과 도착 시 waiting_wave
 //
-// 재현하지 않는 것: 화면/입력/토스트, 상점 구매(웨이브 스크립트가 대신함), AI 플레이어.
+// 재현하지 않는 것: 화면/입력/토스트, 상점 구매(웨이브 스크립트가 대신함).
+// AI 플레이어는 미러가 아니라 **실코드**(services/aiHost + AIPlayer)를 그대로 돌린다 —
+// 유저 대전에서 누가 나가면 그 자리를 AI가 이어받으므로, AI가 실제로 굴러야 판이 끝까지 간다.
 
 import type { ClientModules } from '../net/clientKit';
 import type { TowerDetail } from '../../src/types/multiplayer';
@@ -23,6 +25,7 @@ import type { Placement } from '../pvp/arenaRunner';
 // BattlePhaseUI 상수와 동일해야 한다.
 const WAVE_STUCK_TIMEOUT_MS = 30000;
 const BATTLE_STUCK_TIMEOUT_MS = 90000;
+const UNATTENDED_AI_PAIR_MS = 15000;   // 원본: BattlePhaseUI.UNATTENDED_AI_PAIR_MS
 const PHASE_CHECK_MS = 200;
 const LOADING_WATCHDOG_MS = 40000;
 const P2_FALLBACK_MS = 5000;
@@ -102,7 +105,6 @@ export class HeadlessClient {
   private lastPhase: string | null = null;
   private lastAppliedRound = -1;   // 토스트 전용(원본과 동일)
   private lastAppliedByeRound = -1;
-  private presenceOfflineSince: Record<string, number> = {};
   // [REWARD-LEDGER] GameLayout 의 appliedRewardRef / applyingRewardRef 미러
   private appliedReward = { gold: 0, lives: 0 };
   private applyingReward = false;
@@ -162,13 +164,24 @@ export class HeadlessClient {
     for (const t of this.timers) { clearTimeout(t as any); clearInterval(t as any); }
     this.timers = [];
     try { this.ms.stopAutoCleanup(); } catch { /* ignore */ }
+    // GameLayout 의 "AI 정리" effect(언마운트 시 stopAll)와 같다.
+    try { this.mods.aiPlayerManager.stopAll(); } catch { /* ignore */ }
   }
 
-  /** 정상 퇴장 — 화면을 닫고 leaveRoom 을 부른다. */
+  /**
+   * 정상 퇴장 — **App.handleLeaveGame 과 같은 순서**로 한다:
+   *   ① leaveRoom 을 건다(동기 구간에서 '나가는 중' 걸쇠) ② 스토어를 비운다(resetGame)
+   *   ③ 퇴장이 끝난 뒤 화면이 내려간다(구독 해제 · AI 정지).
+   * 예전 미러는 ③을 맨 먼저 했다(구독을 끊고 나서 leaveRoom). 그래서 실제 앱에서만 나는 문제 —
+   * 살아 있는 '스토어 → 서버' 구독이 초기화된 값을 올려 대체 AI가 새 게임 상태를 물려받는 것 —
+   * 을 시뮬이 볼 수 없었다.
+   */
   async leave(): Promise<void> {
     this.trace.departed = true;
+    const leaving = this.ms.leaveRoom(this.roomId).catch(() => {});
+    this.store.getState().reset();
+    await leaving;
     this.stop();
-    await this.ms.leaveRoom(this.roomId).catch(() => {});
   }
 
   /** 브라우저 탭이 죽은 상황 — leaveRoom 없이 클라이언트만 사라진다. */
@@ -296,6 +309,11 @@ export class HeadlessClient {
       if (phase !== 'loading') this.multiLoading = false;
 
       const last = this.lastPhase;
+
+      // 원본: GameLayout "[PVP-SUB] AI 구동" — 상태가 올 때마다 담당 여부를 다시 본다.
+      if (!this.trace.gameOverSeen && !this.stopped) {
+        this.mods.aiHost.syncAIHosting(this.roomId, state.players, this.uid, 'easiest_straight');
+      }
 
       if (phase === 'wave' && last !== 'wave') {
         if (!this.defeated) this.beginWave(round);
@@ -462,9 +480,10 @@ export class HeadlessClient {
   private subscribeGameOver(): void {
     this.sub(this.ms.onGameStateUpdate(this.roomId, (players: any[]) => {
       const alive = players.filter(p => p.isAlive);
-      if (alive.length <= 1 && players.length > 1) {
+      if ((alive.length <= 1 && players.length > 1) || this.mods.aiHost.noHumanLeft(players)) {
         if (!this.trace.gameOverSeen) {
           this.trace.gameOverSeen = true;
+          try { this.mods.aiPlayerManager.stopAll(); } catch { /* ignore */ }
           this.ms.finalizeGame(this.roomId).catch(() => {});
         }
       }
@@ -473,33 +492,23 @@ export class HeadlessClient {
 
   // ── GameLayout: [C4-FIX] 연결끊김 몰수 워치독 ─────────────────────────────
   private subscribeForfeitWatchdog(): void {
-    const FORFEIT_MS = 90000;
     let players: any[] = [];
     let presence: Record<string, { online: boolean }> = {};
+    const host = this.mods.aiHost;
+    host.resetPresenceTracking();
 
+    // 원본과 같은 함수를 부른다(aiHost.ts) — 누가 심판·담당인지의 판정은 미러하지 않는다.
     const evaluate = () => {
+      if (this.stopped) return;
       const now = Date.now();
-      for (const p of players) {
-        const online = presence[p.userId]?.online;
-        if (online === false && p.isAlive && !String(p.userId).startsWith('ai_')) {
-          if (!this.presenceOfflineSince[p.userId]) this.presenceOfflineSince[p.userId] = now;
-        } else {
-          delete this.presenceOfflineSince[p.userId];
-        }
+      host.notePresence(players, presence, now);
+      if (!this.trace.gameOverSeen && players.length > 0) {
+        host.syncAIHosting(this.roomId, players, this.uid, 'easiest_straight');
       }
       if (this.defeated) return;
-      const me = players.find(p => p.userId === this.uid);
-      if (!me || !me.isAlive) return;
-      const aliveHumans = players
-        .filter(p => p.isAlive && !String(p.userId).startsWith('ai_'))
-        .sort((a, b) => String(a.userId).localeCompare(String(b.userId)));
-      if (aliveHumans[0]?.userId !== this.uid) return;
-      for (const p of players) {
-        if (!p.isAlive || p.userId === this.uid || String(p.userId).startsWith('ai_')) continue;
-        const since = this.presenceOfflineSince[p.userId];
-        if (since && now - since >= FORFEIT_MS) {
-          this.ms.playerDefeated(this.roomId, p.userId).catch(() => {});
-        }
+      for (const goneId of host.takeForfeits(players, this.uid, now)) {
+        // 원본: 90초 안에 안 돌아오면 탈락이 아니라 자리를 AI에게 넘긴다.
+        this.ms.forfeitToAI(this.roomId, goneId).catch(() => {});
       }
     };
 
@@ -577,6 +586,14 @@ export class HeadlessClient {
       this.runArenaWhenReady(gs);
     }
 
+    // 원본: BattlePhaseUI "[PVP-SUB] 치를 사람이 없는 매치" — 담당이 바로 계산한다.
+    if (gs.currentPhase === 'battle' && !this.transitionTriggered
+      && this.mods.aiHost.aiHostOf(gs.players) === this.uid) {
+      const includeAiPairs = this.battlePhaseEnteredAt !== null
+        && Date.now() - this.battlePhaseEnteredAt > UNATTENDED_AI_PAIR_MS;
+      this.resolveOrphanMatches(gs, includeAiPairs);
+    }
+
     if (gs.currentPhase === 'battle' && !this.transitionTriggered) {
       const matches = gs.roundMatchups?.matches || [];
       const results = (gs.battleResults || []).filter((r: any) => r.roundNumber === gs.currentRound);
@@ -592,12 +609,29 @@ export class HeadlessClient {
       && Date.now() - this.battlePhaseEnteredAt > BATTLE_STUCK_TIMEOUT_MS) {
       this.battlePhaseEnteredAt = null;
       this.transitionTriggered = true;
-      const aliveHumans = gs.players
-        .filter((p: any) => p.isAlive && !p.userId.startsWith('ai_'))
-        .sort((a: any, b: any) => a.userId.localeCompare(b.userId));
-      const host = aliveHumans[0] ?? gs.players[0];
-      if (host?.userId === this.uid) this.forceCompletePending(gs);
+      if (this.mods.aiHost.aiHostOf(gs.players) === this.uid) this.forceCompletePending(gs);
       this.ms.startWaitingWavePhase(this.roomId).catch(() => {});
+    }
+  }
+
+  private orphanHandled = new Set<string>();
+  /** 원본: BattlePhaseUI.resolveOrphanMatches */
+  private resolveOrphanMatches(gs: any, includeAiPairs: boolean): void {
+    for (const m of this.mods.aiHost.orphanMatches(gs, includeAiPairs)) {
+      const key = `${gs.currentRound}:${m.player1Id}:${m.player2Id}`;
+      if (this.orphanHandled.has(key)) continue;
+      const t1 = this.towerDetailsView.get(m.player1Id) ?? [];
+      const t2 = this.towerDetailsView.get(m.player2Id) ?? [];
+      if (t1.length === 0 && t2.length === 0) continue;
+      this.orphanHandled.add(key);
+      try {
+        const result = this.mods.pvpBattleService.simulateBattle(t1, t2, m.player1Id, m.player2Id, gs.currentRound);
+        this.trace.submits.push({ round: gs.currentRound, winnerId: result.winnerId, reason: 'unattended' });
+        this.ms.submitBattleResult(this.roomId, result).catch(() => { this.orphanHandled.delete(key); });
+      } catch (e: any) {
+        this.orphanHandled.delete(key);
+        this.trace.errors.push(`unattended 실패 R${gs.currentRound}: ${e?.message}`);
+      }
     }
   }
 

@@ -27,6 +27,10 @@ const known: Record<string, any> = {
     try { cb(currentUser); } catch { /* ignore */ }
     return () => { listeners.delete(cb); };
   },
+  noteRating: (rating: number) => {
+    if (!currentUser || currentUser.rating === rating) return;
+    currentUser = { ...currentUser, rating };
+  },
   signOut: async () => { currentUser = null; listeners.forEach(cb => cb(null)); },
   /** 테스트 전용 — 이 모듈 그래프의 로그인 유저 교체. */
   __setUser: (u: SimUser | null) => {

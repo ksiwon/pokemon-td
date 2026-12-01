@@ -60,6 +60,9 @@ import { WorkMilestoneModal } from "../modals/WorkMilestoneModal";
 import { authService } from "../../services/AuthService";
 import { PlayerGameState, GamePhase } from "../../types/multiplayer";
 import { aiPlayerManager } from "../../services/AIPlayer";
+import { syncAIHosting, noHumanLeft, notePresence, takeForfeits, resetPresenceTracking, AWAY_MS } from "../../services/aiHost";
+import { onRtdbConnected } from "../../config/firebase";
+import { isAIPlayerId } from "../../utils/aiSeat";
 import { buildTowerDetails } from "../../game/towerFactory";
 import { fromWireAbility } from "../../utils/abilities";
 import { lMedia } from "../../utils/responsive.utils";
@@ -235,10 +238,17 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
   const syncReadyRef           = useRef(false);
   const initializedRef         = useRef(false);
   const defeatedRef            = useRef(false);
+  // 결과 화면이 뜬 뒤에는 AI를 다시 띄우지 않는다(상태 구독은 계속 오므로 표시가 필요하다).
+  const gameEndedRef           = useRef(false);
   // [BUG-1 FIX] lastPhase를 useRef로 관리 (컴포넌트 레벨 let → 리렌더링마다 null 초기화 방지)
   const lastPhaseRef           = useRef<GamePhase | null>(null);
-  // [C4-FIX] 상대별 '연속 오프라인 시작 시각' 기록(연결끊김 몰수 워치독용)
-  const presenceOfflineSinceRef = useRef<Record<string, number>>({});
+  // 결과 창을 닫은 뒤에는 다시 띄우지 않는다 — 닫으면서 부르는 finalizeGame 이 게임 상태를 바꾸고,
+  // 그 변화가 '게임 종료 감지' 구독을 한 번 더 깨워 방금 닫은 창을 다시 올렸다.
+  const gameOverClosedRef      = useRef(false);
+  // 나 말고 살아 있는 사람이 있는가(나가기 확인 문구가 여기서 갈린다).
+  const otherHumansAliveRef    = useRef(false);
+  /** 내가 AWAY_MS 넘게 끊겨 있어 AI를 세워 둔 상태. 다시 붙을 때까지 어떤 경로로도 AI를 되살리지 않는다. */
+  const aiPausedOfflineRef     = useRef(false);
   // [REWARD-LEDGER] 서버 누적 원장 중 내가 로컬에 이미 반영한 몫.
   //   서버의 rewardLedger 와의 차이만 적용하므로, 결과 도착 순간 접속이 끊겨 있었어도
   //   복귀 시 정확히 한 번 정산된다(라운드 목록이 잘려도 무관 — 누적합이라서).
@@ -298,7 +308,6 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
   // ─── 페이즈 구독 (웨이브·배틀 전환, AI 시작, Bye 보너스 등) ─────
   useEffect(() => {
     if (!multiRoomId) return;
-    let aiStarted = false;
 
     const unsub = multiplayerService.onGameStateUpdateWithPhase(multiRoomId, state => {
       if (!state) return;
@@ -313,27 +322,14 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
       // [BUG-1 FIX] lastPhaseRef.current 사용
       const lastPhase = lastPhaseRef.current;
 
-      // AI 호스트 판정 — [BUG-3 FIX] getRoom() 비동기 호출로 복원
-      if (lastPhase === null && !aiStarted) {
-        aiStarted = true;
-        const startAIs = async () => {
-          const room        = await multiplayerService.getRoom(multiRoomId);
-          const currentUser = authService.getCurrentUser();
-          // 호스트 여부: alive 인간 플레이어 userId 사전순 첫 번째
-          const aliveHumans = state.players
-            .filter(p => p.isAlive && !p.userId.startsWith("ai_"))
-            .sort((a, b) => a.userId.localeCompare(b.userId));
-          const aiHostPlayer = aliveHumans[0] ?? state.players[0];
-          const iAmAIHost    = currentUser && aiHostPlayer?.userId === currentUser.uid;
-          if (room && iAmAIHost) {
-            for (const p of room.players) {
-              if (p.isAI && p.aiDifficulty) {
-                aiPlayerManager.startAI(room.id, p.userId, p.aiDifficulty, room.mapId);
-              }
-            }
-          }
-        };
-        startAIs().catch(console.error);
+      // [PVP-SUB] AI 구동 — 상태가 올 때마다 "지금 내가 AI 담당인가"를 다시 본다(aiHost.ts).
+      //   예전엔 시작할 때 한 번만 봤다. 그래서 담당이 나가도 아무도 이어받지 않았고,
+      //   게임 도중에 생긴 AI(누가 나간 자리를 이어받은 AI)는 띄울 기회가 없었다.
+      //   맵은 스토어 값을 쓴다 — 게임 화면에 들어올 때 이미 방의 맵으로 맞춰져 있다.
+      //   내가 오래 끊겨 있는 동안에는 띄우지 않는다(aiPausedOfflineRef — 아래 재접속 처리 참고).
+      //   끊겨 있어도 내 쓰기가 로컬 캐시를 바꿔 이 구독은 계속 온다.
+      if (user && !gameEndedRef.current && !aiPausedOfflineRef.current) {
+        syncAIHosting(multiRoomId, state.players, user.uid, useGameStore.getState().currentMap);
       }
 
       // 웨이브 페이즈 전환
@@ -677,9 +673,12 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
     if (!multiRoomId) return;
     const unsubscribe = multiplayerService.onGameStateUpdate(multiRoomId, (players) => {
       const alivePlayers = players.filter(p => p.isAlive);
-      if (alivePlayers.length <= 1 && players.length > 1) {
+      // 한 명만 남았거나, **살아 있는 사람이 없으면** 끝이다. 뒤쪽 조건이 없으면 AI 대전에서
+      // 내가 먼저 탈락했을 때 남은 AI끼리 끝날 때까지 결과 화면이 뜨지 않는다.
+      if ((alivePlayers.length <= 1 && players.length > 1) || noHumanLeft(players)) {
+        gameEndedRef.current = true;
         setFinalPlayers(players);
-        setShowGameOverModal(true);
+        if (!gameOverClosedRef.current) setShowGameOverModal(true);
         import("../../services/AIPlayer").then(({ aiPlayerManager }) => aiPlayerManager.stopAll());
       }
     });
@@ -692,44 +691,81 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
   //   생존 클라이언트 중 '심판'(살아있는 인간 userId 사전순 1위)이 프레즌스가 90초 이상 연속
   //   오프라인인 상대를 playerDefeated로 몰수 → 게임 정상 종료. (playerDefeated는 멱등이라 중복 안전)
   //   재접속하면 프레즌스가 다시 online → 카운터 해제되어 오탈락 없음. 90초 유예로 짧은 끊김은 무시.
+  //
+  //   심판 = 담당(aiHost.ts 의 aiHostOf) = 살아 있고 **접속해 있는** 사람 중 사전순 첫 번째.
+  //   예전엔 '접속해 있는'이 없어서, 사전순 첫 사람이 끊기면 심판이 그 끊긴 사람 자신이었다 —
+  //   아무도 정리하지 않아 판이 끝나지 않았고 AI도 멈췄다. presence 를 aiHost.ts 에 알려 주고
+  //   (notePresence), 판정은 전부 그쪽 함수에 맡긴다.
   useEffect(() => {
     if (!isMultiplayer || !multiRoomId || !user) return;
-    const FORFEIT_MS = 90000;
-    let players: any[] = [];
+    let players: PlayerGameState[] = [];
     let presence: Record<string, { online: boolean }> = {};
+    aiPausedOfflineRef.current = false;
+    resetPresenceTracking();
 
     const evaluate = () => {
       const nowMs = Date.now();
-      // 오프라인 시작 시각 유지: 살아있고 오프라인인 인간만 기록, 온라인/사망 시 해제
-      for (const p of players) {
-        const online = presence[p.userId]?.online;
-        if (online === false && p.isAlive && !String(p.userId).startsWith('ai_')) {
-          if (!presenceOfflineSinceRef.current[p.userId]) presenceOfflineSinceRef.current[p.userId] = nowMs;
-        } else {
-          delete presenceOfflineSinceRef.current[p.userId];
-        }
+      notePresence(players, presence, nowMs);
+      otherHumansAliveRef.current = players.some(p => p.isAlive && p.userId !== user.uid && !isAIPlayerId(p.userId));
+      // presence 만 바뀌어도 담당이 바뀔 수 있다(게임 상태 구독은 그때 오지 않는다) → 여기서도 맞춘다.
+      if (!gameEndedRef.current && players.length > 0 && !aiPausedOfflineRef.current) {
+        syncAIHosting(multiRoomId, players, user.uid, useGameStore.getState().currentMap);
       }
       if (defeatedRef.current) return;
-      const me = players.find(p => p.userId === user.uid);
-      if (!me || !me.isAlive) return; // 내가 죽었으면 심판 안 함
-      const aliveHumans = players
-        .filter(p => p.isAlive && !String(p.userId).startsWith('ai_'))
-        .sort((a, b) => String(a.userId).localeCompare(String(b.userId)));
-      if (aliveHumans[0]?.userId !== user.uid) return; // 심판만 실행
-      for (const p of players) {
-        if (!p.isAlive || p.userId === user.uid || String(p.userId).startsWith('ai_')) continue;
-        const since = presenceOfflineSinceRef.current[p.userId];
-        if (since && nowMs - since >= FORFEIT_MS) {
-          console.log(`[GameLayout] Forfeiting long-disconnected player ${p.userId}`);
-          multiplayerService.playerDefeated(multiRoomId, p.userId).catch(() => {});
-        }
+      for (const goneId of takeForfeits(players, user.uid, nowMs)) {
+        // [PVP-SUB] 90초 안에 돌아오지 않았다 — 그 사람은 패배로 정산하고 자리는 AI가 이어받는다.
+        //   (예전: 그냥 탈락 처리 → 3인 판이 2인 판이 됐다.) 트랜잭션이 멱등이라 중복 호출도 안전하다.
+        console.log(`[GameLayout] Handing over long-disconnected player ${goneId} to AI`);
+        multiplayerService.forfeitToAI(multiRoomId, goneId).catch(() => {});
       }
     };
 
     const unsubP = multiplayerService.onPresenceUpdate(multiRoomId, (pres) => { presence = pres; evaluate(); });
     const unsubG = multiplayerService.onGameStateUpdate(multiRoomId, (pl) => { players = pl; evaluate(); });
     const iv = setInterval(evaluate, 15000);
-    return () => { unsubP(); unsubG(); clearInterval(iv); };
+
+    // 내가 한동안(AWAY_MS 이상) 끊겼다 돌아왔다면, 그 사이 다른 사람이 AI 담당을 이어받았을 수 있다.
+    // 내 AI들은 끊긴 동안에도 혼자 돌고 있었으므로 그대로 이어 가면 그쪽이 쌓은 상태를 옛 값으로 덮는다.
+    // 내려놓고 서버 값에서 다시 시작한다(다음 evaluate 가 담당이면 다시 띄운다 — AIPlayer.adopt).
+    // AI 대전(로컬)에서는 연결 상태가 바뀌지 않아 아무 일도 없다.
+    //
+    // 끊긴 채로 AWAY_MS 가 지나면 **그때 바로** 내 AI들을 세운다(돌아올 때까지 기다리지 않는다).
+    //   끊긴 동안 AI 타이머가 한 쓰기는 버려지지 않고 SDK 큐에 쌓였다가 재연결 때 한꺼번에 나간다 —
+    //   보드는 통째로 덮어쓰고 돈·라이프도 절대값이라, 그 사이 다른 사람이 굴린 AI의 시간이 되감긴다.
+    //   AWAY_MS 는 남들이 나를 담당에서 빼는 시점과 같다. 거기서 멈추면 큐에 남는 것은 '아직 내가 담당이던'
+    //   마지막 몇 초뿐이고, 그건 새 담당의 다음 업로드가 다시 덮는다.
+    let disconnectedAt: number | null = null;
+    let awayTimer: ReturnType<typeof setTimeout> | null = null;
+    const clearAwayTimer = () => { if (awayTimer) { clearTimeout(awayTimer); awayTimer = null; } };
+    const unsubC = onRtdbConnected(isConnected => {
+      if (!isConnected) {
+        if (disconnectedAt === null) {
+          disconnectedAt = Date.now();
+          clearAwayTimer();
+          // AI 대전은 연결이 원래 없다(이 콜백이 처음부터 false 로 온다) — 거기서 세우면 판이 멈춘다.
+          if (!multiplayerService.isLocalMatch()) {
+            awayTimer = setTimeout(() => {
+              awayTimer = null;
+              console.log('[GameLayout] Offline for a while — pausing my AI seats until reconnect');
+              aiPausedOfflineRef.current = true;
+              aiPlayerManager.stopAll();
+            }, AWAY_MS);
+          }
+        }
+        return;
+      }
+      clearAwayTimer();
+      aiPausedOfflineRef.current = false;
+      const wasAwayFor = disconnectedAt === null ? 0 : Date.now() - disconnectedAt;
+      disconnectedAt = null;
+      if (wasAwayFor >= AWAY_MS) {
+        console.log(`[GameLayout] Reconnected after ${Math.round(wasAwayFor / 1000)}s — re-adopting AI seats from server`);
+        aiPlayerManager.stopAll();
+        evaluate();
+      }
+    });
+
+    return () => { unsubP(); unsubG(); unsubC(); clearInterval(iv); clearAwayTimer(); resetPresenceTracking(); };
   }, [isMultiplayer, multiRoomId, user]);
 
   // ─── AI 정리 ────────────────────────────────────────────────────
@@ -789,12 +825,28 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
     navigate('/story');
   }, [storyChapterId, storyChapterNumber, storyTotalWaves, navigate]);
 
+  /**
+   * 햄버거 메뉴의 "메인 메뉴로". 멀티에서 **살아 있는 채로** 나가면 되돌릴 수 없으므로 한 번 묻는다
+   * (유저 대전: 패배로 정산되고 자리는 AI가 이어받는다 / AI 대전: 판이 끝난다).
+   * 이미 탈락했거나 결과 화면에서 나가는 길은 묻지 않는다.
+   */
+  const handleLeaveFromMenu = () => {
+    if (isMultiplayer && !defeatedRef.current && !showGameOverModal) {
+      // 유저 대전에서 남은 사람이 나뿐이면 자리를 이어받을 판이 없다 — 방이 닫히고 그 자리에서 정산된다.
+      const key = multiplayerService.isLocalMatch() ? "gameLayout.leaveConfirmPve"
+        : otherHumansAliveRef.current ? "gameLayout.leaveConfirmPvp"
+        : "gameLayout.leaveConfirmPvpLast";
+      if (!window.confirm(t(key))) return;
+    }
+    handleResetAndLeave();
+  };
+
   const handleResetAndLeave = () => {
     // [FIX] leaveRoom을 여기서 또 부르지 않는다. onLeaveGame(App.handleLeaveGame)이 이미
     //   같은 방에 leaveRoom을 부르는데, 둘이 동시에 나가면 같은 rooms/{id} 노드에 트랜잭션
     //   두 개가 붙는다. 한쪽이 방을 지우는 동안 다른 쪽이 재시도를 반복하면서 퇴장이
     //   늘어졌고, App 쪽은 그 await 뒤에 navigate 하므로 "메인 메뉴로"가 먹통으로 보였다.
-    onLeaveGame(); // resetGame() + leaveRoom + navigate('/map-select' or '/lobby')
+    onLeaveGame(); // leaveRoom → resetGame() → navigate (순서는 App.handleLeaveGame 주석 참고)
     // 스토리 모드일 때는 /story로 오버라이드
     if (isStoryMode) navigate('/story');
   };
@@ -998,7 +1050,7 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
               </HamItem>
             )}
             <HamDivider />
-            <HamItem $danger onClick={() => { setShowHamMenu(false); handleResetAndLeave(); }}>
+            <HamItem $danger onClick={() => { setShowHamMenu(false); handleLeaveFromMenu(); }}>
               <Emoji glyph="🚪" size={15} /> {t("gameLayout.navMainMenu")}
             </HamItem>
           </HamPanel>
@@ -1017,9 +1069,11 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
       )}
       {showGameOverModal && multiRoomId && user && (
         <MultiplayerGameOverModal
+          roomId={multiRoomId}
           players={finalPlayers}
           myUserId={user.uid}
           onClose={async () => {
+            gameOverClosedRef.current = true;
             setShowGameOverModal(false);
             // [M2-FIX] finalizeGame(레이팅 계산·기록)을 반드시 await 완료한 뒤 방을 나간다.
             //   마지막 생존자는 leaveRoom이 방/게임상태를 삭제하는데, 예전엔 await 없이 병행 실행되어
