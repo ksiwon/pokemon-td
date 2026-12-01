@@ -18,7 +18,7 @@ import { AchievementsPanel } from '../modals/Achievements';
 import { HallOfFame } from '../modals/HallOfFame';
 import { Rankings } from '../modals/Rankings';
 import { showToast } from '../shared/Toast';
-import { MapPicker, DIFF_META, useMapLabel } from './MapPicker';
+import { MapPicker, DIFF_META, useMapLabel, useDiffLabel } from './MapPicker';
 import { NamePlate } from '../shared/NamePlate';
 import { sanitizeLook } from '../../services/CosmeticsService';
 
@@ -237,6 +237,7 @@ export const MultiplayerLobby = ({ onBack, onStartGame }: MultiplayerLobbyProps)
   };
 
   const mapLabel = useMapLabel();
+  const diffLabel = useDiffLabel();
 
   // 방 목록의 맵 이름은 **방 id가 아니라 방이 쓰는 맵 id**로 찾아야 한다.
   //   mapLabel(room)을 그대로 부르면 `mapData.<방id>.name`을 조회해 늘 빗나가고,
@@ -401,7 +402,7 @@ export const MultiplayerLobby = ({ onBack, onStartGame }: MultiplayerLobbyProps)
               <RoomMapPanel>
                 <RoomMapBig src={mapThumbnailById(currentRoom.mapId)} alt="" />
                 <RoomMapDetails>
-                  <RoomMapBadge $color={mapMeta.color}>{mapMeta.label}</RoomMapBadge>
+                  <RoomMapBadge $color={mapMeta.color}>{mapInfo ? diffLabel(mapInfo.difficulty) : ''}</RoomMapBadge>
                   <RoomMapTitle>
                     {t(`mapData.${currentRoom.mapId}.name`) !== `mapData.${currentRoom.mapId}.name`
                       ? t(`mapData.${currentRoom.mapId}.name`) : currentRoom.mapName}
