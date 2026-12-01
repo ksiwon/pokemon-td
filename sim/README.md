@@ -32,6 +32,7 @@ npm run sim:report     # 5) sim/reports/current/balance-compare.md 에 전후 �
 | `sim:2p` | **2인 멀티 프로토콜** — 실 MultiplayerService를 인메모리 RTDB 위에서 구동 | `multi-2p-protocol.md`, `multi-2p-wire.md` |
 | `sim:pve` | **AI 대전(로컬)** — 사람 1 + AI 로 한 판 완주, 서버 호출 0·레이팅 기록 0·보상 50% | — |
 | `sim:handover` | **유저 대전 이탈 → AI 인계** — 게스트/방장/탈락자가 나갈 때, 레이팅 정산 | — |
+| `sim:review` | **리뷰 지적 회귀 감시** — 나가기 순서(앱과 동일)·미정산 장부·끊긴 담당 교체·보상 1회·AI 대전 누수 | — |
 | `sim:2p:rtdb` | 가짜 RTDB가 실제 RTDB 규칙을 지키는지 (상위 결론의 전제) | — |
 | `sim:2p:lobby` | 방 생성/참가/시작/퇴장 수명주기 | — |
 | `sim:2p:wire` | 보드가 Firebase를 왕복할 때 무엇이 사라지는가 | `multi-2p-wire.md` |
@@ -124,6 +125,16 @@ sim/
 
 재현하지 않는 것(결론을 여기까지만 믿을 것): 트랜잭션의 로컬 낙관적 반영(applyLocally),
 보안 룰, 대역폭 쿼터, 화면/입력.
+
+**보안 룰은 여기서 초록이어도 운영에서 깨질 수 있다.** 실제로 "방장이 나가면 hostId 를 넘긴다"는
+코드가 규칙(`rooms` `.validate` — hostId 불변)에 걸려 운영에서 통째로 거절되는데 시뮬은 통과했다.
+그 규칙 한 줄은 이제 인메모리 RTDB 가 흉내 내지만(`assertRoomFrozenFields`), 권한(`.write`) 규칙은
+여전히 시뮬 밖이다. **멀티의 쓰기 흐름을 바꾸면 `scripts/rulesCheck.mjs` 에 그 쓰기를 순서대로
+추가하고 `npm run rules:check` (RTDB 에뮬레이터, 포트 9900)로 확인할 것.**
+
+시뮬 클라이언트(`client.ts`)의 `leave()` 는 `App.handleLeaveGame` 과 **같은 순서**여야 한다
+(leaveRoom → 스토어 초기화 → 구독 해제). 예전엔 구독부터 끊어서, 살아 있는 구독이 초기값을
+서버로 올리는 문제를 볼 수 없었다.
 
 ## 주의: vitest 실행 시 드라이브 문자 케이스
 
