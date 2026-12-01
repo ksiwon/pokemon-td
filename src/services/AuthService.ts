@@ -314,6 +314,20 @@ class AuthService {
     }
   }
 
+  /**
+   * 레이팅이 바뀌었다(멀티 정산). 이 세션이 들고 있는 값을 맞춘다.
+   * 방에 들어갈 때 이 값이 '판을 시작할 때의 레이팅'으로 실린다 — 로그인 때 값으로 남아 있으면
+   * 다음 판의 정산이 앞 판의 결과를 지운다(MultiplayerService.writeMyRating 참고).
+   *
+   * 구독자에게는 **알리지 않는다.** 정산은 게임 화면이 아직 떠 있을 때(나가는 중·결과 창을 닫는 중) 일어나는데,
+   * 알리면 App 의 user 상태가 새 객체로 바뀌어 게임 화면의 구독 9개가 전부 다시 걸린다.
+   * 값이 필요한 화면(메인 메뉴의 ★)은 뜰 때 getCurrentUser() 로 읽는다.
+   */
+  noteRating(rating: number): void {
+    if (!this.currentUser || this.currentUser.rating === rating) return;
+    this.currentUser = { ...this.currentUser, rating };
+  }
+
   getCurrentUser(): User | null {
     return this.currentUser;
   }

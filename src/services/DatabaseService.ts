@@ -470,7 +470,9 @@ class DatabaseService {
   }
 
   async updateUserRating(userId: string, newRating: number): Promise<void> {
-    if (!this.canWrite()) return;
+    // 쓰지 못하면 **던진다.** 예전엔 조용히 돌아가서(쿼터 차단 등) 호출부가 성공으로 알고
+    // 미정산 장부를 지웠다 — 그 판의 레이팅이 영영 반영되지 않았다. 던지면 장부가 남아 다음에 다시 정산한다.
+    if (!this.canWrite()) throw new Error('rating write unavailable (offline or quota)');
     const docRef = doc(db, 'users', userId);
     await this.runWrite(() => updateDoc(docRef, { rating: newRating }));
     this.invalidateCache('pvpRanking:', 'myRank:');

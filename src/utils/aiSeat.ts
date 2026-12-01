@@ -7,6 +7,11 @@
 import type { AIDifficulty } from '../types/multiplayer';
 
 export const AI_ID_PREFIX = 'ai_';
+
+/** 이만큼 연속으로 오프라인이면 '자리에 없다'고 보고 담당 후보에서 뺀다. 순간적인 끊김에 담당이 오락가락하지 않게 둔 여유. */
+export const AWAY_MS = 10_000;
+/** 이만큼 연속으로 오프라인이면 그 자리를 AI에게 넘긴다(재접속 유예). */
+export const FORFEIT_MS = 90_000;
 /** 이탈한 사람의 자리를 이어받은 AI. `ai_<난이도>_sub_…` 꼴이라 일반 AI와 같은 규칙을 탄다. */
 const SUB_MARK = '_sub_';
 

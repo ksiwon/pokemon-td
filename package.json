@@ -25,6 +25,7 @@
     "sim:handover": "vitest run --config vitest.sim.config.ts sim/multi2/handover.sim.ts",
     "sim:nameplate": "vitest run --config vitest.sim.config.ts sim/multi2/nameplate.sim.ts",
     "sim:review": "vitest run --config vitest.sim.config.ts sim/multi2/seatReview.sim.ts",
+    "sim:review2": "vitest run --config vitest.sim.config.ts sim/multi2/seatReview2.sim.ts",
     "sim:parity": "vitest run --config vitest.sim.config.ts sim/parity/mechanics.sim.ts",
     "sim:determinism": "vitest run --config vitest.sim.config.ts sim/parity/determinism.sim.ts",
     "sim:fairness": "vitest run --config vitest.sim.config.ts sim/pvp/fairness.sim.ts",

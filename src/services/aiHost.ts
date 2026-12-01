@@ -18,13 +18,13 @@
 //     한 판에 담당이 둘로 갈린다.
 
 import type { MultiplayerGameState, PlayerGameState } from '../types/multiplayer';
-import { aiDifficultyFromId, isAIPlayerId } from '../utils/aiSeat';
+import { aiDifficultyFromId, isAIPlayerId, AWAY_MS, FORFEIT_MS } from '../utils/aiSeat';
 import { aiPlayerManager } from './AIPlayer';
 
-/** 이만큼 연속으로 오프라인이면 '자리에 없다'고 보고 담당 후보에서 뺀다. 순간적인 끊김에 담당이 오락가락하지 않게 둔 여유. */
-export const AWAY_MS = 10_000;
-/** 이만큼 연속으로 오프라인이면 그 자리를 AI에게 넘긴다(재접속 유예). */
-export const FORFEIT_MS = 90_000;
+// 유예 시간은 utils/aiSeat.ts 에 있다(MultiplayerService 도 쓰는데, 여기서 가져가면 import 가 돈다).
+export { AWAY_MS, FORFEIT_MS };
+/** 몰수를 시도했는데 그 자리가 여전히 살아 있으면(쓰기 실패 등) 이만큼 뒤에 다시 시도한다. */
+const FORFEIT_RETRY_MS = 20_000;
 
 /** 살아 있는 사람이 오프라인이 된 시각. 온라인으로 돌아오거나 탈락하면 지운다. */
 const offlineSince = new Map<string, number>();
@@ -87,7 +87,9 @@ export function syncAIHosting(
 /**
  * 내가 심판일 때, 지금 AI에게 넘겨야 할 자리(FORFEIT_MS 넘게 끊긴 사람)들.
  * 심판 = 담당과 같은 사람(aiHostOf). 내가 탈락했으면 심판을 보지 않는다.
- * 돌려준 사람은 기록에서 지운다 — 같은 사람을 15초마다 다시 넘기려 들지 않게.
+ * 돌려준 사람은 '끊긴 시각'을 뒤로 당겨 둔다 — 게임 상태가 올 때마다 같은 사람을 다시 넘기려 들지 않되,
+ * 넘기는 쓰기가 실패해 그 자리가 여전히 살아 있으면 FORFEIT_RETRY_MS 뒤에 다시 시도하게.
+ * (예전엔 기록을 지워서, 한 번 실패하면 90초를 처음부터 다시 셌다.)
  */
 export function takeForfeits(players: PlayerGameState[], myUserId: string, now: number = Date.now()): string[] {
   const me = players.find(p => p.userId === myUserId);
@@ -98,7 +100,7 @@ export function takeForfeits(players: PlayerGameState[], myUserId: string, now: 
     if (!p.isAlive || p.userId === myUserId || isAIPlayerId(p.userId)) continue;
     const since = offlineSince.get(p.userId);
     if (since !== undefined && now - since >= FORFEIT_MS) {
-      offlineSince.delete(p.userId);
+      offlineSince.set(p.userId, now - FORFEIT_MS + FORFEIT_RETRY_MS);
       out.push(p.userId);
     }
   }

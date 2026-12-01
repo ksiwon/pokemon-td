@@ -15,6 +15,8 @@ export const databaseService: any = new Proxy({}, {
     return async (...args: unknown[]) => {
       const G = globalThis as any;
       (G.__SIM_DB_CALLS ??= [] as SimDbCall[]).push({ method: prop, args });
+      // 테스트 전용 — globalThis.__SIM_DB_FAIL = { 메서드명: true } 로 그 호출을 실패시킨다(쓰기 실패 경로 확인).
+      if (G.__SIM_DB_FAIL?.[prop]) throw new Error(`[sim] ${prop} failed (forced)`);
       return undefined;
     };
   },

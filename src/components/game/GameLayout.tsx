@@ -247,6 +247,8 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
   const gameOverClosedRef      = useRef(false);
   // 나 말고 살아 있는 사람이 있는가(나가기 확인 문구가 여기서 갈린다).
   const otherHumansAliveRef    = useRef(false);
+  /** 내가 AWAY_MS 넘게 끊겨 있어 AI를 세워 둔 상태. 다시 붙을 때까지 어떤 경로로도 AI를 되살리지 않는다. */
+  const aiPausedOfflineRef     = useRef(false);
   // [REWARD-LEDGER] 서버 누적 원장 중 내가 로컬에 이미 반영한 몫.
   //   서버의 rewardLedger 와의 차이만 적용하므로, 결과 도착 순간 접속이 끊겨 있었어도
   //   복귀 시 정확히 한 번 정산된다(라운드 목록이 잘려도 무관 — 누적합이라서).
@@ -324,7 +326,9 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
       //   예전엔 시작할 때 한 번만 봤다. 그래서 담당이 나가도 아무도 이어받지 않았고,
       //   게임 도중에 생긴 AI(누가 나간 자리를 이어받은 AI)는 띄울 기회가 없었다.
       //   맵은 스토어 값을 쓴다 — 게임 화면에 들어올 때 이미 방의 맵으로 맞춰져 있다.
-      if (user && !gameEndedRef.current) {
+      //   내가 오래 끊겨 있는 동안에는 띄우지 않는다(aiPausedOfflineRef — 아래 재접속 처리 참고).
+      //   끊겨 있어도 내 쓰기가 로컬 캐시를 바꿔 이 구독은 계속 온다.
+      if (user && !gameEndedRef.current && !aiPausedOfflineRef.current) {
         syncAIHosting(multiRoomId, state.players, user.uid, useGameStore.getState().currentMap);
       }
 
@@ -696,6 +700,7 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
     if (!isMultiplayer || !multiRoomId || !user) return;
     let players: PlayerGameState[] = [];
     let presence: Record<string, { online: boolean }> = {};
+    aiPausedOfflineRef.current = false;
     resetPresenceTracking();
 
     const evaluate = () => {
@@ -703,7 +708,7 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
       notePresence(players, presence, nowMs);
       otherHumansAliveRef.current = players.some(p => p.isAlive && p.userId !== user.uid && !isAIPlayerId(p.userId));
       // presence 만 바뀌어도 담당이 바뀔 수 있다(게임 상태 구독은 그때 오지 않는다) → 여기서도 맞춘다.
-      if (!gameEndedRef.current && players.length > 0) {
+      if (!gameEndedRef.current && players.length > 0 && !aiPausedOfflineRef.current) {
         syncAIHosting(multiRoomId, players, user.uid, useGameStore.getState().currentMap);
       }
       if (defeatedRef.current) return;
@@ -723,9 +728,34 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
     // 내 AI들은 끊긴 동안에도 혼자 돌고 있었으므로 그대로 이어 가면 그쪽이 쌓은 상태를 옛 값으로 덮는다.
     // 내려놓고 서버 값에서 다시 시작한다(다음 evaluate 가 담당이면 다시 띄운다 — AIPlayer.adopt).
     // AI 대전(로컬)에서는 연결 상태가 바뀌지 않아 아무 일도 없다.
+    //
+    // 끊긴 채로 AWAY_MS 가 지나면 **그때 바로** 내 AI들을 세운다(돌아올 때까지 기다리지 않는다).
+    //   끊긴 동안 AI 타이머가 한 쓰기는 버려지지 않고 SDK 큐에 쌓였다가 재연결 때 한꺼번에 나간다 —
+    //   보드는 통째로 덮어쓰고 돈·라이프도 절대값이라, 그 사이 다른 사람이 굴린 AI의 시간이 되감긴다.
+    //   AWAY_MS 는 남들이 나를 담당에서 빼는 시점과 같다. 거기서 멈추면 큐에 남는 것은 '아직 내가 담당이던'
+    //   마지막 몇 초뿐이고, 그건 새 담당의 다음 업로드가 다시 덮는다.
     let disconnectedAt: number | null = null;
+    let awayTimer: ReturnType<typeof setTimeout> | null = null;
+    const clearAwayTimer = () => { if (awayTimer) { clearTimeout(awayTimer); awayTimer = null; } };
     const unsubC = onRtdbConnected(isConnected => {
-      if (!isConnected) { if (disconnectedAt === null) disconnectedAt = Date.now(); return; }
+      if (!isConnected) {
+        if (disconnectedAt === null) {
+          disconnectedAt = Date.now();
+          clearAwayTimer();
+          // AI 대전은 연결이 원래 없다(이 콜백이 처음부터 false 로 온다) — 거기서 세우면 판이 멈춘다.
+          if (!multiplayerService.isLocalMatch()) {
+            awayTimer = setTimeout(() => {
+              awayTimer = null;
+              console.log('[GameLayout] Offline for a while — pausing my AI seats until reconnect');
+              aiPausedOfflineRef.current = true;
+              aiPlayerManager.stopAll();
+            }, AWAY_MS);
+          }
+        }
+        return;
+      }
+      clearAwayTimer();
+      aiPausedOfflineRef.current = false;
       const wasAwayFor = disconnectedAt === null ? 0 : Date.now() - disconnectedAt;
       disconnectedAt = null;
       if (wasAwayFor >= AWAY_MS) {
@@ -735,7 +765,7 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
       }
     });
 
-    return () => { unsubP(); unsubG(); unsubC(); clearInterval(iv); resetPresenceTracking(); };
+    return () => { unsubP(); unsubG(); unsubC(); clearInterval(iv); clearAwayTimer(); resetPresenceTracking(); };
   }, [isMultiplayer, multiRoomId, user]);
 
   // ─── AI 정리 ────────────────────────────────────────────────────
