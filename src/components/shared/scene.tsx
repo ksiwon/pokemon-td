@@ -13,9 +13,10 @@
 // 도트가 뭉개져 사진처럼 보인다. 작은 칸에는 줄이지 않고 가운데를 잘라 넣는다.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { useMemo } from 'react';
+import React, { useMemo } from 'react';
 import styled, { css, keyframes } from 'styled-components';
-import { C, SCALE } from '../../styles/tokens';
+import { C, FONT, SP, SCALE } from '../../styles/tokens';
+import { backdrop, pixelBold, shadowLg } from '../../styles/pixel';
 import { media, lMedia } from '../../utils/responsive.utils';
 
 /** PokeAPI 도트 스프라이트(정면, 96×96). 게임 안에서 쓰는 것과 같은 그림이다. */
@@ -152,4 +153,51 @@ const Portrait = styled.span<{ $size: 'sm' | 'md' | 'lg' }>`
     image-rendering: pixelated;
     max-width: none;
   }
+`;
+
+// ─── 기다리는 화면 ───────────────────────────────────────────────────────────
+
+/** 기다리는 동안 제자리에서 걷는 얼굴들 — 누가 나올지는 그때그때 다르다. */
+const WAITERS = [25, 133, 175, 172, 39, 54, 104, 183, 393, 403];
+
+/**
+ * 기다리는 화면(로그인 확인 · 포켓몬/맵 불러오기). 앱에서 가장 먼저 보이는 면이다.
+ *
+ * 예전엔 남색 단색 위에 글자 한 줄이었다. 맵 배경을 깔고 스프라이트 한 마리가 제자리에서
+ * 걷는다 — '멈춘 화면'이 아니라 '준비 중인 게임'으로 읽히게.
+ */
+export const LoadingScreen = ({ title, children, zIndex = 9999 }: { title: React.ReactNode; children?: React.ReactNode; zIndex?: number }) => {
+  const id = useMemo(() => WAITERS[Math.floor(Math.random() * WAITERS.length)], []);
+  return (
+    <LoadingRoot style={{ zIndex }}>
+      <Hopper src={frontSprite(id)} alt="" width={SPRITE} height={SPRITE} draggable={false} />
+      <LoadingTitle>{title}</LoadingTitle>
+      {children}
+    </LoadingRoot>
+  );
+};
+
+const fadeIn = keyframes`from { opacity: 0; } to { opacity: 1; }`;
+
+const LoadingRoot = styled.div`
+  position: fixed; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: ${SP.md};
+  ${backdrop('easy_loop', 'quiet')}
+  animation: ${fadeIn} 0.3s ease-out;
+`;
+
+const Hopper = styled.img`
+  image-rendering: pixelated;
+  margin-bottom: -${SP.sm};
+  @media (prefers-reduced-motion: no-preference) {
+    animation: ${hop} 0.5s steps(1, end) infinite;
+  }
+`;
+
+const LoadingTitle = styled.h1`
+  ${pixelBold}
+  ${shadowLg}
+  font-size: ${FONT.xl}; color: ${C.text};
+  margin: 0; text-align: center;
 `;
