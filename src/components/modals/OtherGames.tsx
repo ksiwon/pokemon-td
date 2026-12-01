@@ -27,15 +27,22 @@ import {
   MODAL_ACCENT,
 } from '../shared/modal.styles';
 import { Emoji } from '../shared/Emoji';
+import { SpritePortrait } from '../shared/scene';
 import { useTranslation } from '../../i18n';
 import { OTHER_GAMES } from '../../data/otherGames';
 import { C, FONT, SP } from '../../styles/tokens';
-import { btn, BtnColor, pixelText, pixelBold, shadowLg, cursorMark, cursorOn, CURSOR_GUTTER } from '../../styles/pixel';
+import { btn, BtnColor, pixelText, pixelBold, cursorMark, cursorOn, CURSOR_GUTTER } from '../../styles/pixel';
 
-/** 창틀 색 이름 → 글자에 쓸 액센트. 이름과 창틀이 같은 색이어야 셋이 갈린다. */
-const ACCENT_INK: Record<string, string> = {
-  gold: C.gold, green: C.green, purple: C.purple,
-  blue: C.blue, cyan: C.cyan, teal: C.teal, red: C.red, plain: C.plain, navy: C.blue,
+/**
+ * 게임의 얼굴 — 그 게임을 한눈에 떠올리게 하는 포켓몬. 글자만 든 색깔 상자 넷은
+ * 어느 것이 무슨 게임인지 이름을 읽어야만 갈렸다. (목록 데이터는 세 저장소가 같이 쓰는
+ * 파일이라 건드리지 않고, 얼굴은 이 창이 따로 든다. 없는 키는 초상 칸 없이 그린다.)
+ */
+const FACE: Record<string, number> = {
+  pokuiz: 54,       // 고라파덕 — 머리를 싸매는 퀴즈
+  radiant: 487,     // 기라티나 — 플래티넘
+  pokerhythm: 441,  // 페라페 — 음표 머리
+  cosmic: 250,      // 칠색조 — 하트골드
 };
 
 interface OtherGamesProps { onClose: () => void; }
@@ -63,10 +70,14 @@ export const OtherGames: React.FC<OtherGamesProps> = ({ onClose }) => {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                <GameName $ink={ACCENT_INK[game.accent] ?? C.text}>{game.name}</GameName>
-                <Line>{t(`otherGames.games.${game.key}.line`)}</Line>
-                {/* 어디로 가는지 미리 보인다 — 새 탭이 열리는 건 되돌리는 데 손이 하나 더 든다 */}
-                <Go>{t('otherGames.open')} · {game.url.replace('https://', '')}</Go>
+                {FACE[game.key] && <SpritePortrait id={FACE[game.key]} size="md" />}
+                <CardText>
+                  {/* 이름은 흰 글자 — 버튼 면 위의 액센트 글자는 대비가 3:1에 못 미친다(DESIGN.md '대비'). 색은 창틀이 맡는다. */}
+                  <GameName>{game.name}</GameName>
+                  <Line>{t(`otherGames.games.${game.key}.line`)}</Line>
+                  {/* 어디로 가는지 미리 보인다 — 새 탭이 열리는 건 되돌리는 데 손이 하나 더 든다 */}
+                  <Go>{t('otherGames.open')} · {game.url.replace('https://', '')}</Go>
+                </CardText>
               </Card>
             ))}
           </List>
@@ -87,15 +98,15 @@ const Intro = styled.p`
 `;
 
 const List = styled.div`
-  display: flex; flex-direction: column; gap: ${SP.md};
+  display: flex; flex-direction: column; gap: ${SP.sm};
 `;
 
 /** 모드 버튼과 같은 문법 — 창틀 + ▶ 커서. 여기만 다른 카드 모양을 들이지 않는다. */
 const Card = styled.a<{ $c: BtnColor }>`
   ${p => btn(p.$c)}
   ${cursorMark}
-  padding: ${SP.md} ${SP.md} ${SP.md} ${CURSOR_GUTTER}px;
-  display: flex; flex-direction: column; gap: ${SP.xs};
+  padding: ${SP.sm} ${SP.md} ${SP.sm} ${CURSOR_GUTTER}px;
+  display: flex; align-items: center; gap: ${SP.md};
   text-align: left; text-decoration: none;
 
   /* 떠오르지 않는다. 커서를 드러내는 것으로만 알린다 (DESIGN.md) */
@@ -103,10 +114,11 @@ const Card = styled.a<{ $c: BtnColor }>`
   &:focus-visible { outline: none; ${cursorOn} }
 `;
 
-const GameName = styled.span<{ $ink: string }>`
+const CardText = styled.span`display: flex; flex-direction: column; gap: 2px; min-width: 0;`;
+
+const GameName = styled.span`
   ${pixelBold}
-  ${shadowLg}
-  font-size: ${FONT.md}; color: ${p => p.$ink}; line-height: 1.2;
+  font-size: ${FONT.lg}; color: ${C.text}; line-height: 1.2;
 `;
 
 const Line = styled.span`
@@ -117,8 +129,8 @@ const Line = styled.span`
 
 const Go = styled.span`
   ${pixelText}
-  margin-top: ${SP.xs};
-  font-size: ${FONT.sm}; color: ${C.textDim};
+  font-size: ${FONT.sm}; color: ${C.textSub};
+  overflow-wrap: anywhere;
 `;
 
 const Footnote = styled.p`

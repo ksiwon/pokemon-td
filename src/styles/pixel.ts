@@ -218,6 +218,73 @@ export const backdrop = (map = 'easy_loop', tone: BackdropTone = 'quiet') => css
   }
 `;
 
+// ─── 폼 컨트롤 ───────────────────────────────────────────────────────────────
+// 슬라이더·체크박스·선택 상자를 브라우저 기본 모양으로 두면(둥근 파란 손잡이, 둥근 체크박스,
+// OS 화살표) 도트 창틀 안에서 그 칸만 웹 양식으로 돌아간다. 전부 각지게 다시 그린다.
+
+/** 작은 도트 그림을 SVG data URI 로. 색은 토큰에서 받는다(색 리터럴 없이). */
+const dotArt = (rows: string[], color: string): string => {
+  const rects = rows.flatMap((row, y) => [...row].map((ch, x) =>
+    ch === 'X' ? `<rect x='${x}' y='${y}' width='1' height='1'/>` : '')).join('');
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${rows[0].length}' height='${rows.length}' shape-rendering='crispEdges' fill='${color}'>${rects}</svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+};
+
+const CHECK_ART = ['......X', '.....XX', 'X...XX.', 'XX.XX..', '.XXX...', '..X....'];
+const CARET_ART = ['XXXXXXX', '.XXXXX.', '..XXX..', '...X...'];
+
+/**
+ * 슬라이더 — 파인 홈 + 각진 손잡이. 채워진 구간은 `--pct`(0%~100%)로 받는다:
+ * 크롬은 지나온 구간을 따로 칠할 방법이 없어, 호출부가 style 로 넘긴다.
+ */
+export const pixelRange = (fill: string = C.blue) => css`
+  -webkit-appearance: none; appearance: none;
+  width: 100%; height: ${SCALE * 4}px; margin: ${SCALE * 2}px 0;
+  background: linear-gradient(to right, ${fill} 0 var(--pct, 0%), ${C.panelSunk} var(--pct, 0%) 100%);
+  border: ${SCALE}px solid ${C.ink};
+  cursor: pointer;
+  &::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: ${SCALE * 4}px; height: ${SCALE * 8}px;
+    background: ${C.text};
+    border: ${SCALE}px solid ${C.ink};
+  }
+  &::-moz-range-thumb {
+    width: ${SCALE * 2}px; height: ${SCALE * 6}px;
+    background: ${C.text};
+    border: ${SCALE}px solid ${C.ink};
+    border-radius: 0;
+  }
+  &::-moz-range-track { background: none; }
+  ${focusRing}
+`;
+
+/** 체크박스 — 파인 네모. 켜면 금색 면에 먹색 체크. */
+export const pixelCheckbox = css`
+  -webkit-appearance: none; appearance: none;
+  width: 18px; height: 18px; margin: 0; flex-shrink: 0;
+  background: ${C.panelSunk} center / 14px 12px no-repeat;
+  border: ${SCALE}px solid ${C.ink};
+  image-rendering: pixelated;
+  cursor: pointer;
+  &:checked {
+    background-color: ${C.gold};
+    background-image: ${dotArt(CHECK_ART, C.ink)};
+  }
+  ${focusRing}
+`;
+
+/** 선택 상자 — 파인 면 + 도트 화살표. OS 기본 화살표를 걷어낸다. */
+export const pixelSelect = css`
+  -webkit-appearance: none; appearance: none;
+  background: ${C.panelSunk} ${dotArt(CARET_ART, C.gold)} right ${SCALE * 3}px center / 14px 8px no-repeat;
+  border: ${SCALE}px solid ${C.ink};
+  image-rendering: pixelated;
+  padding: ${SP.xs} ${SCALE * 3 + 14 + SCALE * 3}px ${SP.xs} ${SP.sm};
+  cursor: pointer;
+  ${focusRing}
+`;
+
 /** 화면 상단 HUD 바 — 창과 같은 면에 위아래만 액센트/외곽선으로 마감한다. */
 export const hudBar = css`
   background: ${C.panel};

@@ -12,7 +12,7 @@ import { saveService } from '../../services/SaveService';
 import { soundService } from '../../services/SoundService';
 import { BugReport } from './BugReport';
 import { C, FONT, SP, SCALE, ICON } from '../../styles/tokens';
-import { winThin, btnThin, sunken, pixelText, pixelBold, focusRing } from '../../styles/pixel';
+import { winThin, btnThin, sunken, pixelText, pixelBold, focusRing, pixelRange, pixelSelect } from '../../styles/pixel';
 
 export const Settings: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const { t, language, setLanguage } = useTranslation();
@@ -61,6 +61,7 @@ export const Settings: React.FC<{ onClose: () => void }> = ({ onClose }) => {
               <SliderTrack>
                 <input
                   type="range" min="0" max="1" step="0.1"
+                  style={{ '--pct': `${Math.round(musicVolume * 100)}%` } as React.CSSProperties}
                   value={musicVolume}
                   onChange={(e) => handleMusicVolume(parseFloat(e.target.value))}
                 />
@@ -194,11 +195,8 @@ const SliderTrack = styled.div`
   flex: 1;
   min-width: 0;
 
-  input[type="range"] {
-    width: 100%;
-    accent-color: ${C.blue};
-    cursor: pointer;
-  }
+  display: flex; align-items: center;
+  input[type="range"] { ${pixelRange()} }
 `;
 
 const SliderVal = styled.div`
@@ -245,18 +243,12 @@ const ToggleLabel = styled.div<{ $on: boolean }>`
 `;
 
 const Select = styled.select`
-  ${sunken()}
   ${pixelText}
-  padding: ${SP.xs} ${SP.sm};
+  ${pixelSelect}
   color: ${C.text};
   font-size: ${FONT.sm};
-  cursor: pointer;
-  outline: none;
-  ${focusRing}
 
   option { background: ${C.panelSunk}; color: ${C.text}; }
-
-  ${focusRing}
 
   ${media.mobile} { width: 100%; }
 `;
