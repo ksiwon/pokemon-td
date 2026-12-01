@@ -80,7 +80,7 @@
     "rotateDevice": "화면을 가로로 돌려주세요"
   },
   "mapSelector": {
-    "subtitle": "Made by Siwon @ KAIST",
+    "title": "맵 선택",
     "filterAll": "전체",
     "easiest": "매우 쉬움",
     "easy": "쉬움",

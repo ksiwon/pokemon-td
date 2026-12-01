@@ -80,7 +80,7 @@
     "rotateDevice": "Please rotate your device to landscape"
   },
   "mapSelector": {
-    "subtitle": "Made by Siwon @ KAIST",
+    "title": "Select Map",
     "filterAll": "All",
     "easiest": "Easiest",
     "easy": "Easy",

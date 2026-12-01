@@ -60,7 +60,7 @@ export const MapSelector: React.FC<{ onSelect: (mapId: string) => void }> = ({ o
       <Header>
         <BackBtn onClick={() => navigate('/')}>←<span className="back-text"> {t('common.back')}</span></BackBtn>
         <HeaderCenter>
-          <HeaderTitle>{t('mapSelector.subtitle')}</HeaderTitle>
+          <HeaderTitle>{t('mapSelector.title')}</HeaderTitle>
         </HeaderCenter>
         <HeaderRight />
       </Header>
