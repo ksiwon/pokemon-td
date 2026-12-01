@@ -262,7 +262,7 @@ export const MultiplayerLobby = ({ onBack, onStartGame }: MultiplayerLobbyProps)
   };
 
   if (isCheckingRejoin) {
-    return <Root><LoadingScreen>{t('lobby.checkingRejoin')}</LoadingScreen></Root>;
+    return <Root $map="medium_merge"><LoadingScreen>{t('lobby.checkingRejoin')}</LoadingScreen></Root>;
   }
 
   if (rejoinableRoom) {
@@ -272,7 +272,7 @@ export const MultiplayerLobby = ({ onBack, onStartGame }: MultiplayerLobbyProps)
   // ── Room list view ──────────────────────────────────────────────────────────
   if (view === 'list') return (
     <>
-      <Root>
+      <Root $map="medium_merge">
         <PageHeader>
           <BackBtn onClick={onBack}>←<span className="back-text"> {t('lobby.back')}</span></BackBtn>
           <PageTitle>{t('lobby.title')}</PageTitle>
@@ -347,7 +347,7 @@ export const MultiplayerLobby = ({ onBack, onStartGame }: MultiplayerLobbyProps)
   // ── Create room view ────────────────────────────────────────────────────────
   if (view === 'create') return (
     <>
-      <Root>
+      <Root $map="medium_merge">
         <PageHeader>
           <BackBtn onClick={() => setView('list')}>←<span className="back-text"> {t('lobby.back')}</span></BackBtn>
           <PageTitle>{t('lobby.createTitle')}</PageTitle>
@@ -385,7 +385,7 @@ export const MultiplayerLobby = ({ onBack, onStartGame }: MultiplayerLobbyProps)
 
     return (
       <>
-        <Root>
+        <Root $map="medium_merge">
           <PageHeader>
             <BackBtn onClick={() => setLeaveConfirmOpen(true)}>←<span className="back-text"> {t('lobby.leave')}</span></BackBtn>
             <PageTitle>{currentRoom.name}</PageTitle>
@@ -904,7 +904,7 @@ interface RejoinPromptProps { roomName: string; onRejoin: () => void; onAbandon:
 function RejoinPrompt({ roomName, onRejoin, onAbandon }: RejoinPromptProps) {
   const { t } = useTranslation();
   return (
-    <Root>
+    <Root $map="medium_merge">
       <ModalOverlay>
         <ConfirmModal>
           <ConfirmIcon style={{color:C.blue}}><Emoji glyph="🎮" size={24} /></ConfirmIcon>

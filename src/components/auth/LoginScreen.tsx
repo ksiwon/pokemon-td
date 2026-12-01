@@ -239,7 +239,8 @@ const FormCard = styled.div`
 `;
 
 const MobileLogo = styled.img`
-  display: none; height: 72px; object-fit: contain;
+  /* 좁은 화면에서는 왼쪽 타이틀이 통째로 숨는다 — 창 안의 엠블럼이 유일한 타이틀이라 작게 두지 않는다. */
+  display: none; height: 120px; object-fit: contain;
   margin: 0 auto ${SP.lg};
   ${media.tablet}   { display: block; }
   ${lMedia.phoneSm} { height: 52px; margin-bottom: ${SP.md}; }
