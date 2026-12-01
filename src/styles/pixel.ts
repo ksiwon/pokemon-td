@@ -7,7 +7,7 @@
 // 점이다. 원본은 scripts/genUiFrames.mjs 가 생성한다.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { css } from 'styled-components';
+import { css, keyframes } from 'styled-components';
 import { C, SCALE, SP, FONT_STACK } from './tokens';
 
 /** 창틀 PNG의 나인슬라이스 모서리 크기(art px). 생성기의 NORMAL/THIN과 맞춘다. */
@@ -149,32 +149,160 @@ export const winThin = (color: WinColor = 'plain') => css`
 `;
 
 /**
- * 페이지 배경 — 게임 맵을 어둡게 깔고 그 위에 스크림을 덮는다.
- *
- * 장식용 파티클(별똥별) 대신 실제 게임 자산을 쓴다. 포케로그도 메뉴 뒤에 게임
- * 화면을 보여준다. 썸네일(480×320, 10~20KB)을 pixelated로 확대하므로 대역폭
- * 부담이 없고, 확대된 도트가 오히려 의도된 질감으로 읽힌다.
- *
- * 화면 Root에 붙여 쓴다. 내용이 위에 오도록 자식들은 position/z-index를 갖는다.
+ * 스크림 세기 — 맵이 얼마나 비치는가.
+ *  · scene : 랜딩(로그인·메인 메뉴). 맵이 '장면'으로 읽혀야 한다.
+ *  · quiet : 목록·설정처럼 글이 많은 화면. 맵은 배경 그림으로만 남는다.
  */
-export const backdrop = (map = 'easy_loop') => css`
+export type BackdropTone = 'scene' | 'quiet';
+const VEIL: Record<BackdropTone, number> = { scene: 52, quiet: 74 };
+
+/** 원본 맵의 크기(px). 배경은 이 그림을 1배로 깐다. */
+const MAP_W = 1920;
+const MAP_H = 1280;
+/** 카메라가 한쪽으로 움직이는 거리(px). */
+const PAN = 48;
+
+/** 맵의 어디를 비출지 — background-position 의 x·y. 좁은 화면용을 따로 줄 수 있다. */
+export interface BackdropFocus { x: string; y: string; mobileX?: string; mobileY?: string }
+
+/**
+ * 어느 화면에나 기본으로 까는 장면 — 야자수 해변.
+ * 맵 여덟 장 가운데 한 화면에 물·모래·풀이 다 들어오는 유일한 그림이고, 남색 창틀과 물색이 한 계열이다.
+ * 아래쪽 모래사장을 비춘다: 랜딩에서 화면 밑으로 지나가는 야생 포켓몬 행렬이 그 모래 위를 걷게 된다.
+ * 좁은 화면은 가운데가 물뿐이라 왼쪽 야자수 쪽으로 당긴다.
+ *
+ * 랜딩과 나머지 화면이 **같은 그림·같은 자리**를 쓴다. 화면을 넘겨도 장면은 그대로 있고 스크림만
+ * 짙어진다 — 다른 곳으로 옮겨 간 게 아니라 같은 세계 안에서 창을 하나 더 연 것으로 읽힌다.
+ * 파일도 하나만 받는다.
+ */
+export const LANDING_MAP = 'extreme_aggro_shortcut';
+export const LANDING_FOCUS: BackdropFocus = { x: '50%', y: '100%', mobileX: '36%', mobileY: '100%' };
+
+/**
+ * 카메라가 맵 위를 천천히 훑는다. 부드럽게 미끄러지지 않고 도트 단위로 딱딱 옮겨 간다.
+ * 기준 위치는 변수(--bx, --by)로 받는다 — 화면마다·폭마다 맵의 어디를 비출지가 다르다.
+ */
+const backdropPan = keyframes`
+  from { background-position: calc(var(--bx, 50%) - ${PAN}px) var(--by, 50%); }
+  to   { background-position: calc(var(--bx, 50%) + ${PAN}px) var(--by, 50%); }
+`;
+
+/**
+ * 페이지 배경 — 게임 맵을 깔고 그 위에 스크림을 덮는다.
+ *
+ * 장식용 파티클(별똥별) 대신 실제 게임 자산을 쓴다. 포케로그도 메뉴 뒤에 게임 화면을 보여준다.
+ *
+ * 그림은 **원본 맵(1920×1280)을 1배 그대로** 깐다(아주 큰 화면만 2배).
+ *  · `cover` 로 깔면 2.67배, 3.3배 같은 어중간한 배율이 되어 도트가 칸마다 다른 굵기로 뭉개진다.
+ *  · 썸네일(480px)을 정수 배율로 키우는 것도 해 봤다. 썸네일은 원본을 4분의 1로 줄인 그림이라
+ *    도트가 이미 뭉개져 있어서, 키우면 나무·풀이 번진 얼룩으로 남는다 — 저해상도 사진처럼 보였고
+ *    그게 "대충 만든 배경"으로 읽혔다.
+ *  · 원본은 게임 화면이 쓰는 바로 그 그림이라 도트가 또렷하고, 판을 시작하면 어차피 받는 파일이다.
+ *
+ * 화면 Root에 붙여 쓴다. `focus` 를 안 주면 기본 장면은 LANDING_FOCUS, 다른 맵은 한가운데.
+ */
+export const backdrop = (map = LANDING_MAP, tone: BackdropTone = 'quiet', focus?: BackdropFocus) => {
+  const f = focus ?? (map === LANDING_MAP ? LANDING_FOCUS : { x: '50%', y: '50%' });
+  return css`
+  /* 쌓임 맥락을 여기서 만든다. 이게 없으면 아래 두 겹(z-index 음수)이 화면 자신의
+     불투명 배경 **뒤로** 숨는다 — 메인 메뉴가 그래서 한동안 단색이었다. */
+  isolation: isolate;
+  background: none;
   &::before {
     content: '';
     position: fixed;
     inset: 0;
-    z-index: -2;
-    background: url('/images/maps/thumbs/${map}.webp') center / cover no-repeat;
+    z-index: -3;
+    --bx: ${f.x};
+    --by: ${f.y};
+    @media (max-width: 640px) {
+      --bx: ${f.mobileX ?? f.x};
+      --by: ${f.mobileY ?? f.y};
+    }
+    background: ${C.bg} url('/images/maps/${map}.webp') var(--bx) var(--by) no-repeat;
+    background-size: ${MAP_W}px auto;
+    @media (min-width: ${MAP_W - PAN * 2 + 1}px), (min-height: ${MAP_H + 1}px) { background-size: ${MAP_W * 2}px auto; }
     image-rendering: pixelated;
+    @media (prefers-reduced-motion: no-preference) {
+      animation: ${backdropPan} 64s steps(${(PAN * 2) / SCALE}, end) infinite alternate;
+    }
   }
-  /* 스크림 — 맵이 UI를 이기지 않게 눌러준다 */
+  /* 스크림 — 맵이 UI를 이기지 않게 눌러준다. 바탕색을 섞은 한 겹(색 리터럴 없이 토큰에서). */
   &::after {
     content: '';
     position: fixed;
     inset: 0;
-    z-index: -1;
-    background: ${C.bg};
-    opacity: 0.86;
+    z-index: -2;
+    background: color-mix(in srgb, ${C.bg} ${VEIL[tone]}%, transparent);
   }
+`;
+};
+
+// ─── 폼 컨트롤 ───────────────────────────────────────────────────────────────
+// 슬라이더·체크박스·선택 상자를 브라우저 기본 모양으로 두면(둥근 파란 손잡이, 둥근 체크박스,
+// OS 화살표) 도트 창틀 안에서 그 칸만 웹 양식으로 돌아간다. 전부 각지게 다시 그린다.
+
+/** 작은 도트 그림을 SVG data URI 로. 색은 토큰에서 받는다(색 리터럴 없이). */
+const dotArt = (rows: string[], color: string): string => {
+  const rects = rows.flatMap((row, y) => [...row].map((ch, x) =>
+    ch === 'X' ? `<rect x='${x}' y='${y}' width='1' height='1'/>` : '')).join('');
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${rows[0].length}' height='${rows.length}' shape-rendering='crispEdges' fill='${color}'>${rects}</svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+};
+
+const CHECK_ART = ['......X', '.....XX', 'X...XX.', 'XX.XX..', '.XXX...', '..X....'];
+const CARET_ART = ['XXXXXXX', '.XXXXX.', '..XXX..', '...X...'];
+
+/**
+ * 슬라이더 — 파인 홈 + 각진 손잡이. 채워진 구간은 `--pct`(0%~100%)로 받는다:
+ * 크롬은 지나온 구간을 따로 칠할 방법이 없어, 호출부가 style 로 넘긴다.
+ */
+export const pixelRange = (fill: string = C.blue) => css`
+  -webkit-appearance: none; appearance: none;
+  width: 100%; height: ${SCALE * 4}px; margin: ${SCALE * 2}px 0;
+  background: linear-gradient(to right, ${fill} 0 var(--pct, 0%), ${C.panelSunk} var(--pct, 0%) 100%);
+  border: ${SCALE}px solid ${C.ink};
+  cursor: pointer;
+  &::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: ${SCALE * 4}px; height: ${SCALE * 8}px;
+    background: ${C.text};
+    border: ${SCALE}px solid ${C.ink};
+  }
+  &::-moz-range-thumb {
+    width: ${SCALE * 2}px; height: ${SCALE * 6}px;
+    background: ${C.text};
+    border: ${SCALE}px solid ${C.ink};
+    border-radius: 0;
+  }
+  &::-moz-range-track { background: none; }
+  ${focusRing}
+`;
+
+/** 체크박스 — 파인 네모. 켜면 금색 면에 먹색 체크. */
+export const pixelCheckbox = css`
+  -webkit-appearance: none; appearance: none;
+  width: 18px; height: 18px; margin: 0; flex-shrink: 0;
+  background: ${C.panelSunk} center / 14px 12px no-repeat;
+  border: ${SCALE}px solid ${C.ink};
+  image-rendering: pixelated;
+  cursor: pointer;
+  &:checked {
+    background-color: ${C.gold};
+    background-image: ${dotArt(CHECK_ART, C.ink)};
+  }
+  ${focusRing}
+`;
+
+/** 선택 상자 — 파인 면 + 도트 화살표. OS 기본 화살표를 걷어낸다. */
+export const pixelSelect = css`
+  -webkit-appearance: none; appearance: none;
+  background: ${C.panelSunk} ${dotArt(CARET_ART, C.gold)} right ${SCALE * 3}px center / 14px 8px no-repeat;
+  border: ${SCALE}px solid ${C.ink};
+  image-rendering: pixelated;
+  padding: ${SP.xs} ${SCALE * 3 + 14 + SCALE * 3}px ${SP.xs} ${SP.sm};
+  cursor: pointer;
+  ${focusRing}
 `;
 
 /** 화면 상단 HUD 바 — 창과 같은 면에 위아래만 액센트/외곽선으로 마감한다. */

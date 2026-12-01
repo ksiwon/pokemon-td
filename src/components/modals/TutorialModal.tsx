@@ -15,7 +15,7 @@ import {
   ModalOverlay, ModalPlainBox, ModalPlainHeader, modalSlideUp, modalFadeIn,
 } from '../shared/modal.styles';
 import { C, FONT, SP, SCALE, ICON } from '../../styles/tokens';
-import { WinColor, btn, sunken, pixelBold, shadowLg, focusRing } from '../../styles/pixel';
+import { WinColor, btn, sunken, pixelBold, shadowLg, focusRing, pixelCheckbox } from '../../styles/pixel';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Emoji } from '../shared/Emoji';
 import { lMedia, media } from '../../utils/responsive.utils';
@@ -498,8 +498,7 @@ const DocsLink = styled.button`
 `;
 
 const Checkbox = styled.input`
-  width: 14px; height: 14px; accent-color: ${C.blue};
-  cursor: pointer; flex-shrink: 0;
+  ${pixelCheckbox}
 `;
 
 const NavButtons = styled.div`

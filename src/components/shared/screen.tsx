@@ -19,17 +19,25 @@
 
 import styled from 'styled-components';
 import { C, FONT, SP, SCALE } from '../../styles/tokens';
-import { hudBar, btnThin, pixelText, pixelBold, focusRing } from '../../styles/pixel';
+import { hudBar, btnThin, pixelText, pixelBold, focusRing, backdrop, BackdropTone } from '../../styles/pixel';
 import { media } from '../../utils/responsive.utils';
 
-/** 화면 바깥 틀. 배경·글꼴·세로 배치만 책임진다. */
-export const Screen = styled.div`
+/**
+ * 화면 바깥 틀. 배경·글꼴·세로 배치만 책임진다.
+ *
+ * 바탕은 단색이 아니라 **게임 맵**이다(pixel.ts backdrop). 예전엔 로그인·스토리만 맵을 깔고
+ * 나머지는 남색 단색이어서, 화면을 넘길 때마다 게임 밖으로 나온 것처럼 보였다.
+ *  · `$map`  — 깔 맵(썸네일 파일 이름). 화면 성격에 맞춰 고른다.
+ *  · `$tone` — 'scene'(랜딩: 맵이 장면으로 읽힌다) / 'quiet'(기본: 글이 많은 화면).
+ */
+export const Screen = styled.div<{ $map?: string; $tone?: BackdropTone }>`
   ${pixelText}
   min-height: 100vh;
-  background: ${C.bg};
   color: ${C.text};
   display: flex;
   flex-direction: column;
+  position: relative;
+  ${p => backdrop(p.$map, p.$tone ?? 'quiet')}
 `;
 
 /**

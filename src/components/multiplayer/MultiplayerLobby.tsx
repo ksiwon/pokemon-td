@@ -18,7 +18,7 @@ import { AchievementsPanel } from '../modals/Achievements';
 import { HallOfFame } from '../modals/HallOfFame';
 import { Rankings } from '../modals/Rankings';
 import { showToast } from '../shared/Toast';
-import { MapPicker, DIFF_META, useMapLabel } from './MapPicker';
+import { MapPicker, DIFF_META, useMapLabel, useDiffLabel } from './MapPicker';
 import { NamePlate } from '../shared/NamePlate';
 import { sanitizeLook } from '../../services/CosmeticsService';
 
@@ -237,6 +237,7 @@ export const MultiplayerLobby = ({ onBack, onStartGame }: MultiplayerLobbyProps)
   };
 
   const mapLabel = useMapLabel();
+  const diffLabel = useDiffLabel();
 
   // 방 목록의 맵 이름은 **방 id가 아니라 방이 쓰는 맵 id**로 찾아야 한다.
   //   mapLabel(room)을 그대로 부르면 `mapData.<방id>.name`을 조회해 늘 빗나가고,
@@ -261,7 +262,7 @@ export const MultiplayerLobby = ({ onBack, onStartGame }: MultiplayerLobbyProps)
   };
 
   if (isCheckingRejoin) {
-    return <Root><LoadingScreen>{t('lobby.checkingRejoin')}</LoadingScreen></Root>;
+    return <Root $map="medium_merge"><LoadingScreen>{t('lobby.checkingRejoin')}</LoadingScreen></Root>;
   }
 
   if (rejoinableRoom) {
@@ -271,7 +272,7 @@ export const MultiplayerLobby = ({ onBack, onStartGame }: MultiplayerLobbyProps)
   // ── Room list view ──────────────────────────────────────────────────────────
   if (view === 'list') return (
     <>
-      <Root>
+      <Root $map="medium_merge">
         <PageHeader>
           <BackBtn onClick={onBack}>←<span className="back-text"> {t('lobby.back')}</span></BackBtn>
           <PageTitle>{t('lobby.title')}</PageTitle>
@@ -346,7 +347,7 @@ export const MultiplayerLobby = ({ onBack, onStartGame }: MultiplayerLobbyProps)
   // ── Create room view ────────────────────────────────────────────────────────
   if (view === 'create') return (
     <>
-      <Root>
+      <Root $map="medium_merge">
         <PageHeader>
           <BackBtn onClick={() => setView('list')}>←<span className="back-text"> {t('lobby.back')}</span></BackBtn>
           <PageTitle>{t('lobby.createTitle')}</PageTitle>
@@ -384,7 +385,7 @@ export const MultiplayerLobby = ({ onBack, onStartGame }: MultiplayerLobbyProps)
 
     return (
       <>
-        <Root>
+        <Root $map="medium_merge">
           <PageHeader>
             <BackBtn onClick={() => setLeaveConfirmOpen(true)}>←<span className="back-text"> {t('lobby.leave')}</span></BackBtn>
             <PageTitle>{currentRoom.name}</PageTitle>
@@ -401,7 +402,7 @@ export const MultiplayerLobby = ({ onBack, onStartGame }: MultiplayerLobbyProps)
               <RoomMapPanel>
                 <RoomMapBig src={mapThumbnailById(currentRoom.mapId)} alt="" />
                 <RoomMapDetails>
-                  <RoomMapBadge $color={mapMeta.color}>{mapMeta.label}</RoomMapBadge>
+                  <RoomMapBadge $color={mapMeta.color}>{mapInfo ? diffLabel(mapInfo.difficulty) : ''}</RoomMapBadge>
                   <RoomMapTitle>
                     {t(`mapData.${currentRoom.mapId}.name`) !== `mapData.${currentRoom.mapId}.name`
                       ? t(`mapData.${currentRoom.mapId}.name`) : currentRoom.mapName}
@@ -903,7 +904,7 @@ interface RejoinPromptProps { roomName: string; onRejoin: () => void; onAbandon:
 function RejoinPrompt({ roomName, onRejoin, onAbandon }: RejoinPromptProps) {
   const { t } = useTranslation();
   return (
-    <Root>
+    <Root $map="medium_merge">
       <ModalOverlay>
         <ConfirmModal>
           <ConfirmIcon style={{color:C.blue}}><Emoji glyph="🎮" size={24} /></ConfirmIcon>

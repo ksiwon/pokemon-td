@@ -7,6 +7,7 @@ import styled, { css, keyframes } from 'styled-components';
 import { useNavigate } from 'react-router-dom';
 import { AEGIS_STORY_CHAPTERS, StoryChapter } from '../../data/storyChapters';
 import { Screen, ScreenBackBtn, SectionLabel } from '../shared/screen';
+import { SpritePortrait } from '../shared/scene';
 import {
   storyProgressService,
   ChapterProgress,
@@ -236,7 +237,8 @@ export const StorySelector: React.FC<StorySelectorProps> = ({ onStart }) => {
       </>
     ) : (
       <EmptyDetail>
-        <EmptyIcon><Emoji glyph="⚔" size={28} /></EmptyIcon>
+        {/* 빈 칸에도 게임의 그림을 세운다 — 성도지방의 전설(메인 메뉴의 스토리 버튼과 같은 얼굴) */}
+        <SpritePortrait id={249} size="lg" />
         <EmptyText>{t('storyUI.selectChapter')}</EmptyText>
         <EmptyHint>{t('storyUI.tagline')}</EmptyHint>
       </EmptyDetail>
@@ -876,10 +878,6 @@ const EmptyDetail = styled.div`
   justify-content: center;
   gap: ${SP.sm};
   padding: ${SP.xxl};
-`;
-
-const EmptyIcon = styled.div`
-  font-size: 48px; line-height: 1;
 `;
 
 const EmptyText = styled.div`

@@ -9,9 +9,9 @@
 
 import { useEffect, useState } from 'react';
 import styled from 'styled-components';
-import { Bot, Swords } from 'lucide-react';
 import { Screen, ScreenBackBtn, ScreenBody, ScreenSpacer, ScreenTitle, ScreenTopBar, SectionLabel } from '../shared/screen';
 import { showToast } from '../shared/Toast';
+import { SpritePortrait } from '../shared/scene';
 import { media, lMedia } from '../../utils/responsive.utils';
 import { MAPS } from '../../data/maps';
 import { useTranslation } from '../../i18n';
@@ -19,8 +19,8 @@ import { authService } from '../../services/AuthService';
 import { multiplayerService, PVE_MAX_AI } from '../../services/MultiplayerService';
 import { PVE_REWARD_RATE } from '../../services/battleRewards';
 import type { AIDifficulty } from '../../types/multiplayer';
-import { C, FONT, SP, ICON } from '../../styles/tokens';
-import { btn, btnThin, win, pixelBold, pixelText, shadowLg, cursorMark, cursorOn, CURSOR_GUTTER, BtnColor } from '../../styles/pixel';
+import { C, FONT, SP } from '../../styles/tokens';
+import { btn, btnThin, win, winThin, pixelBold, pixelText, shadowLg, cursorMark, cursorOn, CURSOR_GUTTER, BtnColor } from '../../styles/pixel';
 import { MapPicker } from './MapPicker';
 
 // ─── /multi — 모드 고르기 ────────────────────────────────────────────────────
@@ -43,39 +43,48 @@ export const MultiModeSelect = ({ onBack, onPickPve, onPickPvp }: MultiModeSelec
   };
 
   return (
-    <Screen>
+    <Screen $map="medium_merge">
       <ScreenTopBar>
         <ScreenBackBtn onClick={onBack}>←<span className="back-text"> {t('lobby.back')}</span></ScreenBackBtn>
         <ScreenTitle>{t('multiMode.title')}</ScreenTitle>
         <ScreenSpacer />
       </ScreenTopBar>
 
-      <ScreenBody>
-        <RuleLine>{t('multiMode.sameRule')}</RuleLine>
-
+      <ModeBody>
         <ModeGrid>
-          <ModeCard $c="teal" onClick={onPickPve}>
-            <ModeHead><Bot size={ICON.xl} /> {t('multiMode.pveName')}</ModeHead>
-            <ModeSummary>{t('multiMode.pveDesc')}</ModeSummary>
-            <Facts>
-              <li>{t('multiMode.pveFact1')}</li>
-              <li>{t('multiMode.pveFact2')}</li>
-              <li>{t('multiMode.pveFact3', { pct: Math.round(PVE_REWARD_RATE * 100) })}</li>
-            </Facts>
+          {/* 두 갈래는 같은 무게다(어느 쪽이 주인공이 아니다) — 색으로 가르지 않고 얼굴로 가른다.
+              예전의 빨간 창틀은 '유저 대전'을 경고처럼 보이게 했다. */}
+          <ModeCard $c="blue" onClick={onPickPve}>
+            <SpritePortrait id={FACE_PVE} size="lg" />
+            <ModeText>
+              <ModeHead>{t('multiMode.pveName')}</ModeHead>
+              <ModeSummary>{t('multiMode.pveDesc')}</ModeSummary>
+              <Facts>
+                <li>{t('multiMode.pveFact1')}</li>
+                <li>{t('multiMode.pveFact2')}</li>
+                <li>{t('multiMode.pveFact3', { pct: Math.round(PVE_REWARD_RATE * 100) })}</li>
+              </Facts>
+            </ModeText>
           </ModeCard>
 
-          <ModeCard $c="red" onClick={handlePvp} $dim={isOffline} aria-disabled={isOffline}>
-            <ModeHead><Swords size={ICON.xl} /> {t('multiMode.pvpName')}</ModeHead>
-            <ModeSummary>{t('multiMode.pvpDesc')}</ModeSummary>
-            <Facts>
-              <li>{t('multiMode.pvpFact1')}</li>
-              <li>{t('multiMode.pvpFact2')}</li>
-              <li>{t('multiMode.pvpFact3')}</li>
-            </Facts>
-            {isOffline && <OfflineNote data-note>{t('multiMode.pvpOfflineShort')}</OfflineNote>}
+          <ModeCard $c="gold" onClick={handlePvp} $dim={isOffline} aria-disabled={isOffline}>
+            <SpritePortrait id={FACE_PVP} size="lg" />
+            <ModeText>
+              <ModeHead>{t('multiMode.pvpName')}</ModeHead>
+              <ModeSummary>{t('multiMode.pvpDesc')}</ModeSummary>
+              <Facts>
+                <li>{t('multiMode.pvpFact1')}</li>
+                <li>{t('multiMode.pvpFact2')}</li>
+                <li>{t('multiMode.pvpFact3')}</li>
+              </Facts>
+              {isOffline && <OfflineNote data-note>{t('multiMode.pvpOfflineShort')}</OfflineNote>}
+            </ModeText>
           </ModeCard>
         </ModeGrid>
-      </ScreenBody>
+
+        {/* 두 모드에 공통인 규칙 한 줄 — 카드 아래 명패에 담는다(맵 위에 글자를 그냥 흘리지 않는다). */}
+        <RuleLine>{t('multiMode.sameRule')}</RuleLine>
+      </ModeBody>
     </Screen>
   );
 };
@@ -139,7 +148,7 @@ export const PveSetup = ({ onBack, onStartGame }: PveSetupProps) => {
   };
 
   return (
-    <Screen>
+    <Screen $map="medium_merge">
       <ScreenTopBar>
         <ScreenBackBtn onClick={onBack}>←<span className="back-text"> {t('lobby.back')}</span></ScreenBackBtn>
         <ScreenTitle>{t('multiMode.pveSetupTitle')}</ScreenTitle>
@@ -188,9 +197,22 @@ export const PveSetup = ({ onBack, onStartGame }: PveSetupProps) => {
 // ─── styled ──────────────────────────────────────────────────────────────────
 // docs/DESIGN.md 의 디자인 시스템을 따른다(토큰·창틀 믹스인·공용 화면 껍데기).
 
+/** 모드의 얼굴 — AI 대전은 폴리곤(사람이 만든 인공 포켓몬), 유저 대전은 괴력몬(맞대결). */
+const FACE_PVE = 137;
+const FACE_PVP = 68;
+
+/** 선택지가 둘뿐인 화면 — 위에 붙이면 아래 3분의 2가 빈다. 세로 가운데에 세운다. */
+const ModeBody = styled(ScreenBody)`
+  justify-content: center;
+  ${media.mobile}   { justify-content: flex-start; }
+  ${lMedia.phoneSm} { justify-content: flex-start; padding-top: ${SP.sm}; gap: ${SP.sm}; }
+`;
+
 const RuleLine = styled.p`
+  ${winThin('plain')}
   ${pixelText}
-  margin: 0; text-align: center;
+  align-self: center;
+  margin: 0; padding: ${SP.xs} ${SP.md}; text-align: center;
   font-size: ${FONT.sm}; color: ${C.textSub}; word-break: keep-all;
 `;
 
@@ -204,9 +226,9 @@ const ModeGrid = styled.div`
 const ModeCard = styled.button<{ $c: BtnColor; $dim?: boolean }>`
   ${p => btn(p.$c)}
   ${cursorMark}
-  padding: ${SP.md} ${SP.md} ${SP.md} ${CURSOR_GUTTER}px;
+  padding: ${SP.lg} ${SP.lg} ${SP.lg} ${CURSOR_GUTTER}px;
   text-align: left;
-  display: flex; flex-direction: column; gap: ${SP.sm};
+  display: flex; align-items: flex-start; gap: ${SP.md};
   /* 오프라인에서도 누를 수는 있다(눌러야 이유가 뜬다) — 흐리게만 한다.
      카드째로 흐리면 '왜 안 되는지' 한 줄까지 같이 죽으므로, 그 줄(data-note)만 남긴다. */
   & > *:not([data-note]) { opacity: ${p => (p.$dim ? 0.55 : 1)}; }
@@ -214,15 +236,19 @@ const ModeCard = styled.button<{ $c: BtnColor; $dim?: boolean }>`
   &:hover        { ${cursorOn} }
   &:focus-visible { outline: none; ${cursorOn} }
 
-  ${lMedia.phoneSm} { padding: ${SP.sm} ${SP.sm} ${SP.sm} ${CURSOR_GUTTER}px; gap: ${SP.xs}; }
+  ${media.mobile}   { padding: ${SP.md} ${SP.md} ${SP.md} ${CURSOR_GUTTER}px; }
+  ${lMedia.phoneSm} {
+    padding: ${SP.sm} ${SP.sm} ${SP.sm} ${CURSOR_GUTTER}px; gap: ${SP.sm};
+  }
 `;
+
+const ModeText = styled.span`display: flex; flex-direction: column; gap: ${SP.sm}; min-width: 0;`;
 
 const ModeHead = styled.span`
   ${pixelBold}
   ${shadowLg}
-  display: flex; align-items: center; gap: ${SP.sm};
   font-size: ${FONT.xl}; color: ${C.text}; line-height: 1.2;
-  ${lMedia.phoneSm} { font-size: ${FONT.md}; }
+  ${lMedia.phoneSm} { font-size: ${FONT.md}; text-shadow: 1px 1px 0 ${C.ink}; }
 `;
 
 const ModeSummary = styled.span`
@@ -260,7 +286,7 @@ const MapCol = styled.div`display: flex; flex-direction: column; gap: ${SP.sm}; 
  * 폰 가로는 화면 높이(약 330px)에 통째로 들어가야 해서 여백을 줄이고 설명 줄을 뺀다.
  */
 const OptCol = styled.div`
-  ${win('teal')}
+  ${win('plain')}
   display: flex; flex-direction: column; gap: ${SP.sm}; min-width: 0;
   position: sticky; top: ${SP.md};
   ${media.tablet}   { position: static; }
@@ -270,11 +296,12 @@ const OptCol = styled.div`
 const ChipRow = styled.div`display: flex; flex-wrap: wrap; gap: ${SP.xs};`;
 
 const Chip = styled.button<{ $on: boolean; $wide?: boolean }>`
-  ${p => btnThin(p.$on ? 'teal' : 'plain')}
+  /* 고른 것은 금색 — 모달의 탭·칩과 같은 규칙('선택된 것만 금색'). */
+  ${p => btnThin(p.$on ? 'gold' : 'plain')}
   ${pixelBold}
   min-width: ${p => (p.$wide ? '64px' : '36px')}; min-height: 36px;
   font-size: ${FONT.sm};
-  color: ${p => (p.$on ? C.teal : C.textSub)};
+  color: ${p => (p.$on ? C.gold : C.textSub)};
   ${lMedia.phoneSm} { min-width: ${p => (p.$wide ? '60px' : '32px')}; min-height: 32px; }
 `;
 

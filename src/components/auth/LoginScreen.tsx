@@ -2,12 +2,13 @@ import { useState } from 'react';
 import styled from 'styled-components';
 import { media, lMedia } from '../../utils/responsive.utils';
 import { Screen } from '../shared/screen';
+import { SpriteParade } from '../shared/scene';
 import { authService } from '../../services/AuthService';
 import { Settings } from '../modals/Settings';
 import { useTranslation } from '../../i18n';
 import { Emoji } from '../shared/Emoji';
 import { C, FONT, SP, SCALE, ICON } from '../../styles/tokens';
-import { win, winThin, btn, btnThin, sunken, backdrop, pixelText, pixelBold, shadowLg, focusRing } from '../../styles/pixel';
+import { win, winThin, btn, btnThin, sunken, backdrop, LANDING_MAP, pixelText, pixelBold, shadowLg, focusRing } from '../../styles/pixel';
 
 export const LoginScreen = () => {
   const { t } = useTranslation();
@@ -69,21 +70,17 @@ export const LoginScreen = () => {
         </SettingsBtn>
 
         <Layout>
+          {/* 타이틀 화면 — 엠블럼 · 글자 로고 · 한 줄 소개. 아래로는 야생 포켓몬이 지나간다. */}
           <BrandPanel>
-            <BrandContent>
-              <BrandTitle>AEGIS</BrandTitle>
-              <BrandTagline>{t('login.brandTagline')}</BrandTagline>
-              <BrandDivider />
-              <BrandFeatures>
-                <Feature><FeatureDot />{t('login.feat1')}</Feature>
-                <Feature><FeatureDot />{t('login.feat2')}</Feature>
-                <Feature><FeatureDot />{t('login.feat3')}</Feature>
-                <Feature><FeatureDot />{t('login.feat4')}</Feature>
-              </BrandFeatures>
-            </BrandContent>
-            <BrandLogoWrap>
-              <BrandLogo src="/images/pokemon-aegis.webp" alt="Pokemon Aegis" />
-            </BrandLogoWrap>
+            <BrandLogo src="/images/pokemon-aegis.webp" alt="Pokemon Aegis" />
+            <BrandTagline>{t('login.brandTagline')}</BrandTagline>
+            <BrandFeatures>
+              <Feature><FeatureDot />{t('login.feat1')}</Feature>
+              <Feature><FeatureDot />{t('login.feat2')}</Feature>
+              <Feature><FeatureDot />{t('login.feat3')}</Feature>
+              <Feature><FeatureDot />{t('login.feat4')}</Feature>
+            </BrandFeatures>
+            <SpriteParade anchor="parent" count={5} />
           </BrandPanel>
 
           <FormPanel>
@@ -158,7 +155,7 @@ export const LoginScreen = () => {
 // 배경은 실제 게임 맵을 어둡게 깐다 — backdrop().
 
 const Root = styled(Screen)`
-  ${backdrop('easy_loop')}
+  ${backdrop(LANDING_MAP, 'scene')}
   position: relative; z-index: 10;
 `;
 
@@ -171,7 +168,8 @@ const SettingsBtn = styled.button`
   font-size: ${FONT.sm};
   ${focusRing}
   ${media.mobile}   { top: ${SP.md}; right: ${SP.md}; }
-  ${lMedia.phoneSm} { top: ${SP.sm}; right: ${SP.sm}; }
+  /* 폰 가로에서는 로그인 창이 화면 위끝까지 올라온다 — 오른쪽 위에 두면 창 모서리를 덮는다. 왼쪽 위로 옮긴다. */
+  ${lMedia.phoneSm} { top: ${SP.sm}; left: ${SP.sm}; right: auto; }
 `;
 
 const Layout = styled.div`
@@ -179,51 +177,50 @@ const Layout = styled.div`
   ${media.tablet} { grid-template-columns: 1fr; }
 `;
 
+/**
+ * 타이틀 쪽 — 가운데에 세로로 쌓는다. 예전엔 오른쪽에 먹선 세로줄을 그어 화면을 반으로 갈랐는데,
+ * 그 줄 때문에 타이틀 화면이 아니라 '좌우 분할 로그인 폼'으로 읽혔다. 줄을 걷고 한 장면으로 둔다.
+ */
 const BrandPanel = styled.div`
-  display: flex; flex-direction: column; justify-content: space-between;
-  padding: ${SP.xxl} ${SP.xxl};
-  border-right: ${SCALE}px solid ${C.ink};
-  position: relative; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: ${SP.xs};
+  padding: ${SP.xxl} ${SP.xl} ${SP.xxl};
+  position: relative; text-align: center;
   ${media.tablet} { display: none; }
 `;
 
-const BrandContent = styled.div``;
-
-const BrandTitle = styled.h1`
-  ${pixelBold}
-  font-size: clamp(48px, 6vw, 84px);
-  color: ${C.gold};
-  margin: 0 0 ${SP.sm};
-  line-height: 1;
-  text-shadow: ${SCALE * 2}px ${SCALE * 2}px 0 ${C.ink};
+const BrandLogo = styled.img`
+  /* 엠블럼이 곧 타이틀이다(그림 안에 게임 이름이 들어 있다) — 글자 로고를 따로 겹치지 않는다. */
+  height: 300px; object-fit: contain;
+  margin-bottom: ${SP.sm};
+  ${lMedia.tablet} { height: 200px; }
 `;
 
+/** 맨바닥(맵) 위의 글자 — 16px 굵은 글자 + 그림자로 받친다. */
 const BrandTagline = styled.div`
-  font-size: ${FONT.sm}; color: ${C.textSub};
+  ${pixelBold}
+  ${shadowLg}
+  font-size: ${FONT.xl}; color: ${C.gold};
 `;
 
-const BrandDivider = styled.div`
-  width: 96px; height: ${SCALE}px;
-  background: ${C.gold};
-  margin: ${SP.xl} 0;
+/** 특징 넉 줄은 명패에 담는다. 맵 위에 12px 글자를 그냥 흘리면 풀·나무 무늬에 묻힌다. */
+const BrandFeatures = styled.div`
+  ${winThin('plain')}
+  display: grid; grid-template-columns: repeat(2, auto); gap: ${SP.xs} ${SP.lg};
+  padding: ${SP.sm} ${SP.md};
+  margin-top: ${SP.lg};
+  text-align: left;
 `;
-
-const BrandFeatures = styled.div`display: flex; flex-direction: column; gap: ${SP.sm};`;
 
 const Feature = styled.div`
   display: flex; align-items: center; gap: ${SP.sm};
   font-size: ${FONT.sm}; color: ${C.textSub};
+  white-space: nowrap;
 `;
 
 /** 목록 점 — 원이 아니라 네모. */
 const FeatureDot = styled.div`
   width: 6px; height: 6px; background: ${C.gold}; flex-shrink: 0;
-`;
-
-const BrandLogoWrap = styled.div`display: flex; align-items: flex-end; justify-content: flex-end;`;
-
-const BrandLogo = styled.img`
-  height: 200px; object-fit: contain;
 `;
 
 const FormPanel = styled.div`
@@ -242,7 +239,8 @@ const FormCard = styled.div`
 `;
 
 const MobileLogo = styled.img`
-  display: none; height: 72px; object-fit: contain;
+  /* 좁은 화면에서는 왼쪽 타이틀이 통째로 숨는다 — 창 안의 엠블럼이 유일한 타이틀이라 작게 두지 않는다. */
+  display: none; height: 120px; object-fit: contain;
   margin: 0 auto ${SP.lg};
   ${media.tablet}   { display: block; }
   ${lMedia.phoneSm} { height: 52px; margin-bottom: ${SP.md}; }

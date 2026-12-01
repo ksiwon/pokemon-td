@@ -11,9 +11,10 @@
 //   - 5분 후 cleanupExpiredRooms가 자동으로 방 삭제
 
 import { useState, useEffect, useCallback, useRef, lazy, Suspense, type ComponentType } from "react";
-import styled, { keyframes } from "styled-components";
-import { C, FONT } from './styles/tokens';
-import { sunken, pixelText, pixelBold, shadowLg } from './styles/pixel';
+import styled from "styled-components";
+import { C, FONT, SCALE } from './styles/tokens';
+import { sunken, pixelText } from './styles/pixel';
+import { LoadingScreen } from './components/shared/scene';
 import { Routes, Route, useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { authService } from "./services/AuthService";
 import { User } from "./types/multiplayer";
@@ -56,35 +57,19 @@ const MapSelector = lazyRoute(() => import("./components/ui/MapSelector").then(m
 const GameLayout = lazyRoute(() => import("./components/game/GameLayout").then(m => ({ default: m.GameLayout })));
 const StorySelector = lazyRoute(() => import('./components/story/StorySelector').then(m => ({ default: m.StorySelector })));
 
-const fadeIn = keyframes`from { opacity: 0; } to { opacity: 1; }`;
-
-const PreloadingOverlay = styled.div`
-  position: fixed;
-  top: 0; left: 0; right: 0; bottom: 0;
-  background: ${C.bg};
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  z-index: 9999;
-  animation: ${fadeIn} 0.3s ease-out;
-  gap: 24px;
-`;
-
-const LoadingTitle = styled.h1`
-  ${pixelBold}
-  font-size: ${FONT.xl};
-  color: ${C.text};
-  ${shadowLg}
-  margin: 0;
-`;
-
-/** 진행 게이지 — 한 단 파인 트랙 + 각진 단색 막대. */
+/**
+ * 진행 게이지 — 한 단 파인 트랙 + **칸으로 끊긴** 막대.
+ * 매끈하게 차오르는 막대는 웹의 프로그레스 바다. 도트 게임의 게이지는 칸 단위로 찬다 —
+ * 얼마나 왔는지도 칸을 세면 되어 더 잘 읽힌다.
+ */
+const SEG = SCALE * 4;       // 한 칸 12px
+const SEG_GAP = SCALE;       // 칸 사이 3px
 const ProgressBarOuter = styled.div`
   ${sunken()}
-  width: 320px;
-  height: 16px;
-  padding: 0;
+  /* 칸 20개가 딱 들어가는 폭 */
+  width: ${(SEG + SEG_GAP) * 20 + SEG_GAP + SCALE * 2}px;
+  height: ${SCALE * 8}px;
+  padding: ${SEG_GAP}px;
   overflow: hidden;
   max-width: 90vw;
 `;
@@ -92,7 +77,7 @@ const ProgressBarOuter = styled.div`
 const ProgressBarInner = styled.div<{ $pct: number }>`
   height: 100%;
   width: ${p => p.$pct}%;
-  background: ${C.gold};
+  background: repeating-linear-gradient(to right, ${C.gold} 0 ${SEG}px, transparent ${SEG}px ${SEG + SEG_GAP}px);
 `;
 
 const ProgressText = styled.p`
@@ -238,9 +223,7 @@ function App() {
 
   if (isAuthLoading) {
     return (
-      <PreloadingOverlay>
-        <LoadingTitle>{t('loading.checkingUser')}</LoadingTitle>
-      </PreloadingOverlay>
+      <LoadingScreen title={t('loading.checkingUser')} />
     );
   }
 
@@ -257,8 +240,7 @@ function App() {
         : t('loading.pokemon');
 
     return (
-      <PreloadingOverlay>
-        <LoadingTitle>{stageText}{almostDone && <> <Emoji glyph="✨" size={18} /></>}</LoadingTitle>
+      <LoadingScreen title={<>{stageText}{almostDone && <> <Emoji glyph="✨" size={18} /></>}</>}>
         <ProgressBarOuter>
           <ProgressBarInner $pct={loadingStage === 'map' ? 100 : pct} />
         </ProgressBarOuter>
@@ -267,17 +249,13 @@ function App() {
             ? t('loading.mapDetail')
             : `${preloadProgress.loaded} / ${preloadProgress.total} (${pct}%)`}
         </ProgressText>
-      </PreloadingOverlay>
+      </LoadingScreen>
     );
   }
 
   return (
     <>
-    <Suspense fallback={
-      <PreloadingOverlay>
-        <LoadingTitle>{t('loading.checkingUser')}</LoadingTitle>
-      </PreloadingOverlay>
-    }>
+    <Suspense fallback={<LoadingScreen title={t('loading.checkingUser')} />}>
     <Routes>
       <Route path="/login" element={<LoginScreen />} />
 
@@ -349,7 +327,8 @@ function App() {
       <Route path="*" element={<Navigate to={user ? "/" : "/login"} replace />} />
     </Routes>
     </Suspense>
-    {location.pathname !== '/game' && <FloatingSettings />}
+    {/* 떠 있는 설정 버튼 — 로그인과 메인 메뉴는 상단에 자기 설정 버튼이 있어 겹치지 않게 뺀다. */}
+    {!['/game', '/', '/login'].includes(location.pathname) && <FloatingSettings />}
     {/* alert() 대체 — 라우트 밖 최상단에 한 번만 둔다(화면 전환에도 살아남아야 함) */}
     <ToastHost />
     </>

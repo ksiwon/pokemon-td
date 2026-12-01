@@ -9,7 +9,11 @@ import { media, lMedia } from '../../utils/responsive.utils';
 import { C, FONT, SP, SCALE } from '../../styles/tokens';
 import { pixelBold, focusRing } from '../../styles/pixel';
 
-/** 맵 난이도 표시(라벨·색). 로비의 방 정보 칸도 같은 표를 쓴다. */
+/**
+ * 맵 난이도 표시(라벨·색). 로비의 방 정보 칸도 같은 표를 쓴다.
+ * label 은 번역이 없을 때의 폴백이다 — 화면에는 `mapSelector.<난이도>` 번역을 쓴다
+ * (한글 화면에 EASIEST·MEDIUM 같은 영문 대문자 배지가 박혀 있었다 — DESIGN.md 금지 목록).
+ */
 export const DIFF_META: Record<string, { label: string; color: string }> = {
   easiest: { label: 'EASIEST', color: C.plain },
   easy:    { label: 'EASY',    color: C.green },
@@ -17,6 +21,12 @@ export const DIFF_META: Record<string, { label: string; color: string }> = {
   hard:    { label: 'HARD',    color: C.orange },
   expert:  { label: 'EXPERT',  color: C.red },
 };
+
+/** 현재 언어의 난이도 이름. */
+export function useDiffLabel(): (difficulty: string) => string {
+  const { t } = useTranslation();
+  return d => (t(`mapSelector.${d}`) !== `mapSelector.${d}` ? t(`mapSelector.${d}`) : (DIFF_META[d]?.label ?? d));
+}
 
 /** 현재 언어의 맵 이름(번역이 없으면 데이터의 이름). */
 export function useMapLabel(): (map: { id: string; name: string }) => string {
@@ -31,6 +41,7 @@ interface MapPickerProps {
 
 export const MapPicker = ({ selected, onSelect }: MapPickerProps) => {
   const mapLabel = useMapLabel();
+  const diffLabel = useDiffLabel();
   return (
     <Grid role="radiogroup">
       {MAPS.map(map => {
@@ -48,7 +59,7 @@ export const MapPicker = ({ selected, onSelect }: MapPickerProps) => {
             onClick={() => onSelect(map.id)}
           >
             <Overlay />
-            <Badge $color={meta.color}>{meta.label}</Badge>
+            <Badge $color={meta.color}>{diffLabel(map.difficulty)}</Badge>
             <Name>{mapLabel(map)}</Name>
             {isSelected && <Check>✓</Check>}
           </Card>
