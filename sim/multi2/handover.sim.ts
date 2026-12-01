@@ -6,7 +6,7 @@
 //   ① 인수: 나간 사람은 그 순간 패배로 확정되고(isAlive=false, 순위 기록), 새 AI 자리가
 //      돈·라이프·웨이브·보드를 그대로 물려받아 **살아 있는 채로** 들어온다.
 //   ② 판이 계속된다: 남은 사람이 AI를 돌려(aiHost) 웨이브·배틀이 끝까지 이어진다.
-//      방장이 나간 경우에도(방장 승계 + AI 담당 승계) 같다.
+//      방장이 나간 경우에도 같다(AI 담당만 넘어간다 — hostId 는 실서버 규칙상 바꿀 수 없어 그대로 둔다).
 //   ③ 레이팅: 나간 사람은 나가는 순간 자기 레이팅을 깎아 쓴다(예전엔 결과 화면을 닫을 때만 써서
 //      중간에 나가면 안 깎였다). 남은 사람은 끝났을 때 오른다. AI의 성적은 누구의 레이팅에도 안 들어간다.
 //   ④ 탈락 순서로 ELO 를 가른다: 인수 때문에 placement 숫자가 겹쳐도 서로에게 진 것으로 계산되지 않는다.
@@ -131,7 +131,7 @@ describe('유저 대전 — 이탈 자리 AI 인수', () => {
     console.log(`[handover] H1 결과: A ${aFinal.isAlive ? '생존' : '탈락'}, 대체 AI ${subFinal.isAlive ? '생존' : '탈락'} → A 레이팅 +${aFinal.ratingChange}`);
   }, 900_000);
 
-  it('H2 방장이 나간다 — 방장과 AI 담당이 남은 사람에게 넘어가고 판이 이어진다', async () => {
+  it('H2 방장이 나간다 — AI 담당이 남은 사람에게 넘어가고 판이 이어진다 (hostId 는 그대로)', async () => {
     G.__SIM_DB_CALLS = [];
     let after: Snap | null = null;
     let subWaveAtLeave = -1;
@@ -154,8 +154,9 @@ describe('유저 대전 — 이탈 자리 AI 인수', () => {
 
     const sub = after!.gs.players.find((p: any) => p.subOf === A);
     expect(sub?.isAlive).toBe(true);
-    // 방장이 남은 사람(B)에게 넘어갔다.
-    expect(after!.room.hostId).toBe(B);
+    // hostId 는 바꾸지 않는다 — 실서버 규칙이 막는다(바꾸려 들면 퇴장 자체가 거절된다).
+    // 게임 중에는 hostId 를 읽는 곳이 없고, AI 담당은 uid 순으로 정해져 B에게 넘어간다.
+    expect(after!.room.hostId).toBe(A);
     expect(after!.room.players.some((p: any) => p.userId === A)).toBe(false);
 
     // B가 AI를 이어 돌린다 — 나간 뒤로 AI의 웨이브가 계속 올라갔다.

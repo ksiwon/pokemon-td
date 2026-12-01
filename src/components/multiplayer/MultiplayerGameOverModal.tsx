@@ -77,7 +77,7 @@ export const MultiplayerGameOverModal = ({
       <ModalPlainBox $size="lg" $accent={MODAL_ACCENT.blue} $animate="slideUp" $scroll>
         <Header>
           <Title>{t('multiGameOver.title')}</Title>
-          <MyPlacement placement={myPlacement}>
+          <MyPlacement $placement={myPlacement}>
             <Emoji glyph={myPlacement === 1 ? '🏆' : myPlacement === 2 ? '🥈' : myPlacement === 3 ? '🥉' : '📊'} size={18} />{' '}
             {t('multiGameOver.placement', { rank: myPlacement })}
           </MyPlacement>
@@ -100,9 +100,9 @@ export const MultiplayerGameOverModal = ({
             const ratingChange = player.ratingChange;
 
             return (
-              <PlayerRow key={player.userId} isMe={isMe} $pve={isPve}>
+              <PlayerRow key={player.userId} $isMe={isMe} $pve={isPve}>
                 <Cell>
-                  <Rank placement={placement}>
+                  <Rank $placement={placement}>
                   {placement <= 3
                     ? <Emoji glyph={placement === 1 ? '🏆' : placement === 2 ? '🥈' : '🥉'} size={16} />
                     : t('multiGameOver.rankSuffix', { rank: placement })}
@@ -127,7 +127,7 @@ export const MultiplayerGameOverModal = ({
                     {isAI || ratingChange === undefined
                       ? <Rating>—</Rating>
                       : (
-                        <RatingChange positive={ratingChange >= 0}>
+                        <RatingChange $positive={ratingChange >= 0}>
                           {ratingChange >= 0 ? '+' : ''}{ratingChange}
                         </RatingChange>
                       )}
@@ -215,10 +215,10 @@ const Title = styled.h2`
   ${lMedia.phoneSm} { font-size: ${FONT.sm}; }
 `;
 
-const MyPlacement = styled.div<{ placement: number }>`
+const MyPlacement = styled.div<{ $placement: number }>`
   ${pixelBold}
   font-size: ${FONT.xl};
-  color: ${props => rankColor(props.placement)};
+  color: ${props => rankColor(props.$placement)};
   ${shadowLg}
   ${lMedia.phoneSm} { font-size: ${FONT.sm}; }
 `;
@@ -267,10 +267,12 @@ const RatingHeaderCell = styled(HeaderCell)`
   ${lMedia.phoneSm} { display: none; }
 `;
 
-const PlayerRow = styled.div<{ isMe: boolean; $pve: boolean }>`
+// 스타일 전용 값은 전부 $ 접두(transient) — 안 붙이면 DOM 까지 내려가 React 가
+// "isMe prop 을 모른다"는 콘솔 오류를 낸다(결과 화면이 뜰 때마다 나오던 것).
+const PlayerRow = styled.div<{ $isMe: boolean; $pve: boolean }>`
   ${rowGrid}
   padding: ${SP.sm} ${SP.md};
-  background: ${props => (props.isMe ? C.panelSunk : 'transparent')};
+  background: ${props => (props.$isMe ? C.panelSunk : 'transparent')};
   border-bottom: 2px solid ${C.ink};
   &:last-child { border-bottom: none; }
 `;
@@ -304,10 +306,10 @@ const Tag = styled.span<{ $c: string }>`
   white-space: nowrap;
 `;
 
-const Rank = styled.div<{ placement: number }>`
+const Rank = styled.div<{ $placement: number }>`
   ${pixelBold}
   font-size: ${FONT.sm};
-  color: ${props => (props.placement <= 3 ? rankColor(props.placement) : C.text)};
+  color: ${props => (props.$placement <= 3 ? rankColor(props.$placement) : C.text)};
 `;
 
 const PlayerName = styled.div`
@@ -328,10 +330,10 @@ const Rating = styled.div`
   ${lMedia.phoneSm} { display: none; }
 `;
 
-const RatingChange = styled.div<{ positive: boolean }>`
+const RatingChange = styled.div<{ $positive: boolean }>`
   ${pixelBold}
   font-size: ${FONT.sm};
-  color: ${props => (props.positive ? C.green : C.red)};
+  color: ${props => (props.$positive ? C.green : C.red)};
   ${lMedia.phoneSm} { display: none; }
 `;
 

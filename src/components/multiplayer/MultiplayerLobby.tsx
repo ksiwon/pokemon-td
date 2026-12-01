@@ -44,6 +44,8 @@ export const MultiplayerLobby = ({ onBack, onStartGame }: MultiplayerLobbyProps)
   const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
   const [kickConfirm, setKickConfirm] = useState<{ open: boolean; player: import('../../types/multiplayer').RoomPlayer | null }>({ open: false, player: null });
   const startingRef = useRef(false);
+  /** 내가 스스로 나가는 중 — 그때 방이 사라지는 것은 '방이 닫혔다'고 알릴 일이 아니다. */
+  const leavingRef = useRef(false);
   const user = authService.getCurrentUser();
 
   const [showAchievements, setShowAchievements] = useState(false);
@@ -63,6 +65,11 @@ export const MultiplayerLobby = ({ onBack, onStartGame }: MultiplayerLobbyProps)
   useEffect(() => {
     // [FREE-TIER] 오프라인 모드면 RTDB 연결/구독을 시작하지 않음
     if (authService.isOfflineMode()) { setIsCheckingRejoin(false); return; }
+
+    // AI 대전을 하다가 브라우저 '뒤로'로 빠져나온 채 여기 오면, 저장소가 아직 이 기기 안의
+    // 것(인메모리)으로 물려 있다. 그대로 두면 로비가 진짜 서버가 아니라 그 빈 세계를 조회한다.
+    // 유저 대전 로비는 언제나 진짜 서버 위에서 돈다 — 남은 AI 대전은 여기서 접는다.
+    if (multiplayerService.isLocalMatch()) multiplayerService.clearCurrentRoom();
 
     // [FREE-TIER] 재접속 확인은 '그 순간만' 연결하면 된다 → withRtdb로 잡았다 반납.
     //   방 목록만 구경하는 사람이 동시 연결 슬롯을 물고 있지 않게 하는 게 핵심.
@@ -106,7 +113,16 @@ export const MultiplayerLobby = ({ onBack, onStartGame }: MultiplayerLobbyProps)
     const roomId = multiplayerService.getCurrentRoomId();
     if (roomId && view === 'room' && !startingRef.current) {
       const unsubscribe = multiplayerService.onRoomUpdate(roomId, (room) => {
-        if (!room) { setView('list'); setCurrentRoom(null); return; }
+        if (!room) {
+          // 방이 사라졌다 — 대기방은 방장이 나가면 닫힌다(MultiplayerService.leaveRoom).
+          // 내 쪽 방 기록도 지워야 연결이 반납되고, 다음에 로비에 올 때 '재접속' 확인이 헛돌지 않는다.
+          if (!leavingRef.current) {
+            multiplayerService.clearCurrentRoom();
+            showToast(t('lobby.roomClosed'));
+          }
+          setView('list'); setCurrentRoom(null);
+          return;
+        }
 
         // 강퇴 감지: 방이 존재하는데 내 userId가 players에 없으면 강퇴됨
         const stillInRoom = room.players.some(p => p.userId === user?.uid);
@@ -158,7 +174,10 @@ export const MultiplayerLobby = ({ onBack, onStartGame }: MultiplayerLobbyProps)
   const handleLeaveRoomConfirmed = async () => {
     setLeaveConfirmOpen(false);
     if (currentRoom) {
-      await multiplayerService.leaveRoom(currentRoom.id);
+      leavingRef.current = true;
+      try { await multiplayerService.leaveRoom(currentRoom.id); }
+      catch (err) { console.warn('[Lobby] leaveRoom failed:', err); multiplayerService.clearCurrentRoom(); }
+      finally { leavingRef.current = false; }
       setView('list'); setCurrentRoom(null);
     }
   };

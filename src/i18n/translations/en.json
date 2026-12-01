@@ -746,7 +746,7 @@
     "rejoinNo": "No (Leave Room)",
     "confirmLeaveTitle": "Leave Room",
     "confirmLeaveMsg": "Are you sure you want to leave?",
-    "confirmLeaveHostMsg": "Host will be transferred to another player.",
+    "confirmLeaveHostMsg": "If the host leaves, the room closes and everyone returns to the lobby.",
     "btnCancel": "Cancel",
     "btnLeave": "Leave",
     "kickBtn": "Kick",
@@ -761,7 +761,8 @@
     "emptySlot": "— Waiting —",
     "needHumans": "PvP needs at least 2 players to start.",
     "errAiNotAllowed": "AI cannot be added to a PvP room. Use vs AI to play against bots.",
-    "leaverNote": "If someone leaves mid-game, an AI takes over their seat and their rating is settled at their rank at that moment."
+    "leaverNote": "If someone leaves mid-game, an AI takes over their seat and their rating is settled at their rank at that moment.",
+    "roomClosed": "The host left, so the room was closed."
   },
   "battle": {
     "roundLabel": "ROUND {round}",

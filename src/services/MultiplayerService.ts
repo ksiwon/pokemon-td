@@ -648,19 +648,22 @@ class MultiplayerService {
 
       inGame = room.status === 'playing' || room.status === 'starting';
 
+      // [RULES] hostId 는 방이 생긴 뒤로 바꿀 수 없다 — database.rules.json 의 rooms .validate 가
+      //   막는다(대기방 탈취 방지). 예전엔 방장이 나가면 여기서 hostId 를 다음 사람으로 넘겼는데,
+      //   실서버에서는 그 쓰기가 permission_denied 로 통째로 거절돼 방장이 **나가지지 않았다**
+      //   (명단에 유령으로 남고, 마지막 사람이 나가도 "사람이 남았다"로 보여 방이 지워지지 않았다).
+      //   규칙을 검사하지 않는 시뮬에서는 통과하던 문제라 memoryRtdb 에 같은 규칙을 심어 두었다.
+      //   · 대기방: 시작·강퇴는 방장만 한다 → 방장 없는 방은 아무도 못 연다 → **방을 닫는다**.
+      //   · 게임 중·종료 후: hostId 를 읽는 곳이 없다(AI 담당은 aiHost.ts 가 uid 로 정한다) → 그대로 둔다.
+      if (room.status === 'waiting' && room.hostId === user.uid) {
+        shouldDelete = true;
+        return room;
+      }
+
       // [SEC] memberIds에서 제거하지 않음(톰스톤 유지) — 직후의 gameStates 인수 쓰기와
       // 이후 정리 작업이 보안 룰을 통과해야 하기 때문.
       // 게임 중 참가자였던 uid의 쓰기 권한이 방 만료까지 유지되는 것은 의도된 동작.
-
-      let newHostId = room.hostId;
-      let newHostName = room.hostName;
-      if (room.hostId === user.uid) {
-        // [V5-FIX-MS-4] 비AI 플레이어 우선 승격
-        const nextHost = humanRemaining[0];
-        newHostId = nextHost.userId;
-        newHostName = nextHost.userName;
-      }
-      return { ...room, players: updatedPlayers, hostId: newHostId, hostName: newHostName };
+      return { ...room, players: updatedPlayers };
     });
 
     if (shouldDelete) {
@@ -820,13 +823,9 @@ class MultiplayerService {
       const players: RoomPlayer[] = room.players.map(p => p.userId === userId
         ? { userId: subId, userName: gone.userName, isReady: true, isAI: true, aiDifficulty: 'medium' as AIDifficulty, rating: gone.rating, subOf: userId }
         : p);
-      // 끊긴 사람이 방장이었으면 남은 사람에게 넘긴다.
-      const nextHost = room.hostId === userId ? players.find(p => !p.isAI) : undefined;
-      return {
-        ...room, players,
-        hostId: nextHost?.userId ?? room.hostId,
-        hostName: nextHost?.userName ?? room.hostName,
-      };
+      // 끊긴 사람이 방장이었어도 hostId 는 건드리지 않는다 — 규칙이 막고(leaveRoom 주석 참고),
+      // 게임 중에는 hostId 를 읽는 곳도 없다.
+      return { ...room, players };
     }).catch(err => console.warn('[MS] forfeitToAI room update failed:', err));
   }
 

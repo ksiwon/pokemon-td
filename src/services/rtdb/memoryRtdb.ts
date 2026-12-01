@@ -258,6 +258,48 @@ export function readServer(path: string): Json {
 
 function normalize(path: string): string { return joinPath(segs(path)); }
 
+// ─── 보안 규칙 중 '흐름을 깨는 것' 하나 ──────────────────────────────────────
+/**
+ * 이 구현은 보안 규칙을 검사하지 않는다(인증 개념이 없다). 다만 아래 한 줄은 **게임 흐름을 바꾸는**
+ * 규칙이라 그대로 옮겨 둔다 — database.rules.json 의 `rooms/$roomId` `.validate`:
+ *
+ *   방이 이미 있으면 hostId · id · createdAt 은 바뀔 수 없다.
+ *
+ * 왜 이것만: "방장이 나가면 hostId 를 다음 사람에게 넘긴다"는 코드가 이 규칙에 걸려 실서버에서
+ * permission_denied 로 거절됐는데, 시뮬은 규칙이 없어 계속 통과했다(2026-12 발견). 권한(.write) 쪽
+ * 규칙은 에뮬레이터 테스트(scripts/rulesCheck.mjs)가 본다 — 여기는 그 대체가 아니다.
+ *
+ * 위반이면 실 SDK처럼 쓰기를 거절한다(던진다). 방 삭제(null)와 새 방 생성은 대상이 아니다.
+ */
+const ROOM_FROZEN_FIELDS = ['hostId', 'id', 'createdAt'] as const;
+function assertRoomFrozenFields(path: string, sanitized: Json, mode: 'set' | 'merge'): void {
+  const p = segs(path);
+  if (p[0] !== 'rooms' || p.length < 2) return;
+  const before = readRaw(joinPath(p.slice(0, 2)));
+  if (!isPlainObject(before)) return; // 새 방 — 규칙의 !data.exists() 분기
+  const old = before as JsonObject;
+  const deny = (field: string) => {
+    const err = new Error(`permission_denied: rooms/${p[1]}/${field} 는 방이 생긴 뒤 바꿀 수 없다`);
+    (err as any).code = 'PERMISSION_DENIED';
+    throw err;
+  };
+  if (p.length === 2) {
+    if (sanitized === null) return; // 방 삭제
+    if (!isPlainObject(sanitized)) return;
+    const next = sanitized as JsonObject;
+    for (const f of ROOM_FROZEN_FIELDS) {
+      // set 은 통째 교체라 빠진 필드도 '바뀐 것'이다. merge(update)는 적힌 키만 본다.
+      if (mode === 'merge' && !(f in next)) continue;
+      if (canon(next[f] ?? null) !== canon(old[f] ?? null)) deny(f);
+    }
+    return;
+  }
+  // rooms/{id}/{field}[/...] 에 직접 쓰기
+  if (p.length === 3 && (ROOM_FROZEN_FIELDS as readonly string[]).includes(p[2])) {
+    if (canon(sanitized) !== canon(old[p[2]] ?? null)) deny(p[2]);
+  }
+}
+
 /** 쓰기 반영 + 영향 노드 버전 증가. mode='set' 은 통째 교체, 'merge' 는 자식 병합. */
 function applyWrite(path: string, sanitized: Json, mode: 'set' | 'merge'): void {
   const w = world();
@@ -635,6 +677,7 @@ export function set(target: Reference, value: any): Promise<void> {
   const now = Date.now() + clientState(clientId).clockSkewMs;
   const sanitized = sanitize(value, target.path, now);
   return roundTrip(clientId, () => {
+    assertRoomFrozenFields(target.path, sanitized, 'set');
     applyWrite(target.path, sanitized, 'set');
     cacheWrite(clientState(clientId), target.path, readServer(target.path));
   });
@@ -645,6 +688,7 @@ export function update(target: Reference, values: Record<string, any>): Promise<
   const now = Date.now() + clientState(clientId).clockSkewMs;
   const sanitized = sanitize(values, target.path, now);
   return roundTrip(clientId, () => {
+    assertRoomFrozenFields(target.path, sanitized, 'merge');
     applyWrite(target.path, sanitized, 'merge');
     cacheWrite(clientState(clientId), target.path, readServer(target.path));
   });
@@ -708,6 +752,7 @@ export async function runTransaction(
       if (canon(cur) !== expected) {
         return { ok: false as const, value: cur };
       }
+      assertRoomFrozenFields(path, sanitized, 'set');
       applyWrite(path, sanitized, 'set');
       return { ok: true as const, value: readServer(path) };
     });
