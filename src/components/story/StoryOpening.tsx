@@ -6,11 +6,12 @@
 //          해결: canProceedRef — 타이핑 완료 or 스킵 확인 후에만 advance 허용
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import styled, { keyframes } from 'styled-components';
+import styled, { keyframes } from 'styled-components';
 import { C, FONT, SP, SCALE } from '../../styles/tokens';
 import { btnThin, sunken, pixelText, pixelBold, shadowLg, focusRing } from '../../styles/pixel';
 import { StoryChapter, DialogueLine } from '../../data/storyChapters';
 import { useTranslation } from '../../i18n';
+import { useImmersive } from '../ui/FloatingSettings';
 
 interface StoryOpeningProps {
   chapter: StoryChapter;
@@ -65,6 +66,7 @@ export const StoryOpening: React.FC<StoryOpeningProps> = ({
 }) => {
   const lines = chapter.openingDialogue;
   const { t, language } = useTranslation();
+  useImmersive();
   const [loading, setLoading]         = useState(true);
   const [loadProgress, setLoadProgress] = useState(0);
   const [phase, setPhase]             = useState<'title' | 'dialogue' | 'done'>('title');

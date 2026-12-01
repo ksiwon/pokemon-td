@@ -204,9 +204,11 @@ const backdropPan = keyframes`
 export const backdrop = (map = LANDING_MAP, tone: BackdropTone = 'quiet', focus?: BackdropFocus) => {
   const f = focus ?? (map === LANDING_MAP ? LANDING_FOCUS : { x: '50%', y: '50%' });
   return css`
-  /* 쌓임 맥락을 여기서 만든다. 이게 없으면 아래 두 겹(z-index 음수)이 화면 자신의
-     불투명 배경 **뒤로** 숨는다 — 메인 메뉴가 그래서 한동안 단색이었다. */
-  isolation: isolate;
+  /* 화면 자신의 배경을 비운다. 아래 두 겹은 z-index 음수라 화면의 불투명 배경 **뒤로** 숨는다 —
+     메인 메뉴가 그래서 한동안 단색이었다.
+     여기서 쌓임 맥락(isolation·z-index)을 만들어 풀지 않는다: 그러면 화면 안의 모달·스토리 연출
+     (z-index 2000~3000)이 그 맥락에 갇혀, 화면 밖에 떠 있는 설정 버튼(1000)이 그 위로 올라온다.
+     맥락이 없으면 두 겹은 문서 바탕(body) 바로 위, 모든 본문 아래에 깔린다. */
   background: none;
   &::before {
     content: '';

@@ -9,7 +9,7 @@
 
 import { useEffect, useState } from 'react';
 import styled from 'styled-components';
-import { Screen, ScreenBackBtn, ScreenBody, ScreenSpacer, ScreenTitle, ScreenTopBar, SectionLabel } from '../shared/screen';
+import { GEAR_CLEARANCE, Screen, ScreenBackBtn, ScreenBody, ScreenSpacer, ScreenTitle, ScreenTopBar, SectionLabel } from '../shared/screen';
 import { showToast } from '../shared/Toast';
 import { SpritePortrait } from '../shared/scene';
 import { media, lMedia } from '../../utils/responsive.utils';
@@ -271,7 +271,8 @@ const OfflineNote = styled.span`
 `;
 
 const SetupBody = styled(ScreenBody)`
-  ${lMedia.phoneSm} { padding: ${SP.sm}; gap: ${SP.sm}; }
+  /* 아래는 떠 있는 설정 버튼 자리를 비운다. */
+  ${lMedia.phoneSm} { padding: ${SP.sm} ${SP.sm} ${GEAR_CLEARANCE}px; gap: ${SP.sm}; }
 `;
 
 /** 넓으면 맵(왼쪽)·옵션(오른쪽) 두 단, 좁으면 한 단. 폰 가로는 높이가 없어 두 단을 유지한다. */
