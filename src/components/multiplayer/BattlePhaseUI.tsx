@@ -38,6 +38,7 @@ import { multiplayerService } from '../../services/MultiplayerService';
 import { MultiplayerGameState, TowerDetail, PvPBattleResult } from '../../types/multiplayer';
 import { authService } from '../../services/AuthService';
 import { pvpBattleService, deriveBattleSeed, buildMatchId } from '../../services/PvPBattleService';
+import { aiHostOf, orphanMatches } from '../../services/aiHost';
 import { TFTBattleArena, TFTBattleResult } from './TFTBattleArena';
 import { useTranslation } from '../../i18n';
 import { C, FONT, SP, SCALE, ICON } from '../../styles/tokens';
@@ -49,6 +50,8 @@ interface BattlePhaseUIProps {
 
 // [V7-FIX-BP-7] 90초로 확장 (prep 30 + reveal 5 + battle 40 + 여유 15)
 const BATTLE_STUCK_TIMEOUT_MS = 90_000;
+/** AI끼리의 매치가 이만큼 지나도 비어 있으면(계산하기로 한 담당이 나감) 지금 담당이 대신 계산한다. */
+const UNATTENDED_AI_PAIR_MS = 15_000;
 
 // [V10-FIX] 웨이브 페이즈 데드락 방지 워치독.
 //   플레이어가 브라우저 종료/크래시로 이탈하면 waveCompleted가 영영 올라오지 않아
@@ -538,12 +541,8 @@ export const BattlePhaseUI: React.FC<BattlePhaseUIProps> = ({ roomId }) => {
       }, 200);
     });
 
-    // AI-host: 살아있는 비AI 중 userId 사전순 최상위 → 결정론
-    const aliveHumans = state.players
-      .filter(p => p.isAlive && !p.userId.startsWith('ai_'))
-      .sort((a, b) => a.userId.localeCompare(b.userId));
-    const hostPlayer = aliveHumans[0] ?? state.players[0];
-    const isHostForAI = hostPlayer?.userId === myUserId;
+    // AI-host: 살아 있고 접속해 있는 사람 중 userId 사전순 첫 번째(aiHost.ts — GameLayout 과 같은 규칙).
+    const isHostForAI = aiHostOf(state.players) === myUserId;
 
     if (!isHostForAI) {
       console.log('[BattlePhaseUI] Not AI-host: skipping AI vs AI simulations');
@@ -625,6 +624,34 @@ export const BattlePhaseUI: React.FC<BattlePhaseUIProps> = ({ roomId }) => {
       }
     }
   }, [roomId]);
+
+  /**
+   * [PVP-SUB] 치를 사람이 없는 매치를 담당이 바로 계산해 올린다(aiHost.orphanMatches).
+   *   배틀 도중에 사람이 나가면(자리는 AI가 이어받는다) 그 사람의 매치는 화면이 사라져 결과가
+   *   올라오지 않는다. 상대도 AI면 예전엔 90초 교착 타임아웃까지 모두가 기다렸다.
+   *   결과는 submitBattleResult 가 '그 자리를 이어받은 AI'에게 붙인다.
+   *   같은 매치를 두 번 계산하지 않게 라운드별로 표시해 둔다(중복 제출은 서버 트랜잭션도 막는다).
+   */
+  const orphanHandledRef = useRef<Set<string>>(new Set());
+  const resolveOrphanMatches = useCallback(async (state: MultiplayerGameState, includeAiPairs: boolean) => {
+    for (const m of orphanMatches(state, includeAiPairs)) {
+      const key = `${state.currentRound}:${m.player1Id}:${m.player2Id}`;
+      if (orphanHandledRef.current.has(key)) continue;
+      const team1 = towerDetailsRef.current.get(m.player1Id) ?? [];
+      const team2 = towerDetailsRef.current.get(m.player2Id) ?? [];
+      if (team1.length === 0 && team2.length === 0) continue; // 보드가 아직 안 왔다 — 다음 확인 때
+      orphanHandledRef.current.add(key);
+      try {
+        console.log(`[BattlePhaseUI] Resolving unattended match: ${m.player1Id} vs ${m.player2Id}`);
+        const result = pvpBattleService.simulateBattle(team1, team2, m.player1Id, m.player2Id, state.currentRound);
+        await multiplayerService.submitBattleResult(roomId, result);
+      } catch (err) {
+        orphanHandledRef.current.delete(key);
+        console.error('[BattlePhaseUI] Unattended match failed:', err);
+      }
+    }
+  }, [roomId]);
+
   const handlePhaseTransition = useCallback(async (currentState: MultiplayerGameState) => {
     console.log('[BattlePhaseUI] Phase transition:', currentState.currentPhase);
     try {
@@ -697,6 +724,16 @@ export const BattlePhaseUI: React.FC<BattlePhaseUIProps> = ({ roomId }) => {
         );
       }
 
+      // [PVP-SUB] 치를 사람이 없는 매치 — 담당이 바로 계산한다(90초를 기다리지 않는다).
+      //   AI끼리의 매치는 executeBattles 가 배틀 시작 때 계산하므로, 15초가 지나도 비어 있을 때만
+      //   (계산하기로 한 담당이 그 전에 나간 경우) 여기서 줍는다.
+      if (currentGameState.currentPhase === 'battle' && !transitionTriggeredRef.current
+        && aiHostOf(currentGameState.players) === user.uid) {
+        const enteredAt = battlePhaseEnteredAtRef.current;
+        const includeAiPairs = enteredAt !== null && Date.now() - enteredAt > UNATTENDED_AI_PAIR_MS;
+        resolveOrphanMatches(currentGameState, includeAiPairs).catch(console.error);
+      }
+
       if (currentGameState.currentPhase === 'battle' && !transitionTriggeredRef.current) {
         const matches = currentGameState.roundMatchups?.matches || [];
         const results = currentGameState.battleResults || [];
@@ -719,11 +756,7 @@ export const BattlePhaseUI: React.FC<BattlePhaseUIProps> = ({ roomId }) => {
         battlePhaseEnteredAtRef.current = null;
         transitionTriggeredRef.current = true;
         // AI-host만 force-complete 수행 (중복 방지)
-        const aliveHumans = currentGameState.players
-          .filter(p => p.isAlive && !p.userId.startsWith('ai_'))
-          .sort((a, b) => a.userId.localeCompare(b.userId));
-        const hostPlayer = aliveHumans[0] ?? currentGameState.players[0];
-        if (hostPlayer?.userId === user.uid) {
+        if (aiHostOf(currentGameState.players) === user.uid) {
           await forceCompletePendingBattles(currentGameState);
         }
         // 페이즈 전환은 누구든 시도 (트랜잭션이 중복 차단)
@@ -742,7 +775,7 @@ export const BattlePhaseUI: React.FC<BattlePhaseUIProps> = ({ roomId }) => {
       clearInterval(checkTimer);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [roomId, user, handlePhaseTransition, executeBattles, forceCompletePendingBattles]);
+  }, [roomId, user, handlePhaseTransition, executeBattles, forceCompletePendingBattles, resolveOrphanMatches]);
 
   // ─── TFT Battle Arena UI ─────────────────────────────────────
   const [showArena, setShowArena] = useState(false);

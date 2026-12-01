@@ -75,17 +75,30 @@ export const MultiplayerLobby = ({ onBack, onStartGame }: MultiplayerLobbyProps)
 
     // [FREE-TIER] 재접속 확인은 '그 순간만' 연결하면 된다 → withRtdb로 잡았다 반납.
     //   방 목록만 구경하는 사람이 동시 연결 슬롯을 물고 있지 않게 하는 게 핵심.
+    // [RATED-LEDGER] 끝맺지 못한 레이팅 판(탭을 닫았거나 끊긴 채 돌아오지 않은 판)이 이 기기에 남아
+    //   있으면 여기서 정산한다. 장부가 있을 때만 연결을 잡는다 — 대부분의 진입에서는 아무 일도 없다.
+    //   돌아갈 수 있는 판(내 자리가 살아 있다)이면 서비스가 건드리지 않는다.
+    const settleAbandoned = async () => {
+      if (!multiplayerService.hasUnsettledRatedMatch()) return;
+      try {
+        const delta = await multiplayerService.withRtdb(() => multiplayerService.settleAbandonedMatch());
+        if (delta !== null) showToast(t('lobby.settledAbandoned', { delta: `${delta >= 0 ? '+' : ''}${delta}` }));
+      } catch (err) { console.warn('[Lobby] settleAbandonedMatch failed:', err); }
+    };
+
     const checkRejoin = async () => {
       const savedRoomId = multiplayerService.getCurrentRoomId();
+      let rejoinable = false;
       if (savedRoomId) {
         try {
           const { room, canRejoin } = await multiplayerService.withRtdb(
             () => multiplayerService.rejoinRoom(savedRoomId)
           );
-          if (canRejoin && room) setRejoinableRoom(room);
+          if (canRejoin && room) { setRejoinableRoom(room); rejoinable = true; }
           else multiplayerService.clearCurrentRoom();
         } catch { multiplayerService.clearCurrentRoom(); }
       }
+      if (!rejoinable) await settleAbandoned();
       setIsCheckingRejoin(false);
     };
     checkRejoin();

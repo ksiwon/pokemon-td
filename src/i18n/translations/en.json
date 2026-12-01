@@ -762,7 +762,8 @@
     "needHumans": "PvP needs at least 2 players to start.",
     "errAiNotAllowed": "AI cannot be added to a PvP room. Use vs AI to play against bots.",
     "leaverNote": "If someone leaves mid-game, an AI takes over their seat and their rating is settled at their rank at that moment.",
-    "roomClosed": "The host left, so the room was closed."
+    "roomClosed": "The host left, so the room was closed.",
+    "settledAbandoned": "Your rating from the PvP match you did not finish has been settled ({delta})."
   },
   "battle": {
     "roundLabel": "ROUND {round}",
@@ -986,7 +987,8 @@
     "achFirstTime": " (First Time!)",
     "notEnoughMoneyPicker": "Not enough gold!",
     "leaveConfirmPve": "Quit this vs AI match?\nIt cannot be resumed, and you will not receive match rewards.",
-    "leaveConfirmPvp": "Leave this match?\nAn AI will take over your seat and you cannot rejoin. Your rating is settled at your current rank."
+    "leaveConfirmPvp": "Leave this match?\nAn AI will take over your seat and you cannot rejoin. Your rating is settled at your current rank, and you will not receive match rewards.",
+    "leaveConfirmPvpLast": "Leave this match?\nNo other players remain, so the match ends here. Your rating is settled at your current rank, and you will not receive match rewards."
   },
   "login": {
     "defaultOfflineName": "Player",

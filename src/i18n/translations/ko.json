@@ -794,7 +794,8 @@
     "needHumans": "유저 대전은 사람 2명 이상이 모여야 시작할 수 있습니다.",
     "errAiNotAllowed": "유저 대전에는 AI를 추가할 수 없습니다. AI와 겨루려면 AI 대전을 이용해 주세요.",
     "leaverNote": "게임 중에 나가면 그 자리는 AI가 이어받고, 나간 사람의 레이팅은 그 시점 순위로 정산됩니다.",
-    "roomClosed": "방장이 나가 방이 닫혔습니다."
+    "roomClosed": "방장이 나가 방이 닫혔습니다.",
+    "settledAbandoned": "끝맺지 못한 지난 유저 대전의 레이팅이 정산되었습니다 ({delta})."
   },
   "battle": {
     "roundLabel": "ROUND {round}",
@@ -1018,7 +1019,8 @@
     "achFirstTime": " (첫 달성!)",
     "notEnoughMoneyPicker": "골드가 부족합니다!",
     "leaveConfirmPve": "AI 대전을 그만두시겠습니까?\n이 판은 이어서 할 수 없으며, 결과 보상도 받을 수 없습니다.",
-    "leaveConfirmPvp": "게임에서 나가시겠습니까?\n나간 자리는 AI가 이어받으며 다시 들어올 수 없습니다. 레이팅은 지금 순위로 정산됩니다."
+    "leaveConfirmPvp": "게임에서 나가시겠습니까?\n나간 자리는 AI가 이어받으며 다시 들어올 수 없습니다. 레이팅은 지금 순위로 정산되며, 결과 보상은 받을 수 없습니다.",
+    "leaveConfirmPvpLast": "게임에서 나가시겠습니까?\n남은 유저가 없어 이 판은 여기서 끝납니다. 레이팅은 지금 순위로 정산되며, 결과 보상은 받을 수 없습니다."
   },
   "multiView": {
     "playerRank": "플레이어 순위",

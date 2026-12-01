@@ -7,7 +7,9 @@ import {
 } from 'firebase/database';
 
 const EMU_HOST = '127.0.0.1';
-const EMU_PORT = Number(process.env.RULES_DB_PORT || 9166);
+// 포트는 firebase.json 의 emulators.database.port 와 같아야 한다(9900).
+// 예전 값 9166 은 Windows 의 예약 포트 범위에 들어가는 PC가 있어 에뮬레이터가 뜨지 못했다.
+const EMU_PORT = Number(process.env.RULES_DB_PORT || 9900);
 // ⚠️ databaseURL은 **운영 형식**이어야 한다. 여기에 에뮬레이터 주소(http://127.0.0.1:port)를
 //    바로 넣으면 SDK가 "이미 에뮬레이터"로 보고 connectDatabaseEmulator의 mockUserToken을
 //    무시한 채 **인증 없이** 붙는다. RTDB 에뮬레이터는 토큰 없는 연결을 관리자로 취급하므로
@@ -178,6 +180,42 @@ console.log('\n─── 유저 대전: 게임 중 이탈 → AI 인계 ──�
     committed(ref(hostDb, `rooms/${R2}`), r => r && ({
       ...r, players: [...r.players, { userId: SUB2, userName: 'Host', isReady: true, isAI: true, rating: 1000, subOf: HOST }],
     })));
+
+  // 3-b) 방장이 '끊긴' 경우 — 남은 사람(심판)이 그 자리를 AI로 바꾼다(forfeitToAI). hostId 는 그대로.
+  const R2b = 'roomHostDropped';
+  await set(ref(hostDb, `rooms/${R2b}`), {
+    id: R2b, name: 'Host의 방', mapId: 'map1', mapName: 'Map', hostId: HOST, hostName: 'Host', mode: 'pvp',
+    players: [P(HOST, 'Host'), P(P2, 'P2')], maxPlayers: 8, status: 'waiting', createdAt: Date.now(),
+    memberIds: { [HOST]: true },
+  });
+  await runTransaction(ref(p2Db, `rooms/${R2b}`), r => r && ({ ...r, memberIds: { ...r.memberIds, [P2]: true } }));
+  await set(ref(hostDb, `rooms/${R2b}/status`), 'playing');
+  await set(ref(hostDb, `gameStates/${R2b}`), {
+    roomId: R2b, currentPhase: 'wave', currentRound: 2, players: [G(HOST, 'Host'), G(P2, 'P2')],
+    loadingReady: { [HOST]: true, [P2]: true },
+  });
+  const SUB3 = 'ai_medium_sub_dropped';
+  await expect('심판(손님)이 끊긴 방장의 gameStates 를 인계 처리', true, () =>
+    committed(ref(p2Db, `gameStates/${R2b}`), s => s && ({
+      ...s,
+      players: [...s.players.map(p => (p.userId === HOST ? { ...p, isAlive: false, placement: 2, leftGame: true } : p)),
+        { ...G(SUB3, 'Host'), subOf: HOST }],
+      rankings: [HOST],
+    })));
+  await expect('심판(손님)이 방 명단의 방장 자리를 AI로 바꾼다 — hostId 는 그대로', true, () =>
+    committed(ref(p2Db, `rooms/${R2b}`), r => r && ({
+      ...r, players: r.players.map(p => (p.userId === HOST
+        ? { userId: SUB3, userName: 'Host', isReady: true, isAI: true, rating: 1000, subOf: HOST } : p)),
+    })));
+  await expect('심판이 방장 자리를 바꾸면서 hostId 까지 가져가는 것은 차단', false, () =>
+    committed(ref(p2Db, `rooms/${R2b}`), r => r && ({ ...r, hostId: P2, hostName: 'P2' })));
+  // 끊겼던 방장이 나중에 돌아와 자기 레이팅 변화를 적는다(settleAbandonedMatch) — 명단에는 없지만 memberIds 는 남아 있다.
+  await expect('돌아온 사람이 자기 ratingChange 를 기록', true, () =>
+    committed(ref(hostDb, `gameStates/${R2b}`), s => s && ({
+      ...s, players: s.players.map(p => (p.userId === HOST ? { ...p, ratingChange: -16 } : p)),
+    })));
+  await remove(ref(p2Db, `rooms/${R2b}`)).catch(() => {});
+  await remove(ref(p2Db, `gameStates/${R2b}`)).catch(() => {});
 
   const r2 = (await get(ref(p2Db, `rooms/${R2}`))).val();
   console.log(`  (참고) 방장 이탈 뒤 rooms/${R2}: hostId=${r2?.hostId}, players=${(r2?.players ?? []).map(p => p.userId).join(',')}`);

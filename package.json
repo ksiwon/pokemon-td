@@ -24,6 +24,7 @@
     "sim:pve": "vitest run --config vitest.sim.config.ts sim/multi2/pveLocal.sim.ts",
     "sim:handover": "vitest run --config vitest.sim.config.ts sim/multi2/handover.sim.ts",
     "sim:nameplate": "vitest run --config vitest.sim.config.ts sim/multi2/nameplate.sim.ts",
+    "sim:review": "vitest run --config vitest.sim.config.ts sim/multi2/seatReview.sim.ts",
     "sim:parity": "vitest run --config vitest.sim.config.ts sim/parity/mechanics.sim.ts",
     "sim:determinism": "vitest run --config vitest.sim.config.ts sim/parity/determinism.sim.ts",
     "sim:fairness": "vitest run --config vitest.sim.config.ts sim/pvp/fairness.sim.ts",
@@ -37,7 +38,8 @@
     "sim:validate": "cross-env SIM_VALIDATE=1 vitest run --config vitest.sim.config.ts sim/tools/validate.sim.ts",
     "sim:balance": "cross-env SIM_BALANCE=1 vitest run --config vitest.sim.config.ts sim/tools/balance.sim.ts",
     "sim:gold": "cross-env SIM_GOLD=1 vitest run --config vitest.sim.config.ts sim/tools/goldValue.sim.ts",
-    "rules:check": "firebase emulators:exec --only database --project demo-rulecheck \"node scripts/rulesCheck.mjs\""
+    "rules:check": "firebase emulators:exec --only database --project demo-rulecheck \"node scripts/rulesCheck.mjs\"",
+    "e2e:pve": "node scripts/pveSmoke.mjs"
   },
   "dependencies": {
     "@sentry/react": "^10.64.0",
