@@ -20,7 +20,7 @@
 import styled from 'styled-components';
 import { C, FONT, SP, SCALE } from '../../styles/tokens';
 import { hudBar, btnThin, pixelText, pixelBold, focusRing, backdrop, BackdropTone } from '../../styles/pixel';
-import { media } from '../../utils/responsive.utils';
+import { media, lMedia } from '../../utils/responsive.utils';
 
 /**
  * 화면 바깥 틀. 배경·글꼴·세로 배치만 책임진다.
@@ -106,6 +106,9 @@ export const ScreenSpacer = styled.span`
  * 폭 상한 960px은 도트 UI에서 한 줄이 너무 길어지지 않게 하는 값이고,
  * 아래 여백이 위보다 큰 건 스크롤 끝에서 마지막 항목이 화면 밑변에 붙지 않게 하려는 것.
  */
+/** 떠 있는 설정 버튼이 차지하는 높이(버튼 36 + 아래 12 + 숨 쉴 틈). FloatingSettings 와 맞춘다. */
+export const GEAR_CLEARANCE = 60;
+
 export const ScreenBody = styled.main<{ $narrow?: boolean }>`
   flex: 1;
   width: 100%;
@@ -119,6 +122,11 @@ export const ScreenBody = styled.main<{ $narrow?: boolean }>`
 
   ${media.tablet} { padding: ${SP.lg} ${SP.md} ${SP.xl}; gap: ${SP.md}; }
   ${media.mobile} { padding: ${SP.md} ${SP.sm} ${SP.xl}; gap: ${SP.md}; }
+
+  /* 좁은 화면에서는 오른쪽 아래에 떠 있는 설정 버튼(36px + 여백)이 마지막 버튼의 모서리를 덮는다.
+     끝까지 내렸을 때 본문이 그 버튼 위로 올라오도록 아래를 비운다. */
+  ${media.mobile}   { padding-bottom: ${GEAR_CLEARANCE}px; }
+  ${lMedia.phoneSm} { padding-bottom: ${GEAR_CLEARANCE}px; }
 `;
 
 /** 본문 안의 구획 제목. 오른쪽으로 선이 이어져 구획을 연다. */

@@ -3,11 +3,12 @@
 // 다 보면 onComplete() 콜백 → 챕터 해금 + /story 이동
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import styled, { keyframes } from 'styled-components';
+import styled, { keyframes } from 'styled-components';
 import { C, FONT, SP, SCALE } from '../../styles/tokens';
 import { btnThin, pixelText, pixelBold, shadowLg, focusRing } from '../../styles/pixel';
 import { StoryChapter, DialogueLine } from '../../data/storyChapters';
 import { useTranslation } from '../../i18n';
+import { useImmersive } from '../ui/FloatingSettings';
 
 interface StoryEndingProps {
   chapter: StoryChapter;
@@ -43,6 +44,7 @@ const BG_IMAGES: Record<string, string> = {
 export const StoryEnding: React.FC<StoryEndingProps> = ({ chapter, onComplete }) => {
   const lines = chapter.endingDialogue;
   const { t, language } = useTranslation();
+  useImmersive();
   const [lineIdx, setLineIdx] = useState(0);
   const [displayed, setDisplayed] = useState('');
   const [typing, setTyping] = useState(false);
