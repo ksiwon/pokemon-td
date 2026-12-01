@@ -24,10 +24,11 @@
 // 버튼을 스토리 옆에 넣기만 하면 2×2가 된다(SecondaryGrid 주석 참고).
 // ─────────────────────────────────────────────────────────────────────────────
 import { useState } from 'react';
-import styled from 'styled-components';
-import { Coins, Sparkles } from 'lucide-react';
+import styled, { css } from 'styled-components';
+import { Coins, Sparkles, Settings as SettingsIcon } from 'lucide-react';
 import { media, lMedia } from '../../utils/responsive.utils';
-import { Screen, ScreenBody, ScreenTopBar as TopBar, SectionLabel } from '../shared/screen';
+import { Screen, ScreenBody, ScreenTopBar as TopBar } from '../shared/screen';
+import { SpriteParade, SpritePortrait } from '../shared/scene';
 import { authService } from '../../services/AuthService';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from '../../i18n';
@@ -39,12 +40,14 @@ import { PatchNotes, hasUnreadPatchNotes } from '../modals/PatchNotes';
 import { GameDocs, DocsTab } from '../modals/GameDocs';
 import { OtherGames } from '../modals/OtherGames';
 import { StyleShop } from '../modals/StyleShop';
+import { Settings } from '../modals/Settings';
+import { mapThumbnailById } from '../../data/maps';
 import { NamePlate } from '../shared/NamePlate';
 import { useCosmetics } from '../../hooks/useCosmetics';
 import { showToast } from '../shared/Toast';
 import { useWallet } from '../../hooks/useWallet';
-import { C, FONT, SP, ICON } from '../../styles/tokens';
-import { win, btn, btnThin, backdrop, pixelBold, cursorMark, cursorOn, CURSOR_GUTTER, BtnColor, pixelText, shadowLg, focusRing } from '../../styles/pixel';
+import { C, FONT, SP, SCALE, ICON } from '../../styles/tokens';
+import { win, winThin, btn, btnThin, backdrop, pixelBold, cursorMark, cursorOn, CURSOR_GUTTER, BtnColor, pixelText, shadowLg, focusRing } from '../../styles/pixel';
 
 export const MainMenu = () => {
   const navigate = useNavigate();
@@ -56,6 +59,7 @@ export const MainMenu = () => {
   /** 끼운 칭호·테두리 — 상단 이름표에 바로 보인다. */
   const look = useCosmetics();
   const [showShop, setShowShop] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
   const [showAchievements, setShowAchievements] = useState(false);
   const [showHallOfFame, setShowHallOfFame] = useState(false);
   const [showRankings, setShowRankings] = useState(false);
@@ -115,11 +119,10 @@ export const MainMenu = () => {
       <Root>
         {/* ── 상단 바 ── */}
         <TopBar>
-          <LogoMark>
+          {/* 왼쪽은 플레이어 — 게임 HUD의 자리. 엠블럼은 아래 타이틀에 크게 있으므로
+              타이틀이 숨는 폰 가로에서만 여기 작게 둔다. */}
+          <TopBarLeft>
             <LogoImg src="/images/pokemon-aegis.webp" alt="" />
-            <LogoText>POKEMON AEGIS</LogoText>
-          </LogoMark>
-          <TopBarRight>
             <UserChip>
               {!avatarError && user?.photoURL ? (
                 <Avatar
@@ -140,77 +143,105 @@ export const MainMenu = () => {
                 <Sparkles size={ICON.sm} aria-hidden /> {wallet.starShards.toLocaleString()}
               </WalletChip>
             </UserChip>
+          </TopBarLeft>
+          <TopBarRight>
+            {/* 설정 — 화면 구석에 떠 있던 톱니를 상단 바로 옮겼다(떠 있으면 아래쪽 버튼을 가린다). */}
+            <GearBtn onClick={() => setShowSettings(true)} title={t('settings.title')} aria-label={t('settings.title')}>
+              <SettingsIcon size={ICON.md} aria-hidden />
+            </GearBtn>
             <SignOutBtn onClick={handleSignOut}>{t('mainMenu.signOut')}</SignOutBtn>
           </TopBarRight>
         </TopBar>
 
         {/* ── 본문 ── */}
         <Main>
-          {/* 타이틀 창은 뺐다 — 상단 바에 이미 로고와 게임명이 있다. */}
-
-          {/* [FREE-TIER] 오프라인 모드 안내 */}
+          {/* [FREE-TIER] 오프라인 안내 — 상태 알림이지 화면의 주인공이 아니다. 얇은 띠 한 줄로 둔다. */}
           {isOffline && (
-            <OfflineWindow>
+            <OfflineStrip>
               <OfflineBadge>{t('mainMenu.offlineBadge')}</OfflineBadge>
               <OfflineDesc>{t('mainMenu.offlineBannerDesc')}</OfflineDesc>
-            </OfflineWindow>
+            </OfflineStrip>
           )}
 
-          {/* 주력 2종 — 싱글·멀티. 선택은 ▶ 커서로 표시한다 */}
-          <PrimaryGrid>
-            <ModeBtn $c="blue" onClick={handleSinglePlay}>
-              <ModeName>{t('mainMenu.singlePlay')}</ModeName>
+          {/* 타이틀 — 엠블럼(그림 안에 게임 이름이 있다)과 한 줄 소개. 랜딩이 '게임의 첫 화면'으로
+              읽히게 하는 자리다. 상단 바의 글자 로고는 뺐다 — 같은 이름이 두 번 나오면 둘 다 장식이 된다. */}
+          <Hero>
+            <HeroEmblem src="/images/pokemon-aegis.webp" alt="" />
+            <HeroText>
+              <HeroTagline>{t('login.brandTagline')}</HeroTagline>
+              <HeroSub>{t('login.feat1')}</HeroSub>
+            </HeroText>
+          </Hero>
+
+          {/* 주인공은 하나 — 싱글 플레이. 크기와 금색 창틀로 한 단 올리고, 나머지 셋은 한 줄로 낮춘다.
+              넷을 같은 크기·네 가지 색으로 늘어놓으면 어느 것도 먼저 읽히지 않는다. */}
+          <PrimaryBtn $c="gold" onClick={handleSinglePlay}>
+            <SpritePortrait id={FACE.single} size="lg" />
+            <ModeText>
+              <ModeName $big>{t('mainMenu.singlePlay')}</ModeName>
               <ModeDesc>{t('mainMenu.singlePlayDesc')}</ModeDesc>
-            </ModeBtn>
+            </ModeText>
+            {/* 고를 수 있는 맵들 — 글로 "맵 8종"이라 적는 대신 그림을 보여 준다 */}
+            <MapStrip aria-hidden>
+              {MENU_MAPS.map(id => <MapShot key={id} src={mapThumbnailById(id)} alt="" loading="lazy" />)}
+            </MapStrip>
+          </PrimaryBtn>
 
-            <ModeBtn $c="teal" onClick={handleMultiPlay}>
-              <ModeName>{t('mainMenu.multiPlay')}</ModeName>
-              <ModeDesc>{isOffline ? t('mainMenu.multiPlayDescOffline') : t('mainMenu.multiPlayDesc')}</ModeDesc>
-            </ModeBtn>
-          </PrimaryGrid>
-
-          {/* 아래 줄 — 스토리. 넷째 칸(꾸미기 상점)은 스토리 버튼 바로 뒤에 ModeBtn 하나를
-              넣으면 된다. 이 줄은 들어온 칸 수만큼 균등 분할돼 2×2로 맞춰진다. */}
           <SecondaryGrid>
-            <ModeBtn $c="gold" onClick={handleStoryPlay}>
-              <ModeName>{t('mainMenu.storyPlay')}</ModeName>
-              <ModeDesc>{t('mainMenu.storyPlayDesc')}</ModeDesc>
+            <ModeBtn $c="blue" onClick={handleMultiPlay}>
+              <SpritePortrait id={FACE.multi} size="md" />
+              <ModeText>
+                <ModeName>{t('mainMenu.multiPlay')}</ModeName>
+                <ModeDesc>{isOffline ? t('mainMenu.multiPlayDescOffline') : t('mainMenu.multiPlayDesc')}</ModeDesc>
+              </ModeText>
+            </ModeBtn>
+            <ModeBtn $c="blue" onClick={handleStoryPlay}>
+              <SpritePortrait id={FACE.story} size="md" />
+              <ModeText>
+                <ModeName>{t('mainMenu.storyPlay')}</ModeName>
+                <ModeDesc>{t('mainMenu.storyPlayDesc')}</ModeDesc>
+              </ModeText>
             </ModeBtn>
             {/* 꾸미기 상점 — 서버를 쓰지 않아 오프라인에서도 열린다 */}
-            <ModeBtn $c="purple" onClick={() => setShowShop(true)}>
-              <ModeName>{t('mainMenu.shop')}</ModeName>
-              <ModeDesc>{t('mainMenu.shopDesc')}</ModeDesc>
+            <ModeBtn $c="blue" onClick={() => setShowShop(true)}>
+              <SpritePortrait id={FACE.shop} size="md" />
+              <ModeText>
+                <ModeName>{t('mainMenu.shop')}</ModeName>
+                <ModeDesc>{t('mainMenu.shopDesc')}</ModeDesc>
+              </ModeText>
             </ModeBtn>
           </SecondaryGrid>
 
-          {/* 내 정보 — 업적·전당·랭킹·패치노트·자료실.
-              다섯 다 '펼쳐 놓고 들여다보는 것'이라 한 줄에 선다. 자료실은 한동안
-              도움말 줄 오른쪽 끝에 있었는데, 그 줄의 나머지 넷은 '어떻게 노느냐'를
-              알려주는 튜토리얼이고 자료실은 수치표라 결이 달랐다. */}
-          <SectionLabel>{t('mainMenu.myInfo')}</SectionLabel>
-          <UtilRow>
-            <UtilBtn onClick={() => setShowAchievements(true)}>{t('mainMenu.achievements')}</UtilBtn>
-            <UtilBtn onClick={handleHallOfFame} disabled={isOffline}>{t('mainMenu.hallOfFame')}</UtilBtn>
-            <UtilBtn onClick={handleRankings} disabled={isOffline}>{t('mainMenu.rankings')}</UtilBtn>
-            {/* 패치노트는 서버를 쓰지 않는다 → 오프라인에서도 열린다 */}
-            <UtilBtn onClick={() => { setShowPatchNotes(true); setPatchUnread(false); }}>
-              {t('mainMenu.patchNotes')}
-              {patchUnread && <UnreadDot />}
-            </UtilBtn>
-            {/* 자료실도 서버를 안 쓴다 — 오프라인에서도 열린다.
-                넷과 성격이 갈리는 것(내 기록이 아니라 게임의 수치표)은 창틀 색으로 알린다. */}
-            <DocsBtn onClick={() => setDocsTab('single')}>{t('mainMenu.helpDocs')}</DocsBtn>
-          </UtilRow>
-
-          {/* 도움말 — 가이드 3종은 '어떻게 노느냐'. 오른쪽 끝은 이 게임 밖으로
-              나가는 길이라, 셋과 성격이 달라 창틀 색으로 구분한다(자료실이 있던 자리). */}
-          <HelpRow>
-            <HelpBtn onClick={() => { setPendingNav(null); setTutorial('tower'); }}>{t('mainMenu.helpSingle')}</HelpBtn>
-            <HelpBtn onClick={() => { setPendingNav(null); setTutorial('story'); }}>{t('mainMenu.helpStory')}</HelpBtn>
-            <HelpBtn onClick={() => { setPendingNav(null); setTutorial('multi'); }}>{t('mainMenu.helpMulti')}</HelpBtn>
-            <OtherGamesBtn onClick={() => setShowOtherGames(true)}>{t('mainMenu.otherGames')}</OtherGamesBtn>
-          </HelpRow>
+          {/* 아래 두 줄은 '들여다보는 것'과 '배우는 것' — 전부 같은 얇은 창틀로 한 단 더 낮춘다.
+              예전엔 파랑·회색·금색 창틀이 섞여 모드 버튼과 같은 무게로 보였다. */}
+          <Shelf>
+            <ShelfRow>
+              <ShelfLabel>{t('mainMenu.myInfo')}</ShelfLabel>
+              <ShelfBtns>
+                <UtilBtn onClick={() => setShowAchievements(true)}>{t('mainMenu.achievements')}</UtilBtn>
+                <UtilBtn onClick={handleHallOfFame} disabled={isOffline}>{t('mainMenu.hallOfFame')}</UtilBtn>
+                <UtilBtn onClick={handleRankings} disabled={isOffline}>{t('mainMenu.rankings')}</UtilBtn>
+                {/* 패치노트·자료실은 서버를 쓰지 않는다 → 오프라인에서도 열린다 */}
+                <UtilBtn onClick={() => { setShowPatchNotes(true); setPatchUnread(false); }}>
+                  {t('mainMenu.patchNotes')}
+                  {patchUnread && <UnreadDot />}
+                </UtilBtn>
+                <UtilBtn onClick={() => setDocsTab('single')}>{t('mainMenu.helpDocs')}</UtilBtn>
+              </ShelfBtns>
+            </ShelfRow>
+            <ShelfRow>
+              <ShelfLabel>{t('mainMenu.help')}</ShelfLabel>
+              <ShelfBtns>
+                <UtilBtn onClick={() => { setPendingNav(null); setTutorial('tower'); }}>{t('mainMenu.helpSingle')}</UtilBtn>
+                <UtilBtn onClick={() => { setPendingNav(null); setTutorial('story'); }}>{t('mainMenu.helpStory')}</UtilBtn>
+                <UtilBtn onClick={() => { setPendingNav(null); setTutorial('multi'); }}>{t('mainMenu.helpMulti')}</UtilBtn>
+                {/* 이것만 게임 밖으로 나가는 길이라 창틀 색을 달리한다 */}
+                <OtherGamesBtn onClick={() => setShowOtherGames(true)}>{t('mainMenu.otherGames')}</OtherGamesBtn>
+              </ShelfBtns>
+            </ShelfRow>
+          </Shelf>
         </Main>
+        <SpriteParade />
       </Root>
 
       {showAchievements && <AchievementsPanel onClose={() => setShowAchievements(false)} />}
@@ -225,6 +256,7 @@ export const MainMenu = () => {
       {docsTab && <GameDocs initialTab={docsTab} onClose={() => setDocsTab(null)} />}
       {showOtherGames && <OtherGames onClose={() => setShowOtherGames(false)} />}
       {showShop && <StyleShop onClose={() => setShowShop(false)} />}
+      {showSettings && <Settings onClose={() => setShowSettings(false)} />}
     </>
   );
 };
@@ -234,7 +266,7 @@ export const MainMenu = () => {
 // ═══════════════════════════════════════════════════════════════════════════════
 
 const Root = styled(Screen)`
-  ${backdrop()}
+  ${backdrop('easy_loop', 'scene')}
   position: relative;
 `;
 
@@ -243,22 +275,24 @@ const Root = styled(Screen)`
 // 액센트/외곽선으로 마감한 게임 HUD 바로 바꿨다.
 
 
-const LogoMark = styled.div`display: flex; align-items: center; gap: ${SP.sm}; min-width: 0;`;
+const TopBarLeft = styled.div`display: flex; align-items: center; gap: ${SP.sm}; min-width: 0;`;
 
 const LogoImg = styled.img`
-  height: 36px; object-fit: contain; flex-shrink: 0;
-  ${media.mobile} { height: 28px; }
+  display: none;
+  height: 28px; object-fit: contain; flex-shrink: 0;
+  ${lMedia.phoneSm} { display: block; }
 `;
 
-const LogoText = styled.div`
-  ${pixelBold}
-  ${shadowLg}
-  font-size: ${FONT.xl}; color: ${C.gold};
-  white-space: nowrap;
-  ${media.mobile} { display: none; }
-`;
+const TopBarRight = styled.div`display: flex; align-items: center; gap: ${SP.xs}; flex-shrink: 0;`;
 
-const TopBarRight = styled.div`display: flex; align-items: center; gap: ${SP.sm}; min-width: 0;`;
+/** 설정 — 얇은 창틀의 정사각 버튼. 로그아웃(글자만)보다는 한 단 위, 모드 버튼보다는 한참 아래. */
+const GearBtn = styled.button`
+  ${btnThin('plain')}
+  width: 32px; height: 32px; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  color: ${C.text};
+  ${focusRing}
+`;
 
 // 플레이어 정보 — 테두리 없이 그냥 얹는다.
 // 누를 수도 없고 열 수도 없는 표시용이라 칸을 두를 이유가 없다. 창틀을 두르면
@@ -334,150 +368,202 @@ const Main = styled(ScreenBody)`
   ${lMedia.phoneSm} { justify-content: flex-start; }
 `;
 
-// [FREE-TIER] 오프라인 안내
-const OfflineWindow = styled.div`
-  ${win('red')}
-  padding: ${SP.sm} ${SP.md};
-  margin-bottom: ${SP.md};
-  display: flex; flex-direction: column; gap: ${SP.xs};
+// [FREE-TIER] 오프라인 안내 — 얇은 띠. 두꺼운 빨간 창이던 시절엔 화면에서 가장 먼저 읽혔다.
+const OfflineStrip = styled.div`
+  ${winThin('red')}
+  padding: ${SP.xs} ${SP.md};
+  display: flex; align-items: baseline; gap: ${SP.md};
+  ${media.tablet} { flex-direction: column; gap: 2px; }
 `;
 
 const OfflineBadge = styled.div`
   ${pixelText}
-  font-weight: 700;
+  font-weight: 700; flex-shrink: 0;
   font-size: ${FONT.sm}; color: ${C.red};
 `;
 
 const OfflineDesc = styled.div`
   ${pixelText}
-  font-size: ${FONT.sm}; color: ${C.textSub}; line-height: 1.7;
+  font-size: ${FONT.sm}; color: ${C.textSub};
 `;
 
-// ── 모드 선택 (그리드) ───────────────────────────────────────────────────────
-// 세로로 늘어놓으면 화면을 넘기고 가로가 비어 낭비된다.
-// 주력 2종(싱글·멀티)을 위에 2열, 스토리를 아래 줄에 둔다.
+// ── 타이틀 ───────────────────────────────────────────────────────────────────
 
-const PrimaryGrid = styled.div`
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: ${SP.md};
-  margin-bottom: ${SP.md};
-
-  ${media.tablet}   { grid-template-columns: 1fr; gap: ${SP.sm}; }
-  ${lMedia.phoneSm} { grid-template-columns: repeat(2, 1fr); gap: ${SP.sm}; }
+const Hero = styled.div`
+  display: flex; align-items: center; gap: ${SP.lg};
+  margin: ${SP.sm} 0 ${SP.xs};
+  ${media.mobile}   { gap: ${SP.md}; margin: 0; }
+  /* 폰 가로는 세로가 390px 남짓이다 — 타이틀까지 세우면 버튼이 화면 밖으로 밀린다. */
+  ${lMedia.phoneSm} { display: none; }
 `;
 
-/**
- * 아래 줄 — 칸 수를 적지 않는다. `grid-auto-flow: column` + `1fr`라 들어온 버튼 수만큼
- * 균등 분할된다: 지금은 스토리 1칸이 한 줄을 다 쓰고(위 두 칸 폭과 정확히 맞는다),
- * 꾸미기 상점을 하나 더 넣으면 2칸이 되어 위 줄과 함께 2×2가 된다. CSS를 고칠 필요가 없다.
- * 태블릿 세로에서는 위 줄처럼 한 줄에 하나씩 쌓는다.
- */
+const HeroEmblem = styled.img`
+  width: 168px; height: 168px; object-fit: contain; flex-shrink: 0;
+  ${media.tablet} { width: 120px; height: 120px; }
+  ${media.mobile} { width: 88px; height: 88px; }
+`;
+
+const HeroText = styled.div`display: flex; flex-direction: column; min-width: 0;`;
+
+/** 맨바닥(맵) 위에 놓이는 글자라 굵은 글자 + 그림자로 받친다. */
+const HeroTagline = styled.div`
+  ${pixelBold}
+  ${shadowLg}
+  font-size: ${FONT.xxl}; color: ${C.gold}; line-height: 1.2;
+  word-break: keep-all;
+  ${media.tablet} { font-size: ${FONT.xl}; }
+  ${media.mobile} { font-size: ${FONT.lg}; }
+`;
+
+const HeroSub = styled.div`
+  ${pixelBold}
+  font-size: ${FONT.md}; color: ${C.text};
+  margin-top: ${SP.xs};
+  word-break: keep-all;
+  ${media.mobile} { font-size: ${FONT.sm}; }
+`;
+
+// ── 모드 선택 ────────────────────────────────────────────────────────────────
+// 주인공 하나(싱글) + 한 단 낮은 셋(멀티·스토리·상점). 버튼마다 초상 칸에 실제 스프라이트를 세운다 —
+// 글자만 든 상자 넷은 어느 게임의 메뉴인지 말해 주지 않는다.
+
+/** 모드의 얼굴. 스프라이트는 게임 안에서 쓰는 것과 같은 그림이다. */
+const FACE = {
+  single: 6,    // 리자몽 — 타워 디펜스의 '타워'
+  multi: 448,   // 루카리오 — 대전
+  story: 249,   // 루기아 — 성도지방의 전설(엠블럼의 주인공)
+  shop: 352,    // 켈리몬 — 가게 주인
+} as const;
+
+const modeBase = css`
+  ${cursorMark}
+  text-align: left;
+  display: flex; align-items: center; gap: ${SP.md};
+  /* hover에서 떠오르지 않는다. 커서를 드러내는 것으로만 알린다. */
+  &:hover:not(:disabled)  { ${cursorOn} }
+  &:focus-visible         { outline: none; ${cursorOn} }
+`;
+
+const PrimaryBtn = styled.button<{ $c: BtnColor }>`
+  ${p => btn(p.$c)}
+  ${modeBase}
+  padding: ${SP.md} ${SP.lg} ${SP.md} ${CURSOR_GUTTER}px;
+  ${media.mobile}   { padding: ${SP.sm} ${SP.md} ${SP.sm} ${CURSOR_GUTTER}px; }
+  ${lMedia.phoneSm} {
+    padding: ${SP.xs} ${SP.sm} ${SP.xs} ${CURSOR_GUTTER}px;
+    > span:first-child { display: none; }
+  }
+`;
+
+/** 아래 줄 — 셋을 균등 분할한다. 좁아지면 한 줄에 하나씩 쌓는다. */
 const SecondaryGrid = styled.div`
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  gap: ${SP.md};
-  margin-bottom: ${SP.lg};
-
-  ${media.tablet}   { grid-auto-flow: row; grid-auto-columns: auto; gap: ${SP.sm}; }
-  ${lMedia.phoneSm} { grid-auto-flow: column; grid-auto-columns: 1fr; gap: ${SP.sm}; }
+  grid-template-columns: repeat(3, 1fr);
+  gap: ${SP.sm};
+  ${media.tablet}   { grid-template-columns: 1fr; }
+  ${lMedia.phoneSm} { grid-template-columns: repeat(3, 1fr); }
 `;
 
 const ModeBtn = styled.button<{ $c: BtnColor }>`
   ${p => btn(p.$c)}
-  ${cursorMark}
-  padding: ${SP.sm} ${SP.md} ${SP.sm} ${CURSOR_GUTTER}px;
-  text-align: left;
-  display: flex; flex-direction: column; gap: 2px;
-
-  /* hover에서 떠오르지 않는다. 커서를 드러내는 것으로만 알린다. */
-  &:hover:not(:disabled)  { ${cursorOn} }
-  &:focus-visible         { outline: none; ${cursorOn} }
-
-  ${lMedia.phoneSm} { padding: ${SP.xs} ${SP.sm} ${SP.xs} ${CURSOR_GUTTER}px; }
+  ${modeBase}
+  gap: ${SP.sm};
+  padding: ${SP.sm} ${SP.sm} ${SP.sm} ${CURSOR_GUTTER}px;
+  ${lMedia.phoneSm} {
+    padding: ${SP.xs} ${SP.sm} ${SP.xs} ${CURSOR_GUTTER}px;
+    > span:first-child { display: none; }
+  }
 `;
 
-const ModeName = styled.span`
+const ModeText = styled.span`display: flex; flex-direction: column; gap: 2px; min-width: 0;`;
+
+/** 싱글 플레이 버튼 오른쪽의 맵 그림 석 장. 넓은 화면에서만 — 좁으면 글자 자리를 먹는다. */
+const MENU_MAPS = ['medium_multi_s', 'medium_merge', 'hard_dual_path'] as const;
+
+const MapStrip = styled.span`
+  margin-left: auto; flex-shrink: 0;
+  display: flex; gap: ${SP.xs};
+  ${media.tablet} { display: none; }
+  ${lMedia.tablet} { display: none; }
+`;
+
+const MapShot = styled.img`
+  display: block;
+  width: 120px; height: 80px; object-fit: cover;
+  border: ${SCALE}px solid ${C.ink};
+`;
+
+const ModeName = styled.span<{ $big?: boolean }>`
   ${pixelBold}
-  ${shadowLg}
-  font-size: ${FONT.xl}; color: ${C.text}; line-height: 1.2;
-  ${lMedia.phoneSm} { font-size: ${FONT.sm}; }
+  ${p => p.$big && shadowLg}
+  font-size: ${p => (p.$big ? FONT.xxl : FONT.lg)}; color: ${C.text}; line-height: 1.2;
+  word-break: keep-all;
+  ${media.mobile}   { font-size: ${p => (p.$big ? FONT.xl : FONT.md)}; }
+  ${lMedia.phoneSm} { font-size: ${p => (p.$big ? FONT.md : FONT.sm)}; text-shadow: 1px 1px 0 ${C.ink}; }
 `;
 
 const ModeDesc = styled.span`
   ${pixelText}
   font-size: ${FONT.sm}; color: ${C.textSub}; line-height: 1.5;
+  word-break: keep-all;
   ${lMedia.phoneSm} { display: none; }
 `;
 
-// ── 구역 라벨 ────────────────────────────────────────────────────────────────
-// uppercase + letter-spacing 0.2em 조합(eyebrow)을 걷어내고, 라벨 옆으로 선이
-// 뻗는 게임 목록 머리글로 바꿨다.
+// ── 선반 — 내 정보 · 도움말 ──────────────────────────────────────────────────
+// 한 창 안에 두 줄. 줄마다 왼쪽에 머리글, 오른쪽에 얇은 버튼들.
 
+const Shelf = styled.div`
+  ${win('plain')}
+  display: flex; flex-direction: column; gap: ${SP.sm};
+  padding: ${SP.sm} ${SP.md};
+  ${lMedia.phoneSm} { padding: ${SP.xs} ${SP.sm}; gap: ${SP.xs}; }
+`;
 
-/* 업적·전당·랭킹·패치노트 + 자료실 = 한 줄 5칸. 좁아지면 2열로 접고,
-   자료실만 한 줄을 다 쓴다 (5개를 2열에 넣으면 마지막 칸이 혼자 왼쪽에 남아
-   빠뜨린 것처럼 보인다). */
-const UtilRow = styled.div`
-  display: grid; grid-template-columns: repeat(5, 1fr); gap: ${SP.sm};
-  margin-bottom: ${SP.md};
-  ${media.mobile} { grid-template-columns: repeat(2, 1fr); }
+const ShelfRow = styled.div`
+  display: flex; align-items: center; gap: ${SP.md};
+  ${media.tablet} { flex-direction: column; align-items: stretch; gap: ${SP.xs}; }
+`;
+
+const ShelfLabel = styled.div`
+  ${pixelBold}
+  flex: 0 0 64px;
+  font-size: ${FONT.sm}; color: ${C.gold};
+  white-space: nowrap;
+  ${media.tablet} { flex: none; }
+`;
+
+const ShelfBtns = styled.div`
+  flex: 1; min-width: 0;
+  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: ${SP.xs};
+  ${media.tablet} { grid-auto-flow: row; grid-template-columns: repeat(2, 1fr); }
 `;
 
 const UtilBtn = styled.button`
-  ${btn('blue')}
+  ${btnThin('plain')}
   ${pixelText}
   position: relative;
-  padding: ${SP.sm} ${SP.xs};
+  /* 얇은 창틀은 테두리가 6px뿐이라 세로 여백을 직접 줘야 한다. */
+  padding: ${SP.xs} ${SP.xs};
   font-size: ${FONT.sm}; color: ${C.text};
-  text-align: center;
-  /* 5열이라 좁은 화면에서 긴 한글 라벨이 단어 단위로 줄바꿈되게 */
-  word-break: keep-all; line-height: 1.4;
-`;
-
-/** 자료실 — 넷과 성격이 다르니 창틀 색으로 구분한다(같은 줄, 오른쪽 끝). */
-const DocsBtn = styled(UtilBtn)`
-  ${btn('gold')}
-  padding: ${SP.sm} ${SP.xs};
-  color: ${C.gold};
-  ${media.mobile} { grid-column: 1 / -1; }
+  text-align: center; word-break: keep-all; line-height: 1.4;
 `;
 
 // 패치노트 미확인 표시 — 텍스트 배치를 건드리지 않도록 절대 위치로 띄운다.
 // 글로우 없이 각진 점 + 깜빡임으로.
 const UnreadDot = styled.span`
-  position: absolute; top: 2px; right: 2px;
+  position: absolute; top: -3px; right: -3px;
   width: 9px; height: 9px;
   background: ${C.red};
   border: 3px solid ${C.ink};
   animation: blink 1s steps(1, end) infinite;
 `;
 
-/* 가이드 3종 + 다른 게임 = 한 줄 4칸. 좁아지면 2×2로 접는다. */
-const HelpRow = styled.div`
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: ${SP.sm};
-  ${media.mobile} { grid-template-columns: repeat(2, 1fr); }
-`;
-
-const HelpBtn = styled.button`
-  ${btnThin('plain')}
-  ${pixelText}
-  /* 얇은 창틀은 테두리가 6px뿐이라 세로 여백을 직접 줘야 한다.
-     0으로 두면 글자가 위아래 테두리에 붙는다. */
-  padding: ${SP.sm} ${SP.xs};
-  font-size: ${FONT.sm}; color: ${C.textSub};
-  text-align: center; word-break: keep-all; line-height: 1.4;
-`;
-
 /**
  * 교차 홍보 — 만든 사람의 다른 게임 (modals/OtherGames.tsx).
- *
- * 가이드 셋과 같은 줄이되 창틀 색이 다르다. 저 셋은 이 게임 안으로 들어가는
- * 길이고 이것만 밖으로 나가는 길이라, 같은 회색으로 두면 잘못 누른다.
+ * 이것만 게임 밖으로 나가는 길이라, 같은 회색으로 두면 잘못 누른다.
  */
-const OtherGamesBtn = styled(HelpBtn)`
+const OtherGamesBtn = styled(UtilBtn)`
   ${btnThin('gold')}
-  padding: ${SP.sm} ${SP.xs};
+  padding: ${SP.xs} ${SP.xs};
   color: ${C.gold};
 `;

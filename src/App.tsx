@@ -349,7 +349,8 @@ function App() {
       <Route path="*" element={<Navigate to={user ? "/" : "/login"} replace />} />
     </Routes>
     </Suspense>
-    {location.pathname !== '/game' && <FloatingSettings />}
+    {/* 떠 있는 설정 버튼 — 로그인과 메인 메뉴는 상단에 자기 설정 버튼이 있어 겹치지 않게 뺀다. */}
+    {!['/game', '/', '/login'].includes(location.pathname) && <FloatingSettings />}
     {/* alert() 대체 — 라우트 밖 최상단에 한 번만 둔다(화면 전환에도 살아남아야 함) */}
     <ToastHost />
     </>

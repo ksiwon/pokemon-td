@@ -7,7 +7,7 @@
 // 점이다. 원본은 scripts/genUiFrames.mjs 가 생성한다.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { css } from 'styled-components';
+import { css, keyframes } from 'styled-components';
 import { C, SCALE, SP, FONT_STACK } from './tokens';
 
 /** 창틀 PNG의 나인슬라이스 모서리 크기(art px). 생성기의 NORMAL/THIN과 맞춘다. */
@@ -149,31 +149,72 @@ export const winThin = (color: WinColor = 'plain') => css`
 `;
 
 /**
- * 페이지 배경 — 게임 맵을 어둡게 깔고 그 위에 스크림을 덮는다.
+ * 스크림 세기 — 맵이 얼마나 비치는가.
+ *  · scene : 랜딩(로그인·메인 메뉴). 맵이 '장면'으로 읽혀야 한다.
+ *  · quiet : 목록·설정처럼 글이 많은 화면. 맵은 배경 그림으로만 남는다.
+ */
+export type BackdropTone = 'scene' | 'quiet';
+const VEIL: Record<BackdropTone, number> = { scene: 52, quiet: 76 };
+
+/** 맵 썸네일의 원본 크기(px). 아래 배율 계산의 기준. */
+const THUMB_W = 480;
+const THUMB_H = 322;
+/** 카메라가 한쪽으로 움직이는 거리(px). 배율 단계마다 이만큼의 여유를 남겨 둔다. */
+const PAN = 48;
+
+/**
+ * 맵을 **정수 배율로만** 키운다.
+ *
+ * 예전에는 `cover` 로 깔았다. 그러면 480px 그림이 화면 폭에 맞춰 2.67배, 3.3배 같은 어중간한
+ * 배율로 늘어나 도트가 칸마다 다른 굵기로 뭉개졌다 — 도트 그림이 아니라 저해상도 사진처럼 보였고,
+ * 그게 "대충 만든 배경"으로 읽혔다. 3배·4배·5배·6배 중 화면을 덮는 가장 작은 배율을 고르면
+ * 도트 한 칸이 정확히 n×n 픽셀이 되어 또렷하다(창틀의 SCALE 3과 같은 문법).
+ */
+const tier = (n: number) => `background-size: ${THUMB_W * n}px ${THUMB_H * n}px;`;
+const fits = (n: number) => `(min-width: ${THUMB_W * n - PAN * 2 + 1}px), (min-height: ${THUMB_H * n + 1}px)`;
+
+/** 카메라가 맵 위를 천천히 훑는다. 부드럽게 미끄러지지 않고 도트 단위로 딱딱 옮겨 간다. */
+const backdropPan = keyframes`
+  from { background-position: calc(50% - ${PAN}px) 50%; }
+  to   { background-position: calc(50% + ${PAN}px) 50%; }
+`;
+
+/**
+ * 페이지 배경 — 게임 맵을 깔고 그 위에 스크림을 덮는다.
  *
  * 장식용 파티클(별똥별) 대신 실제 게임 자산을 쓴다. 포케로그도 메뉴 뒤에 게임
- * 화면을 보여준다. 썸네일(480×320, 10~20KB)을 pixelated로 확대하므로 대역폭
- * 부담이 없고, 확대된 도트가 오히려 의도된 질감으로 읽힌다.
+ * 화면을 보여준다. 썸네일(480×322, 10~20KB)이라 대역폭 부담이 없다.
  *
- * 화면 Root에 붙여 쓴다. 내용이 위에 오도록 자식들은 position/z-index를 갖는다.
+ * 화면 Root에 붙여 쓴다.
  */
-export const backdrop = (map = 'easy_loop') => css`
+export const backdrop = (map = 'easy_loop', tone: BackdropTone = 'quiet') => css`
+  /* 쌓임 맥락을 여기서 만든다. 이게 없으면 아래 두 겹(z-index 음수)이 화면 자신의
+     불투명 배경 **뒤로** 숨는다 — 메인 메뉴가 그래서 한동안 단색이었다. */
+  isolation: isolate;
+  background: none;
   &::before {
     content: '';
     position: fixed;
     inset: 0;
-    z-index: -2;
-    background: url('/images/maps/thumbs/${map}.webp') center / cover no-repeat;
+    z-index: -3;
+    background: ${C.bg} url('/images/maps/thumbs/${map}.webp') 50% 50% no-repeat;
+    ${tier(3)}
+    @media ${fits(3)} { ${tier(4)} }
+    @media ${fits(4)} { ${tier(5)} }
+    @media ${fits(5)} { ${tier(6)} }
+    @media ${fits(6)} { ${tier(8)} }
     image-rendering: pixelated;
+    @media (prefers-reduced-motion: no-preference) {
+      animation: ${backdropPan} 64s steps(${(PAN * 2) / SCALE}, end) infinite alternate;
+    }
   }
-  /* 스크림 — 맵이 UI를 이기지 않게 눌러준다 */
+  /* 스크림 — 맵이 UI를 이기지 않게 눌러준다. 바탕색을 섞은 한 겹(색 리터럴 없이 토큰에서). */
   &::after {
     content: '';
     position: fixed;
     inset: 0;
-    z-index: -1;
-    background: ${C.bg};
-    opacity: 0.86;
+    z-index: -2;
+    background: color-mix(in srgb, ${C.bg} ${VEIL[tone]}%, transparent);
   }
 `;
 
