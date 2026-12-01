@@ -2024,6 +2024,26 @@ class MultiplayerService {
     return out;
   }
 
+  /**
+   * 결과 화면에 보여 줄 변화량 — **끝난 판에서만** 부른다.
+   *
+   * 서버에 적힌 값(ratingChange)이 있으면 그것을, 없으면 같은 순수 함수로 지금 계산한 값을 준다.
+   * 변화량은 각자가 결과 창을 닫을 때(finalizeGame) 비로소 적히기 때문에, 창이 떠 있는 동안에는
+   * 아직 닫지 않은 사람의 칸이 비어 있었다 — 특히 상대가 먼저 나가 혼자 남은 사람은 자기 칸이
+   * 끝까지 "—"였다(값은 닫을 때 맞게 정산됐다). 판이 끝났으면 계산값이 곧 기록될 값이다.
+   */
+  ratingChangesForDisplay(players: PlayerGameState[], rankings: string[]): Map<string, number> {
+    const out = new Map<string, number>();
+    if (isLocalRtdb()) return out; // AI 대전은 레이팅이 없다
+    const computed = this.computeRatingChanges({ players, rankings } as MultiplayerGameState);
+    for (const p of this.normalizePlayers(players)) {
+      if (isAIPlayerId(p.userId)) continue;
+      const v = p.ratingChange ?? computed.get(p.userId);
+      if (v !== undefined && v !== null) out.set(p.userId, v);
+    }
+    return out;
+  }
+
   /** 변화량을 gameStates 에 적는다(결과 화면 표시용). 이미 적힌 사람은 건드리지 않는다. rating 필드는 절대 안 바꾼다. */
   private async recordRatingChanges(roomId: string, changes: Map<string, number>, only?: string): Promise<void> {
     if (changes.size === 0) return;
@@ -2185,12 +2205,13 @@ class MultiplayerService {
     return Object.values(raw).filter(Boolean) as PlayerGameState[];
   }
 
-  onGameStateUpdate(roomId: string, callback: (players: PlayerGameState[]) => void): () => void {
+  onGameStateUpdate(roomId: string, callback: (players: PlayerGameState[], rankings: string[]) => void): () => void {
     const gsRef = ref(rtdb, `gameStates/${roomId}`);
     return onValue(gsRef, (snapshot) => {
-      if (!snapshot.exists()) { callback([]); return; }
+      if (!snapshot.exists()) { callback([], []); return; }
       const gs = snapshot.val();
-      callback(this.normalizePlayers(gs.players));
+      // rankings(탈락 순서)도 같이 준다 — 결과 화면이 변화량을 미리 계산하는 데 쓴다(ratingChangesForDisplay).
+      callback(this.normalizePlayers(gs.players), this.normalizeRankings(gs.rankings));
     });
   }
 

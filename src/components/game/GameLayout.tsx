@@ -172,6 +172,7 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
   const [showSettings,      setShowSettings]      = useState(false);
   const [showHamMenu,       setShowHamMenu]       = useState(false);
   const [finalPlayers,      setFinalPlayers]      = useState<PlayerGameState[]>([]);
+  const [finalRankings,     setFinalRankings]     = useState<string[]>([]);
 
   // ── Multiplayer ───────────────────────────────────────────────
   const multiRoomId   = multiplayerService.getCurrentRoomId();
@@ -671,13 +672,14 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
   // 수정: onGameStateUpdate + alivePlayers.length <= 1 방식으로 복원 (v1.21 동일)
   useEffect(() => {
     if (!multiRoomId) return;
-    const unsubscribe = multiplayerService.onGameStateUpdate(multiRoomId, (players) => {
+    const unsubscribe = multiplayerService.onGameStateUpdate(multiRoomId, (players, rankings) => {
       const alivePlayers = players.filter(p => p.isAlive);
       // 한 명만 남았거나, **살아 있는 사람이 없으면** 끝이다. 뒤쪽 조건이 없으면 AI 대전에서
       // 내가 먼저 탈락했을 때 남은 AI끼리 끝날 때까지 결과 화면이 뜨지 않는다.
       if ((alivePlayers.length <= 1 && players.length > 1) || noHumanLeft(players)) {
         gameEndedRef.current = true;
         setFinalPlayers(players);
+        setFinalRankings(rankings);
         if (!gameOverClosedRef.current) setShowGameOverModal(true);
         import("../../services/AIPlayer").then(({ aiPlayerManager }) => aiPlayerManager.stopAll());
       }
@@ -1071,6 +1073,7 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
         <MultiplayerGameOverModal
           roomId={multiRoomId}
           players={finalPlayers}
+          rankings={finalRankings}
           myUserId={user.uid}
           onClose={async () => {
             gameOverClosedRef.current = true;

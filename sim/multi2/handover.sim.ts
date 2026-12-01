@@ -239,8 +239,21 @@ describe('유저 대전 — 이탈 자리 AI 인수', () => {
     expect(ch.has('ai_medium_sub_1')).toBe(false);
     expect([...ch.values()].reduce((a, b) => a + b, 0)).toBe(0);
 
+    // 결과 창에 보여 줄 값 — 서버에 적힌 것이 있으면 그것, 없으면 계산값. 창을 아직 안 닫은 사람의 칸이 비지 않는다.
+    //   (h1 은 나갈 때 −32 가 적혔고, h2·h3 는 아직 아무도 창을 닫지 않아 비어 있는 상태)
+    const atModal = gs.players.map(p => (p.userId === 'h1' ? { ...p, ratingChange: -32 } : p));
+    const shown: Map<string, number> = ms.ratingChangesForDisplay(atModal, gs.rankings);
+    expect(shown.get('h1')).toBe(-32);
+    expect(shown.get('h2')).toBe(0);
+    expect(shown.get('h3')).toBe(32);
+    expect(shown.has('ai_medium_sub_1')).toBe(false);
+    // 적힌 값이 계산값과 다르면(이론상 없지만) 적힌 값이 이긴다 — 화면이 서버 기록과 어긋나지 않게.
+    const recorded = gs.players.map(p => (p.userId === 'h3' ? { ...p, ratingChange: 30 } : p));
+    expect(ms.ratingChangesForDisplay(recorded, gs.rankings).get('h3')).toBe(30);
+
     // 사람이 한 명뿐이면(상대가 전부 AI) 레이팅이 움직이지 않는다.
     const solo = { ...gs, players: [mk('h3', true, 1), mk('ai_easy_1', false, 2)], rankings: ['ai_easy_1'] } as unknown as MultiplayerGameState;
     expect(ms.computeRatingChanges(solo).size).toBe(0);
+    expect(ms.ratingChangesForDisplay(solo.players, solo.rankings).size).toBe(0);
   }, 60_000);
 });
