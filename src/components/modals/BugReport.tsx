@@ -23,10 +23,17 @@ const TO = 'getosukuri@gmail.com';
 
 const MAX_TITLE = 60;
 const MAX_BODY = 2000;
+const MAX_EMAIL = 100;
+/** 답장 받을 메일 모양 검사 — 빈 칸은 통과(선택 칸), 적었으면 이 모양이어야 보낸다 */
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** 사람이 안 적어 주는 것들. 개인을 가릴 것은 담지 않는다 — 판·언어·창 크기·브라우저까지 */
-function machine(language: string): string {
+/**
+ * 사람이 안 적어 주는 것들. 개인을 가릴 것은 담지 않는다 — 판·언어·창 크기·브라우저까지.
+ * 단 맨 앞의 「답장 받을 메일」은 플레이어가 스스로 적은 경우에만 채워진다.
+ */
+function machine(language: string, replyTo: string): string {
   return [
+    `답장 받을 메일: ${replyTo || '안 적음'}`,
     `판 ${__APP_VERSION__}`,
     `언어 ${language}`,
     `창 ${window.innerWidth}×${window.innerHeight}`,
@@ -43,6 +50,7 @@ export const BugReport: React.FC<BugReportProps> = ({ onClose }) => {
   const [formData, setFormData] = useState({
     subject: '',
     message: '',
+    email: '',
   });
   const [isSending, setIsSending] = useState(false);
 
@@ -51,11 +59,14 @@ export const BugReport: React.FC<BugReportProps> = ({ onClose }) => {
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
+  const replyTo = formData.email.trim();
+  const emailInvalid = replyTo !== '' && !EMAIL_RE.test(replyTo);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const subject = formData.subject.trim();
     const message = formData.message.trim();
-    if (isSending || !subject || !message) return;
+    if (isSending || !subject || !message || emailInvalid) return;
     setIsSending(true);
 
     try {
@@ -69,14 +80,20 @@ export const BugReport: React.FC<BugReportProps> = ({ onClose }) => {
           template_params: {
             name: '아이기스 플레이어',
             title: `[아이기스] ${subject.slice(0, MAX_TITLE)}`,
-            message: `${message.slice(0, MAX_BODY)}\n\n────────\n${machine(language)}`,
+            message: `${message.slice(0, MAX_BODY)}\n\n────────\n${machine(language, replyTo)}`,
             to_email: TO,
+            reply_to: replyTo,
           },
         }),
       });
       if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
 
-      showToast(t('settings.bugReportSuccess'), 'success');
+      showToast(
+        replyTo
+          ? t('settings.bugReportSuccessEmail', { email: replyTo })
+          : t('settings.bugReportSuccess'),
+        'success',
+      );
       onClose();
     } catch (error) {
       console.error('Email sending failed:', error);
@@ -124,7 +141,27 @@ export const BugReport: React.FC<BugReportProps> = ({ onClose }) => {
               />
             </FormGroup>
 
-            <SubmitButton type="submit" disabled={isSending}>
+            <FormGroup>
+              <Label htmlFor="bug-email">{t('settings.bugEmail')}</Label>
+              <Input
+                type="email"
+                id="bug-email"
+                name="email"
+                autoComplete="email"
+                value={formData.email}
+                onChange={handleChange}
+                maxLength={MAX_EMAIL}
+                placeholder={t('settings.bugEmailPlaceholder')}
+                aria-invalid={emailInvalid}
+                aria-describedby={emailInvalid ? 'bug-email-error' : undefined}
+              />
+              {emailInvalid && <FieldError id="bug-email-error">{t('settings.bugEmailInvalid')}</FieldError>}
+            </FormGroup>
+
+            {/* 보내기 전에 늘 보이게 — 답이 늦을 수 있다는 것과, 메일을 남기면 고친 뒤 알려 준다는 것 */}
+            <Notice>{t('settings.bugNotice')}</Notice>
+
+            <SubmitButton type="submit" disabled={isSending || emailInvalid}>
               {isSending ? t('settings.bugSending') : t('settings.bugSend')}
             </SubmitButton>
           </Form>
@@ -186,6 +223,23 @@ const TextArea = styled.textarea`
 
   ${focusRing}
   &::placeholder { color: ${C.textDim}; }
+`;
+
+/** 잘못된 메일 — 칸 바로 아래에 작게 */
+const FieldError = styled.span`
+  ${pixelText}
+  font-size: ${FONT.sm};
+  color: ${C.red};
+`;
+
+/** 대학원생 안내 — 보내기 버튼 바로 위, 흐린 글씨로 */
+const Notice = styled.p`
+  ${pixelText}
+  margin: 0;
+  font-size: ${FONT.sm};
+  line-height: 1.5;
+  color: ${C.textDim};
+  word-break: keep-all;
 `;
 
 const SubmitButton = styled.button`

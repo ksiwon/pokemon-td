@@ -38,7 +38,6 @@ import { Rankings } from '../modals/Rankings';
 import { TutorialModal, hasTowerTutorialSeen, hasMultiTutorialSeen, hasStoryTutorialSeen } from '../modals/TutorialModal';
 import { PatchNotes, hasUnreadPatchNotes } from '../modals/PatchNotes';
 import { GameDocs, DocsTab } from '../modals/GameDocs';
-import { OtherGames } from '../modals/OtherGames';
 import { StyleShop } from '../modals/StyleShop';
 import { Settings } from '../modals/Settings';
 import { mapThumbnailById } from '../../data/maps';
@@ -64,8 +63,6 @@ export const MainMenu = () => {
   const [showHallOfFame, setShowHallOfFame] = useState(false);
   const [showRankings, setShowRankings] = useState(false);
   const [showPatchNotes, setShowPatchNotes] = useState(false);
-  /** “이런 게임은 어떠세요?” — 같은 사람이 만든 나머지 둘 (modals/OtherGames.tsx) */
-  const [showOtherGames, setShowOtherGames] = useState(false);
   // 안 본 최신 패치가 있으면 버튼에 점 표시. 모달을 열면 읽음 처리되므로 여기서 내린다.
   const [patchUnread, setPatchUnread] = useState(hasUnreadPatchNotes);
   const [tutorial, setTutorial] = useState<'tower' | 'multi' | 'story' | null>(null);
@@ -236,7 +233,10 @@ export const MainMenu = () => {
                 <UtilBtn onClick={() => { setPendingNav(null); setTutorial('story'); }}>{t('mainMenu.helpStory')}</UtilBtn>
                 <UtilBtn onClick={() => { setPendingNav(null); setTutorial('multi'); }}>{t('mainMenu.helpMulti')}</UtilBtn>
                 {/* 이것만 게임 밖으로 나가는 길이라 창틀 색을 달리한다 */}
-                <OtherGamesBtn onClick={() => setShowOtherGames(true)}>{t('mainMenu.otherGames')}</OtherGamesBtn>
+                <OtherGamesBtn as="a" href={OTHER_GAMES_URL} target="_blank" rel="noopener noreferrer"
+                  title={t('mainMenu.otherGamesSub')}>
+                  {t('mainMenu.otherGames')}
+                </OtherGamesBtn>
               </ShelfBtns>
             </ShelfRow>
           </Shelf>
@@ -254,7 +254,6 @@ export const MainMenu = () => {
           onOpenDocs={tab => { setTutorial(null); setPendingNav(null); setDocsTab(tab); }} />
       )}
       {docsTab && <GameDocs initialTab={docsTab} onClose={() => setDocsTab(null)} />}
-      {showOtherGames && <OtherGames onClose={() => setShowOtherGames(false)} />}
       {showShop && <StyleShop onClose={() => setShowShop(false)} />}
       {showSettings && <Settings onClose={() => setShowSettings(false)} />}
     </>
@@ -563,11 +562,17 @@ const UnreadDot = styled.span`
 `;
 
 /**
- * 교차 홍보 — 만든 사람의 다른 게임 (modals/OtherGames.tsx).
+ * 교차 홍보 — 만든 사람의 게임 모음. 예전엔 게임 몇 개를 띄우는 창이었는데,
+ * 게임이 늘 때마다 저장소마다 목록을 고쳐야 해서 모음 페이지 하나로 보낸다(새 탭).
  * 이것만 게임 밖으로 나가는 길이라, 같은 회색으로 두면 잘못 누른다.
  */
+const OTHER_GAMES_URL = 'https://siwon.it.kr/games';
+
 const OtherGamesBtn = styled(UtilBtn)`
   ${btnThin('gold')}
   padding: ${SP.xs} ${SP.xs};
   color: ${C.gold};
+  /* <a>로 그려지므로 밑줄을 걷고, 버튼과 같은 자리에 같은 모양으로 선다 */
+  text-decoration: none;
+  display: block;
 `;

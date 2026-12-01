@@ -371,7 +371,12 @@
     "bugMessagePlaceholder": "버그 내용 및 재현 방법을 입력하세요",
     "bugSend": "제보하기",
     "bugSending": "전송 중...",
-    "bugReportSuccess": "버그 제보가 성공적으로 전송되었습니다!",
+    "bugEmail": "답장 받을 메일 (선택)",
+    "bugEmailPlaceholder": "고친 뒤 알림을 받고 싶으면 적어 주세요",
+    "bugEmailInvalid": "메일 주소 모양이 아닙니다",
+    "bugNotice": "만든 사람이 대학원생이라 확인과 수정이 늦을 수 있습니다. 메일을 남기시면 고친 뒤 알려 드립니다.",
+    "bugReportSuccess": "보냈습니다. 읽고 고치겠습니다.\n대학원생이라 답이 조금 늦을 수 있습니다.",
+    "bugReportSuccessEmail": "보냈습니다. 고치면 {email}로 알려 드리겠습니다.\n대학원생이라 답이 조금 늦을 수 있습니다.",
     "bugReportFail": "버그 제보 전송에 실패했습니다. 이메일(getosukuri@gmail.com)로 직접 제보해 주시면 감사하겠습니다.",
     "dangerZone": "위험 구역"
   },
@@ -967,6 +972,7 @@
     "helpMulti": "멀티 플레이 가이드",
     "helpDocs": "자료실",
     "otherGames": "이런 게임은 어떠세요?",
+    "otherGamesSub": "만든 사람의 게임 모음 · siwon.it.kr/games",
     "gameTitle": "포켓몬 아이기스",
     "ratingLabel": "⭐ Rating: {rating}",
     "offlineBadge": "오프라인 모드",
@@ -1608,29 +1614,6 @@
       "pveRate": "AI 대전 보상 비율",
       "subAi": "이탈 자리를 이어받는 AI 난이도 (성장 효율)",
       "modesFoot": "AI 대전은 이 기기 안에서만 진행되어 오프라인에서도 플레이할 수 있으며, 레이팅과 멀티 승리 업적에는 반영되지 않습니다. 유저 대전은 사람 2명 이상이 모여야 시작됩니다. 게임 중에 나간 사람의 자리는 포켓몬·골드·라이프를 그대로 넘겨받은 AI가 이어받고, 나간 사람의 레이팅은 그 시점 순위로 정산됩니다. 레이팅은 사람끼리의 순위로만 계산합니다. 판이 끝나고 받는 코인과 별조각은 메인 메뉴의 꾸미기 상점에서 칭호와 이름표 테두리를 사는 데 쓰며, 전투에는 영향을 주지 않습니다."
-    }
-  },
-  "otherGames": {
-    "title": "이런 게임은 어떠세요?",
-    "intro": "같은 사람이 만든 포켓몬 웹 게임입니다. 설치 없이 브라우저에서 바로 열립니다.",
-    "open": "새 탭에서 열기",
-    "footnote": "모두 비공식·비영리 팬 게임입니다. 관련 상표와 저작물은 각 권리자의 것입니다.",
-    "games": {
-      "pokuiz": {
-        "line": "포켓몬 퀴즈와 실시간 파티 게임 — 속도전·캐치마인드·라이어 게임"
-      },
-      "aegis": {
-        "line": "포켓몬 타워 디펜스 X TFT 게임"
-      },
-      "radiant": {
-        "line": "포켓몬 플래티넘을 브라우저에서 3D로"
-      },
-      "pokerhythm": {
-        "line": "포켓몬 BGM 리듬게임"
-      },
-      "cosmic": {
-        "line": "포켓몬 하트골드를 브라우저에서 3D로"
-      }
     }
   },
   "cosmetics": {

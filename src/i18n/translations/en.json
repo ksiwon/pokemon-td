@@ -371,7 +371,12 @@
     "bugMessagePlaceholder": "Enter bug details and reproduction steps",
     "bugSend": "Submit",
     "bugSending": "Sending...",
-    "bugReportSuccess": "Bug report sent successfully!",
+    "bugEmail": "Reply email (optional)",
+    "bugEmailPlaceholder": "Leave it if you'd like to hear back once it's fixed",
+    "bugEmailInvalid": "That doesn't look like an email address.",
+    "bugNotice": "The developer is a grad student, so fixes may take a while. Leave your email if you'd like to hear back once it's fixed.",
+    "bugReportSuccess": "Sent. I'll read it and fix it.\nReplies may be slow — I'm a grad student.",
+    "bugReportSuccessEmail": "Sent. I'll let you know at {email} once it's fixed.\nReplies may be slow — I'm a grad student.",
     "bugReportFail": "Failed to send bug report. Please contact us directly at getosukuri@gmail.com.",
     "dangerZone": "Danger Zone"
   },
@@ -934,7 +939,8 @@
     "helpStory": "Story Mode Guide",
     "helpMulti": "Multiplayer Guide",
     "helpDocs": "Reference",
-    "otherGames": "Looking for another game?",
+    "otherGames": "More games like this",
+    "otherGamesSub": "The developer's game collection · siwon.it.kr/games",
     "gameTitle": "Pokémon Aegis",
     "ratingLabel": "⭐ Rating: {rating}",
     "offlineBadge": "Offline Mode",
@@ -1608,29 +1614,6 @@
       "pveRate": "vs AI reward rate",
       "subAi": "Difficulty of the AI that takes over a leaver (growth rate)",
       "modesFoot": "vs AI runs entirely on this device, so it works offline; it does not affect rating or multiplayer win achievements. vs Players needs at least 2 people to start. When someone leaves mid-game, an AI inherits their Pokémon, gold and lives, and the leaver's rating is settled at their rank at that moment. Rating is computed from the ranking among human players only. The coins and star shards you receive when a match ends are spent in the Style Shop on the main menu for titles and nameplate frames; they never affect battles."
-    }
-  },
-  "otherGames": {
-    "title": "Looking for another game?",
-    "intro": "Pokémon web games by the same author. Nothing to install — they open straight in the browser.",
-    "open": "Opens in a new tab",
-    "footnote": "All of these are unofficial, non-commercial fan games. Related trademarks and works belong to their respective owners.",
-    "games": {
-      "pokuiz": {
-        "line": "Pokémon quizzes and real-time party games — speed quiz, draw-and-guess, liar game"
-      },
-      "aegis": {
-        "line": "Pokémon Tower Defense X TFT"
-      },
-      "radiant": {
-        "line": "Pokémon Platinum in 3D, in your browser"
-      },
-      "pokerhythm": {
-        "line": "A Pokémon BGM rhythm game"
-      },
-      "cosmic": {
-        "line": "Pokémon HeartGold in 3D, in your browser"
-      }
     }
   },
   "cosmetics": {
