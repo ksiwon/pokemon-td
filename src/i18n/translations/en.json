@@ -1503,6 +1503,22 @@
       "changed": "Changed",
       "fixed": "Fixed"
     },
+    "v3_2": {
+      "pause": "Added a pause button to Single and Story. It stops enemies, spawns and the clock.",
+      "placeCancel": "You can now cancel placing or moving a tower with the cancel button or ESC. Paid placements are refunded.",
+      "bugReportMail": "Bug reports can now include an email address for a reply (optional).",
+      "gameTime": "Enemy spawn spacing now stays the same at any game speed. Clear time counts only game time during waves.",
+      "walletAccount": "Your wallet and styles are now tied to the account you log in with, so several accounts on one device no longer share currency.",
+      "otherGames": "\"More games like this\" now opens the creator's game collection (siwon.it.kr/games).",
+      "status": "Confused enemies can no longer attack towers, burn halves enemy attack, and enemies get a short break from freeze and sleep right after one wears off.",
+      "arenaStatus": "In multiplayer, paralysis now fails one attack in four and freeze lasts its full 3 seconds.",
+      "fullTeam": "Fixed the 20G entry fee being taken when you already had six Pokémon.",
+      "evolveRefund": "Fixed the evolution item's cost being lost when an evolution failed. It is now refunded.",
+      "sellPrice": "Fixed the sell confirmation showing a lower price than you actually get.",
+      "rejoin": "Fixed waves going out of step when rejoining a multiplayer match.",
+      "offlineLogin": "Fixed the wallet and styles resetting to zero on the first login from a device that had been played offline.",
+      "bugReportButton": "Fixed the bug report's Send button being cut off on short screens, and input boxes zooming in on phones."
+    },
     "v3_1": {
       "tdOnly": "Aegis is now tower defense only. The Pokémon quizzes moved to a new site, Pokuiz (pokuiz.siwon.it.kr), and Mini Pocket has been retired.",
       "pve": "Added vs AI to multiplayer. Start right away on your own, even offline. Rating does not change and rewards are half of vs Players.",

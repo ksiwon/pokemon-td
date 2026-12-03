@@ -45,6 +45,25 @@ type PatchNote = {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    id: 'v3_2', version: 'v3.2', date: '2026-12-03',
+    items: [
+      { kind: 'added',   key: 'pause' },
+      { kind: 'added',   key: 'placeCancel' },
+      { kind: 'added',   key: 'bugReportMail' },
+      { kind: 'changed', key: 'gameTime' },
+      { kind: 'changed', key: 'walletAccount' },
+      { kind: 'changed', key: 'otherGames' },
+      { kind: 'fixed',   key: 'status' },
+      { kind: 'fixed',   key: 'arenaStatus' },
+      { kind: 'fixed',   key: 'fullTeam' },
+      { kind: 'fixed',   key: 'evolveRefund' },
+      { kind: 'fixed',   key: 'sellPrice' },
+      { kind: 'fixed',   key: 'rejoin' },
+      { kind: 'fixed',   key: 'offlineLogin' },
+      { kind: 'fixed',   key: 'bugReportButton' },
+    ],
+  },
+  {
     id: 'v3_1', version: 'v3.1', date: '2026-12-01',
     items: [
       { kind: 'changed', key: 'tdOnly' },
