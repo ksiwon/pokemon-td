@@ -21,6 +21,7 @@ import { User } from "./types/multiplayer";
 import { useGameStore } from "./store/gameStore";
 import { multiplayerService } from "./services/MultiplayerService";
 import { saveService } from "./services/SaveService";
+import { startAccountScope } from "./services/accountScope";
 import { pokeAPI } from './api/pokeapi';
 import { getMapById } from './data/maps';
 import { useTranslation } from './i18n';
@@ -28,6 +29,22 @@ import { onChunkLoadError } from './utils/chunkReload';
 
 /** 멀티 퇴장 정리를 기다려 주는 상한(ms). 넘으면 정리는 백그라운드에 맡기고 화면부터 뺀다. */
 const LEAVE_ROOM_NAV_TIMEOUT = 2000;
+
+/**
+ * [FIX-AUTH-READY] 로그인 화면에서 인증되면 원래 가려던 화면으로 돌려보낸다 — 단 이 목록에 있는 곳만.
+ * `/game` 은 넣지 않는다(프리로드·맵 설정 없이 들어가면 안 된다 — 아래 /game 가드 참고).
+ */
+const LOGIN_RETURN_PATHS = new Set(['/', '/multi', '/multi/ai', '/lobby', '/map-select', '/story']);
+
+/**
+ * [FIX-AUTH-READY] 정상 입장 없이 /game 에 왔을 때 보낼 곳.
+ * 유저 대전 방 기록이 남아 있으면 로비(재접속 확인창), 스토리 판이었으면 스토리 선택, 그 외 맵 선택.
+ */
+function gameEntryFallbackPath(state: unknown): string {
+  if (!multiplayerService.isLocalMatch() && multiplayerService.getCurrentRoomId()) return '/lobby';
+  if ((state as { mode?: string } | null)?.mode === 'story') return '/story';
+  return '/map-select';
+}
 
 import { Emoji } from "./components/shared/Emoji";
 import { LoginScreen } from "./components/auth/LoginScreen";
@@ -105,8 +122,9 @@ function preloadMapBackground(mapId: string): Promise<void> {
 }
 
 function App() {
-  const [user, setUser] = useState<User | null>(null);
-  const [isAuthLoading, setIsAuthLoading] = useState(true);
+  // [FIX-AUTH-READY] 로그인 상태가 이미 정해졌으면(오프라인 세션 복원 등) 로딩 화면 없이 그 값으로 시작한다.
+  const [user, setUser] = useState<User | null>(() => (authService.isReady() ? authService.getCurrentUser() : null));
+  const [isAuthLoading, setIsAuthLoading] = useState(() => !authService.isReady());
   const [isGamePreloading, setIsGamePreloading] = useState(false);
   const [preloadProgress, setPreloadProgress] = useState({ loaded: 0, total: 1025 });
   const [loadingStage, setLoadingStage] = useState<'pokemon' | 'map' | 'done'>('pokemon');
@@ -115,6 +133,25 @@ function App() {
   const location = useLocation();
   const resetGame = useGameStore((state) => state.reset);
   const { t } = useTranslation();
+
+  // [FIX-AUTH-READY] 인증 구독은 1회만 건다([QUOTA-FIX]) — 콜백이 최신 location(로그인 화면의 state.from)을
+  //   읽을 수 있게 ref 에 담아 둔다. deps 를 늘려 재구독하지 않기 위해서다.
+  const locationRef = useRef(location);
+  locationRef.current = location;
+
+  // [FIX-AUTH-READY] /game 은 이 페이지 세션에서 handlePreloadAndNavigate 를 거쳐 들어온 경우에만 그린다.
+  //   예전엔 /game 새로고침이 로그인 오판정 덕에 메뉴로 튕겨 나갔다. 그 오판정을 고치면 /game 에 그대로 남는데,
+  //   스토어는 초기값(맵 beginner, 프리로드 안 됨)이고 멀티는 방의 맵과 다른 맵으로 웨이브를 돌린다 → 막는다.
+  const gameEnteredRef = useRef(false);
+  useEffect(() => {
+    // 게임 화면을 벗어나면(게임 쪽이 스스로 /story 로 보내는 경우 포함) 입장 표시를 내린다 —
+    // 뒤로 가기로 /game 에 다시 들어와도 새 판 준비 없이 그려지지 않게.
+    if (location.pathname !== '/game') gameEnteredRef.current = false;
+  }, [location.pathname]);
+
+  // [FIX-ACCOUNT-SCOPE] 지갑·꾸미기를 로그인한 계정에 묶는다(1회 구독). 아래 인증 구독보다 먼저 걸어
+  //   같은 통지에서 화면이 바뀌기 전에 바인딩이 끝나게 한다.
+  useEffect(() => startAccountScope(), []);
 
   // [QUOTA-FIX] 예전엔 deps에 location.pathname이 있어 '라우트 이동마다' 재구독 → 즉시 콜백이
   //   syncAchievementsFromDB(Firestore 전체 읽기 + 무조건 bulk 쓰기)를 매번 실행, 무료 쿼터를 빠르게 소모했음.
@@ -133,7 +170,9 @@ function App() {
           );
         }
         if (window.location.pathname === '/login') {
-          navigate('/');
+          // [FIX-AUTH-READY] 보호 화면에서 /login 으로 왔다면(ProtectedRoute 가 state.from 을 싣는다) 그리로 돌아간다.
+          const from = (locationRef.current.state as { from?: { pathname?: string } } | null)?.from?.pathname;
+          navigate(from && LOGIN_RETURN_PATHS.has(from) ? from : '/', { replace: true });
         }
       } else {
         lastSyncedUidRef.current = null;
@@ -164,6 +203,7 @@ function App() {
         await preloadMapBackground(mapId);
 
         setLoadingStage('done');
+        gameEnteredRef.current = true; // [FIX-AUTH-READY] 정상 입장 표시(/game 가드)
         navigate('/game', { state: storyData ? { ...storyData, mode: 'story' } : undefined });
         setIsGamePreloading(false);
       } catch (err) {
@@ -189,6 +229,7 @@ function App() {
    *   서비스가 알아서 cleanupGame을 트리거.
    */
   const handleLeaveGame = useCallback(async () => {
+    gameEnteredRef.current = false; // [FIX-AUTH-READY] 나가는 판으로 다시 들어오지 않게(/game 가드)
     const multiRoomId = multiplayerService.getCurrentRoomId();
     // AI 대전에서 나가면 유저 대전 로비가 아니라 모드 고르는 화면으로 돌아간다
     // (오프라인 모드에서는 로비에 들어갈 수 없어, 로비로 보내면 튕겨 나온다).
@@ -319,9 +360,15 @@ function App() {
       } />
 
       <Route path="/game" element={
-        <ProtectedRoute>
-          <GameLayout onLeaveGame={handleLeaveGame} />
-        </ProtectedRoute>
+        gameEnteredRef.current ? (
+          <ProtectedRoute>
+            <GameLayout onLeaveGame={handleLeaveGame} />
+          </ProtectedRoute>
+        ) : (
+          // [FIX-AUTH-READY] 프리로드를 거치지 않은 진입(새로고침·주소 직접 입력·뒤로 가기) — 판을 고르는 곳으로.
+          //   유저 대전 방이 남아 있으면 로비로(로비의 재접속 확인창이 정상 경로로 다시 들여보낸다).
+          <Navigate replace to={gameEntryFallbackPath(location.state)} />
+        )
       } />
 
       <Route path="*" element={<Navigate to={user ? "/" : "/login"} replace />} />

@@ -22,6 +22,9 @@ const listeners = new Set<(u: SimUser | null) => void>();
 const known: Record<string, any> = {
   getCurrentUser: () => currentUser,
   isOfflineMode: () => currentUser === null,
+  // 시뮬은 처음부터 로그인 상태가 정해져 있다 — 항상 준비됨(실물의 준비 관문은 sim/app/authReady.sim.ts 가 본다).
+  isReady: () => true,
+  whenReady: async () => {},
   onAuthStateChange: (cb: (u: SimUser | null) => void) => {
     listeners.add(cb);
     try { cb(currentUser); } catch { /* ignore */ }

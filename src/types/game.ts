@@ -173,6 +173,11 @@ export interface Enemy {
   attackCooldown: number;
   pokemonId: number;
   statusEffect?: StatusEffect;
+  /**
+   * 행동불가(빙결·잠듦) 면역이 남은 시간(초). 풀린 직후 같은 시간만큼 다시 걸리지 않는다
+   * (GameManager.inflictStatus — 얼음 타워 여럿이 보스를 내내 멈춰 세우던 문제).
+   */
+  ccImmune?: number;
   livesTaken?: number;
 }
 

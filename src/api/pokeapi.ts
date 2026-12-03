@@ -78,6 +78,34 @@ export interface MoveData {
 
 const EVOLVED_POKEMON_IDS = new Set(EVOLUTION_CHAINS.map(e => e.to));
 
+/**
+ * [FIX-POKEAPI-CACHE] `/pokemon/{id}` 의 moves 로 "레벨 → 그 레벨에 처음 배우는 기술 이름" 표를 만든다.
+ * 예전엔 (종, 레벨) 조합이 처음일 때마다 /pokemon/{id} 전체(수백 KB)를 다시 받아 같은 계산을 했다 —
+ * 타워 6마리가 함께 레벨업하는 후반엔 웨이브당 수십 번. 이제 종당 한 번 만들고 표에서 읽는다.
+ *
+ * 규칙은 예전 getLearnableMoves 와 **한 글자도 다르지 않아야 한다**(봇이 고르는 기술 = 시뮬 결정론):
+ *   기술마다 level-up 이고 level_learned_at > 0 인 버전 그룹들의 **최소 레벨**을 구해([DUP-MOVE-FIX] — 한 기술은 한 번만)
+ *   그 레벨 칸에 원래 배열 순서대로 넣고, 칸마다 앞에서 5개까지만.
+ *   (level-up 기록이 없는 기술은 예전 코드처럼 -1 칸에 들어간다 — 실제로 -1 레벨을 묻는 곳은 없다.)
+ */
+export function buildLevelMoveTable(rawMoves: any[]): Map<number, string[]> {
+  const table = new Map<number, string[]>();
+  for (const m of rawMoves) {
+    const levels: number[] = m.version_group_details
+      .filter((vg: any) => vg.move_learn_method.name === 'level-up')
+      .map((vg: any) => vg.level_learned_at)
+      .filter((lv: number) => lv > 0);
+    const minLevel = levels.length ? Math.min(...levels) : -1;
+    const bucket = table.get(minLevel);
+    if (bucket) {
+      if (bucket.length < 5) bucket.push(m.move.name);
+    } else {
+      table.set(minLevel, [m.move.name]);
+    }
+  }
+  return table;
+}
+
 // 병렬 요청 최대 동시 수 (PokeAPI rate limit 방지)
 const MAX_CONCURRENT = 20;
 
@@ -107,7 +135,14 @@ class PokeAPIService {
   private pokemonCache = new Map<string, PokemonData>();
   private statCache = new Map<number, StatOnlyData>();   // 경량 스탯 전용 캐시 (언어 무관)
   private moveCache = new Map<string, MoveData>();
-  private learnableMovesCache = new Map<string, string[]>(); // [V8-FIX-5-2] 레벨별 학습 기술 캐시 (id:level)
+  // [FIX-POKEAPI-CACHE] 종당 "레벨 → 기술 이름" 표(언어 무관 — id 키). 예전 id:level 캐시를 대신한다.
+  private levelMoveTable = new Map<number, Map<number, string[]>>();
+  // [FIX-POKEAPI-CACHE] 진행 중 요청 공유 — 같은 종이 0.8초 간격으로 연달아 스폰되면 첫 응답 전까지
+  //   같은 요청(종당 pokemon+species+특성 N건)이 중복으로 나갔다. 끝나면(성공·실패 모두) 지운다 —
+  //   실패를 남기지 않아야 다음 호출이 재시도한다(preloadRarities 와 같은 원칙).
+  private inflightPokemon = new Map<string, Promise<PokemonData>>();
+  private inflightMove = new Map<string, Promise<MoveData>>();
+  private inflightLevelTable = new Map<number, Promise<Map<number, string[]>>>();
   private rarityCache = new Map<number, Rarity>();
   private weightedPokemonList: Array<{ id: number; weight: number }> = [];
   private preloadPromise: Promise<void> | null = null;
@@ -178,9 +213,25 @@ class PokeAPIService {
     const lang = langOverride ?? getCurrentLanguage();
     const cacheKey = `${lang}:${id}`;
     if (this.pokemonCache.has(cacheKey)) return this.pokemonCache.get(cacheKey)!;
+    // [FIX-POKEAPI-CACHE] 같은 키로 이미 받는 중이면 그 요청을 같이 기다린다.
+    const pending = this.inflightPokemon.get(cacheKey);
+    if (pending) return pending;
+    const p = this.fetchPokemon(id, lang, cacheKey).finally(() => {
+      this.inflightPokemon.delete(cacheKey);
+    });
+    this.inflightPokemon.set(cacheKey, p);
+    return p;
+  }
 
+  private async fetchPokemon(id: number, lang: LangCode, cacheKey: string): Promise<PokemonData> {
     const res = await axios.get(`${API_BASE}/pokemon/${id}`);
     const d = res.data;
+
+    // [FIX-POKEAPI-CACHE] 받은 김에 레벨업 기술표도 채운다 — 이후 getLearnableMoves 는 네트워크 없이 읽는다.
+    //   표 만들기가 이상한 응답으로 실패해도 포켓몬 데이터는 그대로 돌려준다(그 경우 getLearnableMoves 가 따로 받는다).
+    if (!this.levelMoveTable.has(id)) {
+      try { this.levelMoveTable.set(id, buildLevelMoveTable(d.moves)); } catch { /* 표 없이 진행 */ }
+    }
 
     const [speciesRes, ...abilityResponses] = await Promise.all([
       axios.get(d.species.url),
@@ -285,6 +336,17 @@ class PokeAPIService {
     const lang = langOverride ?? getCurrentLanguage();
     const moveCacheKey = `${lang}:${name}`;
     if (this.moveCache.has(moveCacheKey)) return this.moveCache.get(moveCacheKey)!;
+    // [FIX-POKEAPI-CACHE] 진행 중 요청 공유(getPokemon 과 같다).
+    const pending = this.inflightMove.get(moveCacheKey);
+    if (pending) return pending;
+    const p = this.fetchMove(name, lang, moveCacheKey).finally(() => {
+      this.inflightMove.delete(moveCacheKey);
+    });
+    this.inflightMove.set(moveCacheKey, p);
+    return p;
+  }
+
+  private async fetchMove(name: string, lang: LangCode, moveCacheKey: string): Promise<MoveData> {
     const res = await axios.get(`${API_BASE}/move/${name}`);
     const d = res.data;
 
@@ -519,35 +581,37 @@ class PokeAPIService {
     return this.getEnemyPokemonIdByStatRange(minStat, maxStat);
   }
 
+  /**
+   * [FIX-POKEAPI-CACHE] 종의 "레벨 → 기술 이름" 표. getPokemon 이 이미 채웠으면 바로, 아니면 /pokemon/{id} 를
+   * 한 번만 받아 채운다(동시에 여럿이 물어도 요청 1건). 실패는 남기지 않는다 — 다음 호출이 다시 받는다.
+   */
+  private getLevelMoveTable(pokemonId: number): Promise<Map<number, string[]>> {
+    const cached = this.levelMoveTable.get(pokemonId);
+    if (cached) return Promise.resolve(cached);
+    const pending = this.inflightLevelTable.get(pokemonId);
+    if (pending) return pending;
+    const p = (async () => {
+      const res = await axios.get(`${API_BASE}/pokemon/${pokemonId}`);
+      const table = buildLevelMoveTable(res.data.moves);
+      this.levelMoveTable.set(pokemonId, table);
+      return table;
+    })().finally(() => {
+      this.inflightLevelTable.delete(pokemonId);
+    });
+    this.inflightLevelTable.set(pokemonId, p);
+    return p;
+  }
+
   async getLearnableMoves(pokemonId: number, level: number): Promise<GameMove[]> {
     try {
-      const levelKey = `${pokemonId}:${level}`;
-      let moveNames: string[];
-
-      if (this.learnableMovesCache.has(levelKey)) {
-        moveNames = this.learnableMovesCache.get(levelKey)!;
-      } else {
-        const res = await axios.get(`${API_BASE}/pokemon/${pokemonId}`);
-        const d = res.data;
-        // [DUP-MOVE-FIX] 같은 기술이 세대(version group)마다 습득 레벨이 다르면,
-        //   예전 로직(level_learned_at === level을 some으로 판정)은 그 레벨마다 전부
-        //   후보로 올려 동일 기술이 여러 번 제안됐다.
-        //   예) 테오키스 night-shade = Lv5/7/9, teleport = Lv10/13/17
-        //   → 기술별 '최소 습득 레벨'로 정규화해 한 기술은 딱 한 번만 제안한다.
-        moveNames = d.moves
-          .map((m: any) => {
-            const levels: number[] = m.version_group_details
-              .filter((vg: any) => vg.move_learn_method.name === 'level-up')
-              .map((vg: any) => vg.level_learned_at)
-              .filter((lv: number) => lv > 0);
-            return { name: m.move.name, minLevel: levels.length ? Math.min(...levels) : -1 };
-          })
-          .filter((m: { minLevel: number }) => m.minLevel === level)
-          .map((m: { name: string }) => m.name)
-          .slice(0, 5);
-        
-        this.learnableMovesCache.set(levelKey, moveNames);
-      }
+      // [DUP-MOVE-FIX] 같은 기술이 세대(version group)마다 습득 레벨이 다르면,
+      //   예전 로직(level_learned_at === level을 some으로 판정)은 그 레벨마다 전부
+      //   후보로 올려 동일 기술이 여러 번 제안됐다.
+      //   예) 테오키스 night-shade = Lv5/7/9, teleport = Lv10/13/17
+      //   → 기술별 '최소 습득 레벨'로 정규화해 한 기술은 딱 한 번만 제안한다(buildLevelMoveTable).
+      // [FIX-POKEAPI-CACHE] 종당 표 하나 — 있으면 네트워크 없이 읽는다.
+      const table = await this.getLevelMoveTable(pokemonId);
+      const moveNames: string[] = table.get(level) ?? [];
 
       if (moveNames.length === 0) return [];
 

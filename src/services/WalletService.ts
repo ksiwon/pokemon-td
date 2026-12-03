@@ -18,12 +18,30 @@
 //   · 둘 다 없으면 0 / 0.
 // 이관 판정을 '새 키 존재'로 하므로 몇 번을 다시 불러도 결과가 같다(멱등).
 // 검증: sim/app/wallet.sim.ts (npm run sim:wallet).
+//
+// ── [FIX-ACCOUNT-SCOPE] 계정별 지갑 ─────────────────────────────────────────
+// 예전엔 기기 전역 키 하나라, 같은 기기에서 계정을 바꾸면 앞 계정의 재화를 그대로 썼다.
+// 이제 로그인 상태가 정해지면 accountScope.ts 가 bindAccount(계정 키)를 부르고, 그 뒤로는
+// `pokemon-td-wallet-v1::<계정 키>` 에 읽고 쓴다.
+//   · 전역 키(`pokemon-td-wallet-v1`)·옛 카드 키는 **읽기 전용 이관 원본**이 된다 — 바인딩 뒤엔 절대 쓰지 않는다.
+//   · 계정별 키가 없으면 1회 이관: 이 기기의 전역 세이브를 아직 아무도 안 가져갔으면
+//     (`pokemon-td-wallet-v1::claimed` 없음) 그 값을 복사하고 claimed 에 계정 키를 적는다.
+//     이미 다른 계정이 가져갔으면 0 / 0 — 한 기기의 재화가 계정 수만큼 복제되지 않게.
+//   · 계정별 세이브가 손상됐으면 0에서 시작(전역에서 다시 가져오지 않는다 — 두 번 세기 방지).
+//   · 바인딩 전(시뮬·아주 이른 부팅)은 예전과 똑같이 전역 키를 쓴다.
+// 한계: localStorage 는 개발자도구로 고칠 수 있다 — 서버 없이는 잔액을 신뢰 가능하게 만들 수 없다.
+// 검증: sim/app/accountScope.sim.ts.
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** 지갑 저장 키. 백업/복원(DatabaseService)도 이 값을 참조한다 — 단일 출처. */
 export const WALLET_STORAGE_KEY = 'pokemon-td-wallet-v1';
 /** 미니 포켓 시절의 저장 키. 이관 원본으로 **읽기만** 한다. */
 export const LEGACY_CARD_STORAGE_KEY = 'pokemon-td-cards-v1';
+
+/** [FIX-ACCOUNT-SCOPE] 계정별 저장 키 — `${기존키}::${계정 키}`. 꾸미기도 같은 규칙을 쓴다. */
+export const accountScopedKey = (baseKey: string, accountKey: string): string => `${baseKey}::${accountKey}`;
+/** [FIX-ACCOUNT-SCOPE] 이 기기의 전역 세이브를 이미 가져간 계정 키를 적어 두는 곳. */
+export const claimedMarkerKey = (baseKey: string): string => `${baseKey}::claimed`;
 
 export interface Wallet {
   /** 소프트 재화 — 웨이브·클리어·멀티 결과로 번다. */
@@ -59,54 +77,132 @@ function defaultStorage(): Storage | null {
  * 저장소만 갈아끼워 이관 규칙을 그대로 검증할 수 있게.
  */
 export function loadWallet(storage: Storage | null): Wallet {
-  if (!storage) return { coins: 0, starShards: 0 };
+  const { wallet, source } = readDeviceWallet(storage);
+  // 새 키가 없어 옛 카드 세이브에서 읽었다 → 새 키에 1회 써 둔다(옛 키는 그대로).
+  if (storage && source === LEGACY_CARD_STORAGE_KEY) {
+    const save: WalletSave = {
+      version: 1, ...wallet,
+      migratedFrom: LEGACY_CARD_STORAGE_KEY, migratedAt: Date.now(),
+    };
+    try { storage.setItem(WALLET_STORAGE_KEY, JSON.stringify(save)); }
+    catch (e) { console.warn('[WalletService] 이관 결과 저장 실패(다음 실행에 다시 이관)', e); }
+  }
+  return wallet;
+}
+
+/**
+ * 이 기기의 전역 지갑을 **읽기만** 한다(전역 키 → 없으면 옛 카드 키). loadWallet 과 같은 규칙이되 아무것도 쓰지 않는다
+ * — 계정별 이관(bindAccount)은 이걸로 원본을 읽어, 전역·옛 키를 한 바이트도 바꾸지 않는다.
+ * source: 값을 실제로 읽어 온 키(없거나 손상이면 null).
+ */
+function readDeviceWallet(storage: Storage | null): { wallet: Wallet; source: string | null } {
+  const zero = { wallet: { coins: 0, starShards: 0 }, source: null };
+  if (!storage) return zero;
 
   // 1) 새 키가 있으면 그것만 쓴다 — 이관은 이미 끝났다.
   let raw: string | null = null;
-  try { raw = storage.getItem(WALLET_STORAGE_KEY); } catch { return { coins: 0, starShards: 0 }; }
+  try { raw = storage.getItem(WALLET_STORAGE_KEY); } catch { return zero; }
   if (raw !== null) {
     try {
       const s = JSON.parse(raw) as Partial<WalletSave>;
-      return { coins: sanitize(s.coins), starShards: sanitize(s.starShards) };
+      return { wallet: { coins: sanitize(s.coins), starShards: sanitize(s.starShards) }, source: WALLET_STORAGE_KEY };
     } catch {
       // 새 키가 손상됐다. 옛 키에서 다시 이관하면 그동안 번/쓴 것이 되돌아가 '두 번 세기'가
       // 될 수 있으므로 하지 않는다. 0에서 다시 시작(손상 자체가 극히 드물다).
       console.warn('[WalletService] 지갑 세이브 손상 — 0으로 시작');
-      return { coins: 0, starShards: 0 };
+      return zero;
     }
   }
 
   // 2) 새 키가 없다 → 옛 카드 세이브에서 이관.
   let legacyRaw: string | null = null;
   try { legacyRaw = storage.getItem(LEGACY_CARD_STORAGE_KEY); } catch { /* 없음 취급 */ }
-  if (legacyRaw === null) return { coins: 0, starShards: 0 };
+  if (legacyRaw === null) return zero;
 
-  let wallet: Wallet;
   try {
     const legacy = JSON.parse(legacyRaw) as { wallet?: Partial<Wallet> };
-    wallet = { coins: sanitize(legacy?.wallet?.coins), starShards: sanitize(legacy?.wallet?.starShards) };
+    return {
+      wallet: { coins: sanitize(legacy?.wallet?.coins), starShards: sanitize(legacy?.wallet?.starShards) },
+      source: LEGACY_CARD_STORAGE_KEY,
+    };
   } catch {
     console.warn('[WalletService] 옛 카드 세이브를 읽지 못해 이관하지 않음');
-    return { coins: 0, starShards: 0 };
+    return zero;
+  }
+}
+
+/**
+ * [FIX-ACCOUNT-SCOPE] 계정별 지갑을 읽는다(없으면 1회 이관). 머리말의 규칙 그대로 — 멱등이고, 전역·옛 키는 읽기만 한다.
+ */
+export function loadAccountWallet(storage: Storage, accountKey: string): Wallet {
+  const key = accountScopedKey(WALLET_STORAGE_KEY, accountKey);
+  let raw: string | null;
+  try { raw = storage.getItem(key); } catch { return { coins: 0, starShards: 0 }; }
+  if (raw !== null) {
+    try {
+      const s = JSON.parse(raw) as Partial<WalletSave>;
+      return { coins: sanitize(s.coins), starShards: sanitize(s.starShards) };
+    } catch {
+      // 전역에서 다시 가져오지 않는다 — 그동안 번/쓴 것과 겹쳐 두 번 세게 된다.
+      console.warn('[WalletService] 계정 지갑 세이브 손상 — 0으로 시작');
+      return { coins: 0, starShards: 0 };
+    }
   }
 
+  const marker = claimedMarkerKey(WALLET_STORAGE_KEY);
+  let claimedBy: string | null = null;
+  try { claimedBy = storage.getItem(marker); } catch { return { coins: 0, starShards: 0 }; }
+  // 다른 계정이 이미 가져갔다 → 이 계정은 0에서. (같은 계정이 표시만 남기고 세이브를 잃은 경우는 다시 복사 — 같은 원본이라 멱등.)
+  if (claimedBy !== null && claimedBy !== accountKey) return { coins: 0, starShards: 0 };
+
+  const { wallet, source } = readDeviceWallet(storage);
   const save: WalletSave = {
     version: 1, ...wallet,
-    migratedFrom: LEGACY_CARD_STORAGE_KEY, migratedAt: Date.now(),
+    ...(source ? { migratedFrom: source, migratedAt: Date.now() } : {}),
   };
-  try { storage.setItem(WALLET_STORAGE_KEY, JSON.stringify(save)); }
-  catch (e) { console.warn('[WalletService] 이관 결과 저장 실패(다음 실행에 다시 이관)', e); }
+  try {
+    // 계정 세이브를 먼저 쓰고, 성공했을 때만 '가져감' 표시 — 중간에 실패하면 다음 바인딩에 다시 이관한다.
+    storage.setItem(key, JSON.stringify(save));
+    storage.setItem(marker, accountKey);
+  } catch (e) {
+    console.warn('[WalletService] 계정 지갑 이관 저장 실패(다음 실행에 다시 이관)', e);
+  }
   return wallet;
 }
 
 export class WalletService {
   private wallet: Wallet;
   private listeners = new Set<Listener>();
+  /** [FIX-ACCOUNT-SCOPE] 바인딩된 계정 키. null 이면 바인딩 전 — 예전처럼 전역 키를 쓴다. */
+  private accountKey: string | null = null;
+  /** [FIX-ACCOUNT-SCOPE] 저장소가 없을 때(시크릿 모드 등) 계정별 값을 이 탭 메모리에만 나눠 둔다. */
+  private memoryByAccount = new Map<string, Wallet>();
 
   /** @param storage 테스트가 저장소를 갈아끼울 때만 넘긴다. 기본은 브라우저 localStorage. */
   constructor(private readonly storage: Storage | null = defaultStorage()) {
     this.wallet = Object.freeze(loadWallet(storage)) as Wallet;
   }
+
+  // ─── 계정 바인딩 ──────────────────────────────────────────────────────────
+  /**
+   * [FIX-ACCOUNT-SCOPE] 이 계정의 지갑으로 갈아 끼운다(accountScope.ts 가 로그인 상태가 정해질 때마다 부른다).
+   *   null → 아무것도 안 한다(마지막 바인딩 유지 — 로그아웃 상태에선 게임이 돌지 않는다).
+   *   같은 키 → no-op. 새 키 → 그 계정 세이브(없으면 1회 이관)를 읽어 교체하고 구독자에게 알린다.
+   */
+  bindAccount(accountKey: string | null): void {
+    if (accountKey === null || accountKey === this.accountKey) return;
+    if (this.accountKey !== null && !this.storage) this.memoryByAccount.set(this.accountKey, this.wallet);
+    const next = this.storage
+      ? loadAccountWallet(this.storage, accountKey)
+      : (this.memoryByAccount.get(accountKey) ?? { coins: 0, starShards: 0 });
+    this.accountKey = accountKey;
+    // 새 객체 — getWallet() 참조가 바뀌어야 useSyncExternalStore 가 다시 그린다.
+    this.wallet = Object.freeze({ ...next }) as Wallet;
+    this.listeners.forEach(l => l(this.wallet));
+  }
+
+  /** 지금 바인딩된 계정 키(바인딩 전이면 null). */
+  getBoundAccount(): string | null { return this.accountKey; }
 
   // ─── 조회 / 구독 (useSyncExternalStore 계약) ──────────────────────────────
   /** 변경될 때만 참조가 바뀌는 불변 스냅샷 — 그대로 렌더해도 된다. */
@@ -153,7 +249,9 @@ export class WalletService {
     this.wallet = Object.freeze({ ...next }) as Wallet;
     if (this.storage) {
       const save: WalletSave = { version: 1, ...this.wallet };
-      try { this.storage.setItem(WALLET_STORAGE_KEY, JSON.stringify(save)); }
+      // [FIX-ACCOUNT-SCOPE] 바인딩됐으면 그 계정 키에만 쓴다(전역 키는 읽기 전용 원본). 바인딩 전엔 예전 그대로 전역 키.
+      const key = this.accountKey === null ? WALLET_STORAGE_KEY : accountScopedKey(WALLET_STORAGE_KEY, this.accountKey);
+      try { this.storage.setItem(key, JSON.stringify(save)); }
       catch (e) { console.warn('[WalletService] 저장 실패', e); }
     }
     this.listeners.forEach(l => l(this.wallet));

@@ -12,6 +12,27 @@
 
 import { vi } from 'vitest';
 import type { SimUser } from '../support/mocks/AuthService';
+import { installRulesGuard, setClientAuth } from './rulesEngine';
+import databaseRules from '../../database.rules.json';
+
+/**
+ * [RULES-SIM] 규칙을 타지 않는 방 id — sim/multi2/wireFidelity.sim.ts 의 두 방.
+ * 그 테스트는 와이어 직렬화만 보려고 **방을 만들지 않고** 보드(towerDetails)를 올린다. 실서버라면
+ * "방의 멤버가 아니다"로 거절될 쓰기다(예전 규칙에서도 그렇다). 원칙은 그 테스트가 방을 시드하는 것이고,
+ * 그렇게 고치면 이 목록은 비운다.
+ */
+const RULES_EXEMPT_ROOMS = ['roomW', 'roomW2'];
+
+/**
+ * [RULES-SIM] 테스트가 말로만 가정한 전제를 규칙 평가에 보충한다(데이터는 건드리지 않는다).
+ * sim/multi2/seatReview.sim.ts [3]: "B의 탭이 닫혔다"면서 presence 를 심지 않고 A가 B의 자리를 AI에게 넘긴다.
+ * 규칙은 남의 자리를 넘기려면 그 사람의 presence 가 60초 넘게 오프라인이어야 한다고 보므로(실제 호출부 두 곳도
+ * presence 를 보고서야 부른다), 그 방에 B의 presence 가 없을 때에 한해 "오래전에 끊겼다"로 본다.
+ * 그 테스트가 presence 를 시드하면 이 줄은 지운다.
+ */
+const RULES_ASSUMED = [
+  { path: 'presence/room_r3/u_bob', value: { online: false, lastSeen: 0 } },
+];
 
 export interface ClientModules {
   clientId: string;
@@ -66,6 +87,14 @@ export async function spawnClient(
   try {
     const net = await import('./rtdb');
     net.registerClient(clientId, opts);
+    // [RULES-SIM] 이 클라이언트의 쓰기는 database.rules.json 을 탄다(인증 = 이 유저의 uid).
+    //   실서버에서 permission_denied 로 막힐 쓰기가 시뮬에서 조용히 통과하지 않게 하려는 것이다.
+    //   spawnClient 를 거치지 않은 쓰기(테스트가 직접 하는 seedServer·update)는 관리자 취급 — 규칙 미적용.
+    //   끄려면 SIM_RULES=off.
+    installRulesGuard(databaseRules as { rules: Record<string, unknown> }, {
+      exemptRooms: RULES_EXEMPT_ROOMS, assumeIfMissing: RULES_ASSUMED,
+    });
+    setClientAuth(clientId, user.uid);
 
     const [msMod, authMod, storeMod, pvpMod, towerMod, arenaMod, abilMod, aiHostMod, aiMod] = await Promise.all([
       import('../../src/services/MultiplayerService'),

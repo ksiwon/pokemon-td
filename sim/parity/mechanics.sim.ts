@@ -20,7 +20,10 @@
 //   ➖ 해당없음 — 그 엔진의 설계상 존재하지 않는 개념
 
 import { describe, it, expect } from 'vitest';
-import { calcDmg, Unit, buildUnits, simulateTick, attackSpeedMult } from '../../src/game/arenaSim';
+import {
+  calcDmg, Unit, buildUnits, simulateTick, attackSpeedMult,
+  FPS, STATUS_SECONDS, PARALYSIS_SKIP_EVERY, statusTurns, SERVICE_TURN_SECONDS,
+} from '../../src/game/arenaSim';
 import { pvpBattleService } from '../../src/services/PvPBattleService';
 import { calculateDamage, getTypeEffectiveness } from '../../src/utils/typeEffectiveness';
 import { BASE_CRIT_CHANCE } from '../../src/utils/abilities';
@@ -370,6 +373,96 @@ describe('P0d: 메커닉 × 엔진 정합성', () => {
         note: `아레나 실측 ${(rate * 100).toFixed(2)}% vs 공용 상수 ${(BASE_CRIT_CHANCE * 100).toFixed(2)}% (전 엔진 BASE_CRIT_CHANCE 공유)`,
       });
       expect(rate).toBeCloseTo(BASE_CRIT_CHANCE, 2);
+    }
+
+    // ── 15·16 공용: AI서비스에서 "상태이상을 맞는 쪽"이 몇 번 때렸는가 ──────
+    // 상대(p2)가 위력 1 + 상태이상 100% 기술을 매 턴 건다. 맞는 쪽(p1)의 공격 로그 수가
+    // 상태이상 없는 경우와 다르면 그 상태이상이 행동을 막고 있다는 뜻이다.
+    const svcVictimHits = (statusInflict?: string): number => {
+      const inflictor = tower({
+        pokemonId: 2, name: 'inflictor', attack: 10,
+        equippedMoves: [move({
+          power: 1,
+          effect: statusInflict ? { type: 'damage', statusInflict, statusChance: 100 } : { type: 'damage' },
+        })] as never,
+      });
+      const victim = tower({ attack: 10 });
+      const r = pvpBattleService.simulateBattle([victim], [inflictor], 'pA', 'pB', 7);
+      return r.battleLog.filter(l => l.attackerId.startsWith('p1-')).length;
+    };
+
+    // ── 15. 마비 = 공격 4번 중 1번 실패 ─────────────────────────────────
+    // 아레나: 슬롯 0~5 각각에 마비를 걸어 두고 공격 시도 40번 중 몇 번을 놓치는지 센다.
+    // 예전 판정식은 뒤 항이 늘 0 이라 슬롯 0·4 는 40번 전부, 1·2·3·5 는 0번을 놓쳤다.
+    {
+      const ATTEMPTS = 40;
+      const blockedOf = (slot: number): number => {
+        const me: Unit = {
+          ...unit(tower({ attack: 10 }), 'my'),
+          id: `my-${slot}`,
+          statusEffect: { type: 'paralysis', turnsLeft: 1_000_000 },
+        };
+        let us: Unit[] = [me, unit(tower({ pokemonId: 2, name: 'wall', attack: 1 }), 'opp')];
+        const rng = mulberry32(5);
+        let attacks = 0;
+        for (let t = 0; t < 20_000; t++) {
+          const r = simulateTick(us, 'L', rng, 5);
+          us = r.units;
+          const now = us.find(u => u.team === 'my')!;
+          if (now.isAtk) attacks++;
+          if (r.done || (now.statusEffect?.attempts ?? 0) >= ATTEMPTS) break;
+        }
+        return ATTEMPTS - attacks;
+      };
+      const blocked = [0, 1, 2, 3, 4, 5].map(blockedOf);
+      const want = ATTEMPTS / PARALYSIS_SKIP_EVERY;
+      const arenaOk = blocked.every(b => b === want);
+      rows.push({
+        mechanic: '마비 (공격 4번 중 1번 실패)',
+        td: '➖ 싱글TD의 마비는 적 이동속도 절반',
+        arena: arenaOk ? '✅ 반영' : '❌ 미반영',
+        svc: v(svcVictimHits('paralysis'), svcVictimHits()),
+        note: `아레나 슬롯 0~5 의 실패 횟수(시도 ${ATTEMPTS}번 중): ${blocked.join('/')} — 전 슬롯 ${want}번이어야 한다. `
+          + `AI서비스는 (슬롯+턴)%4 로 4턴에 한 턴을 막는다`,
+      });
+      expect(blocked, '마비: 슬롯마다 4번 중 1번').toEqual([want, want, want, want, want, want]);
+    }
+
+    // ── 16. 빙결 지속시간 ───────────────────────────────────────────────
+    // 아레나: 빙결 100% 기술을 실제로 맞혀, 걸린 틱부터 풀린 틱까지를 잰다(STATUS_SECONDS.freeze 여야 한다).
+    // 예전에는 `turnsLeft % 6 === 1` 조기 해제 때문에 걸린 지 5틱(0.17초)만에 항상 풀렸다.
+    {
+      const freezer = tower({
+        attack: 10,
+        equippedMoves: [move({ power: 1, effect: { type: 'damage', statusInflict: 'freeze', statusChance: 100 } })] as never,
+      });
+      const victim = tower({ pokemonId: 2, name: 'victim', attack: 1 });
+      const frozenTicks = ((): number => {
+        let us = buildUnits([freezer], [victim], [], []);
+        us = us.map(u => (u.team === 'my' ? { ...u, x: 0, y: 0 } : { ...u, x: 1, y: 0 }));
+        const rng = mulberry32(3);
+        let frozenAt = -1;
+        for (let t = 1; t <= 600; t++) {
+          const r = simulateTick(us, 'L', rng, 3);
+          us = r.units;
+          const frozen = us.find(u => u.team === 'opp')!.statusEffect?.type === 'freeze';
+          if (frozenAt < 0 && frozen) frozenAt = t;
+          else if (frozenAt >= 0 && !frozen) return t - frozenAt;
+          if (r.done) break;
+        }
+        return -1;
+      })();
+      const arenaSec = frozenTicks / FPS;
+      const arenaOk = Math.abs(arenaSec - STATUS_SECONDS.freeze) <= 2 / FPS;
+      rows.push({
+        mechanic: '빙결 지속시간 (정해진 시간 동안 행동 불가)',
+        td: '✅ 반영 (2초, 보스 1초 — 풀린 뒤 같은 시간 면역)',
+        arena: arenaOk ? '✅ 반영' : '❌ 미반영',
+        svc: v(svcVictimHits('freeze'), svcVictimHits()),
+        note: `아레나 실측 ${arenaSec.toFixed(2)}초 (기준 ${STATUS_SECONDS.freeze}초) · `
+          + `AI서비스 ${statusTurns('freeze')}턴 = ${(statusTurns('freeze') * SERVICE_TURN_SECONDS).toFixed(1)}초`,
+      });
+      expect(arenaSec, '빙결은 STATUS_SECONDS.freeze 동안 간다').toBeCloseTo(STATUS_SECONDS.freeze, 1);
     }
 
     // ── 리포트 ──────────────────────────────────────────────────────────

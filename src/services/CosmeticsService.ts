@@ -8,11 +8,16 @@
 // 구매는 "돈을 깎는 것"과 "물건을 넣는 것"이 한 몸이어야 한다. 둘 다 동기 코드이고 사이에
 // await 가 없어서, 연타해도 두 번 사지지 않고 돈만 나가는 일도 없다.
 // 검증: sim/app/cosmetics.sim.ts (npm run sim:cosmetics).
+//
+// [FIX-ACCOUNT-SCOPE] 계정별 저장 — 지갑(WalletService 머리말)과 같은 규칙.
+//   bindAccount(계정 키) 뒤로는 `pokemon-td-cosmetics-v1::<계정 키>` 에 읽고 쓴다. 전역 키는 읽기 전용 이관 원본이고,
+//   이 기기에서 처음 바인딩된 계정 하나만 그것을 복사해 간다(`pokemon-td-cosmetics-v1::claimed`). 나머지는 기본값에서 시작.
+//   바인딩 전(시뮬)은 예전처럼 전역 키. 검증: sim/app/accountScope.sim.ts.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { DEFAULT_FRAME, FRAMES, TITLES, isFrameId, isTitleId } from '../data/cosmetics';
 import type { WinColor } from '../styles/pixel';
-import { WalletService, walletService } from './WalletService';
+import { WalletService, walletService, accountScopedKey, claimedMarkerKey } from './WalletService';
 
 export const COSMETICS_STORAGE_KEY = 'pokemon-td-cosmetics-v1';
 
@@ -68,6 +73,10 @@ function defaultStorage(): Storage | null {
 export class CosmeticsService {
   private state: Cosmetics;
   private listeners = new Set<Listener>();
+  /** [FIX-ACCOUNT-SCOPE] 바인딩된 계정 키. null 이면 바인딩 전 — 예전처럼 전역 키를 쓴다. */
+  private accountKey: string | null = null;
+  /** [FIX-ACCOUNT-SCOPE] 저장소가 없을 때 계정별 값을 이 탭 메모리에만 나눠 둔다. */
+  private memoryByAccount = new Map<string, Cosmetics>();
 
   /** @param storage·wallet 테스트가 갈아끼울 때만 넘긴다. */
   constructor(
@@ -86,6 +95,51 @@ export class CosmeticsService {
       console.warn('[CosmeticsService] 세이브를 읽지 못해 기본값으로 시작');
       return EMPTY;
     }
+  }
+
+  /** [FIX-ACCOUNT-SCOPE] 계정별 세이브를 읽는다(없으면 1회 이관 — 전역 키는 읽기만). 멱등. */
+  private loadAccount(storage: Storage, accountKey: string): Cosmetics {
+    const key = accountScopedKey(COSMETICS_STORAGE_KEY, accountKey);
+    let raw: string | null;
+    try { raw = storage.getItem(key); } catch { return EMPTY; }
+    if (raw !== null) {
+      try { return sanitizeCosmetics(JSON.parse(raw)); }
+      catch {
+        // 전역에서 다시 가져오지 않는다(지갑과 같은 원칙).
+        console.warn('[CosmeticsService] 계정 세이브 손상 — 기본값으로 시작');
+        return EMPTY;
+      }
+    }
+    const marker = claimedMarkerKey(COSMETICS_STORAGE_KEY);
+    let claimedBy: string | null = null;
+    try { claimedBy = storage.getItem(marker); } catch { return EMPTY; }
+    if (claimedBy !== null && claimedBy !== accountKey) return EMPTY;
+
+    const copied = this.load(); // 전역 키를 읽기만 한다
+    try {
+      // 계정 세이브를 먼저, 성공했을 때만 '가져감' 표시.
+      storage.setItem(key, JSON.stringify({ version: 1, ...copied }));
+      storage.setItem(marker, accountKey);
+    } catch (e) {
+      console.warn('[CosmeticsService] 계정 이관 저장 실패(다음 실행에 다시 이관)', e);
+    }
+    return copied;
+  }
+
+  /**
+   * [FIX-ACCOUNT-SCOPE] 이 계정의 꾸미기로 갈아 끼운다. 규칙은 WalletService.bindAccount 와 같다
+   * (null 은 무시, 같은 키는 no-op, 새 키면 교체 후 통지).
+   */
+  bindAccount(accountKey: string | null): void {
+    if (accountKey === null || accountKey === this.accountKey) return;
+    if (this.accountKey !== null && !this.storage) this.memoryByAccount.set(this.accountKey, this.state);
+    const next = this.storage
+      ? this.loadAccount(this.storage, accountKey)
+      : (this.memoryByAccount.get(accountKey) ?? EMPTY);
+    this.accountKey = accountKey;
+    // 새 스냅샷 객체 — get() 참조가 바뀌어야 useSyncExternalStore 가 다시 그린다.
+    this.state = sanitizeCosmetics(next);
+    this.listeners.forEach(l => l());
   }
 
   // ─── 조회 / 구독 (useSyncExternalStore 계약) ──────────────────────────────
@@ -142,7 +196,9 @@ export class CosmeticsService {
   private commit(next: Cosmetics): void {
     this.state = sanitizeCosmetics(next);
     if (this.storage) {
-      try { this.storage.setItem(COSMETICS_STORAGE_KEY, JSON.stringify({ version: 1, ...this.state })); }
+      // [FIX-ACCOUNT-SCOPE] 바인딩됐으면 그 계정 키에만 쓴다. 바인딩 전엔 예전 그대로 전역 키.
+      const key = this.accountKey === null ? COSMETICS_STORAGE_KEY : accountScopedKey(COSMETICS_STORAGE_KEY, this.accountKey);
+      try { this.storage.setItem(key, JSON.stringify({ version: 1, ...this.state })); }
       catch (e) { console.warn('[CosmeticsService] 저장 실패', e); }
     }
     this.listeners.forEach(l => l());

@@ -14,6 +14,7 @@ import { authService } from './AuthService';
 import { quotaGuard, QuotaBlockedError } from './QuotaGuard';
 import { walletService, Wallet } from './WalletService';
 import { cosmeticsService } from './CosmeticsService';
+import { buildLeaderboardWrite } from './leaderboardEntry';
 
 // [FREE-TIER] 무료 플랜 데이터 보존 한도
 const HALL_OF_FAME_MAX_AGE_DAYS = 60;  // 이 일수보다 오래된 자신의 기록은 삭제 후보
@@ -381,35 +382,24 @@ class DatabaseService {
     const docRef = doc(db, 'leaderboards', `${user.uid}_${mapId}`);
     const docSnap = await getDoc(docRef);
 
-    const newEntry: LeaderboardEntry = {
-      userId: user.uid,
-      userName: user.displayName,
-      mapId,
-      clearTime,
-      highestWave,
-      timestamp: Date.now(),
-      rating: user.rating,
-    };
+    // [FIX-LB] 쓸 내용은 순수 함수가 정한다 — undefined 필드 없음(첫 기록 거부 방지),
+    //   웨이브는 max·시간은 min 병합(빠른 클리어가 최고 웨이브를 되돌리지 않음), 변화 없으면 쓰기 생략.
+    const payload = buildLeaderboardWrite(
+      docSnap.exists() ? (docSnap.data() as Record<string, unknown>) : null,
+      {
+        userId: user.uid,
+        userName: user.displayName,
+        mapId,
+        clearTime,
+        highestWave,
+        rating: user.rating,
+        now: Date.now(),
+      },
+    );
+    if (!payload) return;
 
-    if (!docSnap.exists()) {
-      await setDoc(docRef, newEntry);
-      this.invalidateCache('mapLb:', 'highestWave:', 'myRank:');
-      return;
-    }
-
-    const existing = docSnap.data() as LeaderboardEntry;
-
-    if (clearTime !== undefined) {
-      if (!existing.clearTime || clearTime < existing.clearTime) {
-        await setDoc(docRef, newEntry);
-        this.invalidateCache('mapLb:', 'highestWave:', 'myRank:');
-      }
-    } else {
-      if (highestWave > (existing.highestWave ?? 0)) {
-        await setDoc(docRef, { ...existing, highestWave, timestamp: Date.now() });
-        this.invalidateCache('mapLb:', 'highestWave:', 'myRank:');
-      }
-    }
+    await this.runWrite(() => setDoc(docRef, payload));
+    this.invalidateCache('mapLb:', 'highestWave:', 'myRank:');
   }
 
   async getMapLeaderboard(

@@ -39,6 +39,8 @@ import { HallOfFame } from "../modals/HallOfFame";
 import { Rankings } from "../modals/Rankings";
 import { Settings } from "../modals/Settings";
 import { useGameStore } from "../../store/gameStore";
+import { useShallow } from "zustand/react/shallow";
+import { GameManager } from "../../game/GameManager";
 import { facilityTilesOfMap } from "../../utils/facility.utils";
 import { shopTier } from "../../data/heldItems";
 import { WaveSystem } from "../../game/WaveSystem";
@@ -70,7 +72,7 @@ import { C, FONT, SP, SCALE, ICON } from "../../styles/tokens";
 import { win, btn, btnThin, sunken, crisp, pixelText, pixelBold, cursorMark, cursorOn, CURSOR_GUTTER, shadowLg, focusRing, type BtnColor } from "../../styles/pixel";
 import { Emoji } from "../shared/Emoji";
 import { showToast } from "../shared/Toast";
-import { Store, Award } from "lucide-react";
+import { Store, Award, Pause, Play } from "lucide-react";
 
 interface GameLayoutProps {
   onLeaveGame: () => void;
@@ -113,6 +115,22 @@ const phaseEmoji = (phase: GamePhase) => {
     default:               return "🔄";
   }
 };
+
+/** 비어 있는 큐의 공용 참조 — 스토어 셀렉터가 매번 새 `[]` 를 돌려주지 않게 한다(useShallow 주석). */
+const EMPTY_QUEUE: never[] = [];
+
+/**
+ * 타워 상세 업로드의 "내용 지문". 쿨다운은 뺀다 — 웨이브 중 매 프레임 바뀌지만 서버로 가지 않는 값이다
+ * (MultiplayerService.normalizeTowerDetails 가 지운다).
+ */
+const towerDetailsSignature = (details: unknown): string =>
+  JSON.stringify(details, (key, value) => (key === "currentCooldown" ? undefined : value));
+
+/** 세로 화면 안내(PortraitGuard)가 뜨는 조건 — 아래 styled 의 미디어쿼리 두 개와 같은 식이어야 한다. */
+const PORTRAIT_GUARD_QUERIES = [
+  "(max-width: 1024px) and (orientation: portrait)",
+  "(max-width: 500px) and (max-aspect-ratio: 1/1)",
+];
 
 // ── Tower detail builder ──────────────────────────────────────────
 // [SIM-EXTRACT] src/game/towerFactory.ts로 이동(동작 동일) — 시뮬 하네스와 공유.
@@ -159,7 +177,23 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
   // storyProgressService는 모듈 싱글톤으로 참조가 불변 → deps 제외
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isStoryMode, storyChapterNumber]);
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
+
+  // [FIX-HOLD] 일시정지 버튼 문구. 번역 키(hud.pause / hud.resume)가 아직 없으면 t 가 키를 그대로 돌려주므로
+  //   그때만 아래 문구를 쓴다 — 키가 들어오면 자동으로 그쪽을 쓴다. 언어가 바뀔 때만 다시 읽는다
+  //   (없는 키를 읽을 때마다 콘솔 경고가 한 줄 남기 때문).
+  const pauseText = useMemo(() => {
+    const pick = (key: string, ko: string, en: string) => {
+      const v = t(key);
+      return v === key ? (language === "ko" ? ko : en) : v;
+    };
+    return {
+      pause:  pick("hud.pause",  "일시정지", "Pause"),
+      resume: pick("hud.resume", "계속하기", "Resume"),
+    };
+  // t 는 렌더마다 새 함수라 deps 에 넣지 않는다 — 결과는 language 에만 달려 있다.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [language]);
 
   // ── UI state ─────────────────────────────────────────────────
   const [showPicker,        setShowPicker]        = useState(false);
@@ -194,7 +228,10 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
     money, lives, wave, isWaveActive, towers, gameSpeed,
     timeOfDay, gameTime, skillChoiceQueue, waveEndItemPick, wave50Clear, storyClear, gameOver,
     nextWave, spendMoney, currentMap, evolutionConfirmQueue, clerkOrScoutPromptQueue,
-  } = useGameStore(s => ({
+  // [FIX-IDLE] useShallow — 객체 셀렉터는 호출마다 새 객체라, 얕은 비교가 없으면 스토어가 조금만 바뀌어도
+  //   (대미지 숫자·적 이동 등 여기서 쓰지 않는 값까지) 이 화면 전체가 다시 그려진다.
+  //   빈 큐는 EMPTY_QUEUE 한 개를 돌려쓴다 — `|| []` 는 매번 새 배열이라 얕은 비교가 늘 "바뀜"이 된다.
+  } = useGameStore(useShallow(s => ({
     money:          s.money,
     currentMap:     s.currentMap,
     lives:          s.lives,
@@ -211,9 +248,9 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
     gameOver:         s.gameOver,
     nextWave:         s.nextWave,
     spendMoney:       s.spendMoney,
-    evolutionConfirmQueue: s.evolutionConfirmQueue || [],
-    clerkOrScoutPromptQueue: s.clerkOrScoutPromptQueue || [],
-  }));
+    evolutionConfirmQueue: s.evolutionConfirmQueue || EMPTY_QUEUE,
+    clerkOrScoutPromptQueue: s.clerkOrScoutPromptQueue || EMPTY_QUEUE,
+  })));
   const setSpeed = useGameStore(s => s.setGameSpeed);
   const setManageTowerId = useGameStore(s => s.setManageTowerId);
 
@@ -257,6 +294,42 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
   //   정산 중에는 일반 동기화가 끼어들면 안 된다: lives/money 와 appliedReward 가
   //   서로 다른 트랜잭션으로 갈라져 올라가면 이중 적용/미적용이 생긴다.
   const applyingRewardRef = useRef(false);
+  // [FIX-REJOIN-RACE] 가장 최근에 받은 페이즈 스냅샷(재접속 복원이 끝난 뒤 "지금 웨이브 중인가"를 여기서 읽는다).
+  const latestPhaseStateRef = useRef<{
+    phase: GamePhase; round: number; myWaveCompleted: boolean;
+  } | null>(null);
+  // 마지막으로 서버에 올린 타워 상세의 지문(towerDetailsSignature).
+  const lastTowerSigRef = useRef("");
+
+  /**
+   * 멀티 웨이브를 로컬에서 시작한다. [FIX-REJOIN-RACE]
+   *
+   * 재접속(새로고침)일 때 페이즈 구독과 상태 복원(get 2건)은 같은 틱에 나가고, 구독이 먼저 걸려 있어
+   * **보통 페이즈 콜백이 먼저** 온다. 예전에는 그 콜백이 곧바로 웨이브를 시작했고, 뒤이어 끝난 복원이
+   * `isWaveActive:false` 로 덮었다 →
+   *   · '웨이브 종료' 구독이 그 true→false 를 완료로 읽어, 치르지도 않은 웨이브를 서버에 완료로 올렸고
+   *     (그때 보드는 복원 전이라 빈 팀이었다)
+   *   · 적은 계속 걸어오는데 isWaveActive 가 false 라 완료 판정·보상이 돌지 않았다.
+   * 그래서 (1) 복원이 끝나기 전에는 시작하지 않고(끝난 뒤 finishRestore 가 최신 스냅샷으로 판단한다),
+   * (2) 복원은 isWaveActive 를 건드리지 않으며, (3) 서버가 이번 라운드 웨이브를 이미 끝낸 것으로 알고 있으면
+   * (끝내고 대기하던 중의 새로고침) 다시 치르지 않는다 — 같은 웨이브의 보상을 두 번 받게 된다.
+   */
+  const startMultiWave = (round: number) => {
+    if (defeatedRef.current) return;
+    const gs = useGameStore.getState();
+    if (gs.isWaveActive) return;
+    useGameStore.setState({ wave: round, isWaveActive: true, isPaused: false });
+    WaveSystem.getInstance().startWave(round);
+  };
+
+  /** 재접속 복원의 끝 — 동기화를 열고, 그 사이 보류해 둔 웨이브 시작을 처리한다. */
+  const finishRestore = () => {
+    syncReadyRef.current = true;
+    const latest = latestPhaseStateRef.current;
+    if (latest && latest.phase === "wave" && latest.round > 0 && !latest.myWaveCompleted) {
+      startMultiWave(latest.round);
+    }
+  };
 
   // ─────────────────────────────────────────────────────────────
   // Effects — V6/V8 멀티플레이어 로직 전체 보존 + BUG-FIX
@@ -333,26 +406,23 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
         syncAIHosting(multiRoomId, state.players, user.uid, useGameStore.getState().currentMap);
       }
 
-      // 웨이브 페이즈 전환
+      // [FIX-REJOIN-RACE] 복원이 끝났을 때 finishRestore 가 읽을 최신 스냅샷.
+      const myWaveCompleted = !!user
+        && !!(state.players || []).find(p => p.userId === user.uid)?.waveCompleted;
+      latestPhaseStateRef.current = { phase: currentPhase, round: currentRound, myWaveCompleted };
+
+      // 웨이브 페이즈 전환 (lastPhase === null 인 "웨이브 도중 첫 연결"도 여기로 온다)
       if (currentPhase === "wave" && lastPhase !== "wave") {
         if (defeatedRef.current) { lastPhaseRef.current = currentPhase; return; }
         // [NEW-4 FIX] 새 웨이브 시작 시 미선택 아이템 보상 UI 강제 클리어
         useGameStore.setState({ waveEndItemPick: null });
-        const gs = useGameStore.getState();
-        if (!gs.isWaveActive) {
-          useGameStore.setState({ wave: currentRound, isWaveActive: true, isPaused: false });
-          WaveSystem.getInstance().startWave(currentRound);
-        }
-      }
-
-      // 재접속: wave 페이즈 도중 처음 연결
-      if (currentPhase === "wave" && lastPhase === null && currentRound > 0) {
-        if (!defeatedRef.current) {
-          const gs = useGameStore.getState();
-          if (!gs.isWaveActive) {
-            useGameStore.setState({ wave: currentRound, isWaveActive: true, isPaused: false });
-            WaveSystem.getInstance().startWave(currentRound);
-          }
+        if (!syncReadyRef.current) {
+          // 재접속 복원이 아직 안 끝났다 — 여기서 시작하면 복원이 그 위를 덮는다.
+          // 복원이 끝나면 finishRestore 가 그때의 최신 스냅샷을 보고 시작한다(startMultiWave 머리말).
+        } else if (lastPhase === null && myWaveCompleted) {
+          // 웨이브 도중 첫 연결인데 서버는 내가 이 웨이브를 이미 끝낸 것으로 안다 — 다시 치르지 않는다.
+        } else {
+          startMultiWave(currentRound);
         }
       }
 
@@ -398,7 +468,7 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
       (async () => {
         if (!multiRoomId || !user) {
           useGameStore.setState({ lives: 50, money: 500, gameSpeed: 3 });
-          syncReadyRef.current = true;
+          finishRestore();
           return;
         }
         try {
@@ -422,7 +492,8 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
               money: restored.money + pendGold,
               wave:  restored.wave,
               gameSpeed: 3,
-              isWaveActive: false,
+              // [FIX-REJOIN-RACE] isWaveActive 는 여기서 쓰지 않는다. 복원 전에는 웨이브를 시작하지 않으므로
+              //   이미 false 이고, 여기서 false 를 쓰면 '웨이브 종료' 구독이 완료로 읽을 수 있다.
               isPaused: false,
             });
             appliedRewardRef.current = {
@@ -505,7 +576,7 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
           console.error("[GameLayout] State restoration failed, using defaults:", err);
           useGameStore.setState({ lives: 50, money: 500, gameSpeed: 3 });
         }
-        syncReadyRef.current = true;
+        finishRestore();
       })();
     } else if (!isMultiplayer) {
       syncReadyRef.current = true;
@@ -565,7 +636,18 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
     if (!multiRoomId || !user) return;
     if (towers.length === 0) return;
     const towerDetails = buildTowerDetails(towers);
-    multiplayerService.updatePlayerTowerDetails(multiRoomId, user.uid, towerDetails);
+    // [FIX-IDLE] 올라갈 내용(구성·스탯·HP·기술)이 실제로 달라졌을 때만 올린다.
+    //   towers 배열은 웨이브 중 쿨다운 때문에 매 프레임 새로 만들어지는데, 쿨다운은 서버로 가지 않는다.
+    //   예전에는 그때마다 상세를 다시 만들어 업로드 함수를 불렀다(서비스가 3초 스로틀로 걸러 내긴 했다).
+    const sig = towerDetailsSignature(towerDetails);
+    if (sig === lastTowerSigRef.current) return;
+    lastTowerSigRef.current = sig;
+    multiplayerService.updatePlayerTowerDetails(multiRoomId, user.uid, towerDetails)
+      .catch(err => {
+        // 올리지 못했으면 지문을 지워, 다음 변화 때 같은 내용이라도 다시 올라가게 한다.
+        lastTowerSigRef.current = "";
+        console.warn("[GameLayout] 타워 상세 업로드 실패:", err);
+      });
   }, [multiRoomId, user, towers]);
 
   // ─── [BUG-5 FIX] 웨이브 완료 감지 → markWaveCompleted ────────────
@@ -775,6 +857,37 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
     return () => { aiPlayerManager.stopAll(); };
   }, [multiRoomId]);
 
+  // ─── [FIX-HOLD] 일시정지 버튼 · 세로 화면 가드 (싱글·스토리 전용) ──────────
+  //   멀티는 모두가 같은 시계로 도는 판이라 혼자 멈출 수 없다 — 버튼도 가드 정지도 걸지 않는다.
+  //   스토어의 isPaused 가 아니라 GameManager 의 '보류'를 쓴다(이유: GameManager.holds 주석).
+  const [userPaused, setUserPaused] = useState(false);
+  useEffect(() => {
+    if (isMultiplayer) return;
+    const gm = GameManager.getInstance();
+    gm.setHold("user", userPaused);
+    return () => gm.setHold("user", false);
+  }, [isMultiplayer, userPaused]);
+
+  //   세로 화면 가드: 예전에는 "가로로 돌려 주세요" 화면이 게임을 가리기만 하고 멈추지는 않았다 —
+  //   폰을 세로로 든 동안에도 적이 걸어 들어와 라이프가 깎였다. 가드가 보이는 동안 게임을 세운다.
+  useEffect(() => {
+    if (isMultiplayer || typeof window === "undefined" || !window.matchMedia) return;
+    const gm = GameManager.getInstance();
+    const lists = PORTRAIT_GUARD_QUERIES.map(q => window.matchMedia(q));
+    const apply = () => gm.setHold("portrait", lists.some(l => l.matches));
+    apply();
+    // 미디어쿼리 change 를 주지 않는 구형 브라우저 대비로 resize·orientationchange 도 듣는다.
+    lists.forEach(l => l.addEventListener?.("change", apply));
+    window.addEventListener("resize", apply);
+    window.addEventListener("orientationchange", apply);
+    return () => {
+      lists.forEach(l => l.removeEventListener?.("change", apply));
+      window.removeEventListener("resize", apply);
+      window.removeEventListener("orientationchange", apply);
+      gm.setHold("portrait", false);
+    };
+  }, [isMultiplayer]);
+
   // ── Handlers ──────────────────────────────────────────────────
 
   const handleStartWave = () => {
@@ -784,6 +897,10 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
   };
 
   const handleOpenPicker = () => {
+    // [FIX-FULL-TEAM] 이미 6마리면 입장료(20G)를 받지 않고 안내만 한다.
+    //   예전에는 20G 를 내고 포켓몬까지 고른 뒤, 맵에 놓는 순간에야 "최대 6마리"로 막혔다
+    //   (포켓몬 값은 환불되지만 입장료는 돌아오지 않았다).
+    if (useGameStore.getState().towers.length >= 6) { showToast(t("alerts.maxPokemon")); return; }
     // [STORY-FEE-FIX] 스토리 모드에서 배치 가능한 히어로가 하나도 없으면(전부 배치됨) 20G를 물리지 않는다.
     //   기존엔 20G 내고 '모두 배치됨' 안내만 보게 됐음 → 안내 화면은 무료로 연다.
     if (storyAccumulatedPool && storyAccumulatedPool.length > 0) {
@@ -943,7 +1060,21 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
                 {getPhaseText(multiPhase, multiRound, multiCountdown, t)}
               </PhaseChip>
             ) : (
-              <TimeChip><Emoji glyph="⏰" size={12} /> {formatTime(gameTime)} <Emoji glyph={timeOfDay === "day" ? "☀️" : "🌙"} size={12} /></TimeChip>
+              <TimeRow>
+                <TimeChip><Emoji glyph="⏰" size={12} /> {formatTime(gameTime)} <Emoji glyph={timeOfDay === "day" ? "☀️" : "🌙"} size={12} /></TimeChip>
+                {/* [FIX-HOLD] 일시정지 — 아이콘만 두고 이름은 aria-label·title 로 준다(패널 폭이 좁다). */}
+                <PauseBtn
+                  type="button"
+                  $on={userPaused}
+                  disabled={gameOver}
+                  aria-pressed={userPaused}
+                  aria-label={userPaused ? pauseText.resume : pauseText.pause}
+                  title={userPaused ? pauseText.resume : pauseText.pause}
+                  onClick={() => setUserPaused(v => !v)}
+                >
+                  {userPaused ? <Play size={14} /> : <Pause size={14} />}
+                </PauseBtn>
+              </TimeRow>
             )}
           </HudArea>
         </LeftPanel>
@@ -951,6 +1082,9 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
         {/* ▌CENTER: 맵 */}
         <CenterPanel>
           <GameCanvas />
+          {!isMultiplayer && userPaused && !gameOver && (
+            <PausedBanner role="status">{pauseText.pause}</PausedBanner>
+          )}
           {multiRoomId && <BattlePhaseUI roomId={multiRoomId} />}
         </CenterPanel>
 
@@ -1387,6 +1521,41 @@ const TimeChip = styled.div`
   color: ${C.blue};
   padding: ${SP.sm} ${SP.xs};
   display: flex; align-items: center; justify-content: center; gap: ${SP.xs};
+`;
+
+/** 시계 칩 + 일시정지 버튼 한 줄(싱글·스토리). */
+const TimeRow = styled.div`
+  display: flex; align-items: stretch; gap: ${SP.xs};
+  & > ${TimeChip} { flex: 1; min-width: 0; }
+`;
+
+/** 일시정지 토글 — 유틸 버튼(메뉴·설정)과 같은 얇은 창틀·같은 높이. 멈춰 있는 동안은 골드. */
+const PauseBtn = styled.button<{ $on: boolean }>`
+  ${p => btnThin(p.$on ? 'gold' : 'plain')}
+  ${pixelBold}
+  flex: 0 0 auto;
+  min-width: 40px; min-height: 40px;
+  display: flex; align-items: center; justify-content: center;
+  color: ${C.text};
+  touch-action: manipulation;
+  appearance: none; -webkit-appearance: none;
+  ${focusRing}
+  &:disabled { cursor: default; opacity: 0.5; }
+  ${lMedia.phone} { min-width: 36px; min-height: 36px; }
+`;
+
+/** 일시정지 중 맵 위 안내. 맵 조작(배치·이동)은 막지 않는다. 위쪽 가운데는 배치 취소 버튼 자리라 아래에 둔다. */
+const PausedBanner = styled.div`
+  ${win('plain')}
+  ${pixelBold}
+  ${shadowLg}
+  position: absolute; bottom: ${SP.md}; left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  font-size: ${FONT.lg};
+  color: ${C.gold};
+  white-space: nowrap;
+  pointer-events: none;
 `;
 
 const PHASE_COLOR: Record<string, string> = {

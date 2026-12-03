@@ -59,7 +59,7 @@ export const LoginScreen = () => {
     const name = guestMode ? nickname.trim() : '';
     // 기본 닉네임은 UI 언어를 따른다 — AuthService는 언어를 모르므로 여기서 넘긴다.
     authService.enterOfflineMode(name || t('login.defaultOfflineName'));
-    // App의 onAuthStateChange 리스너가 '/'로 이동시킴
+    // App의 onAuthStateChange 리스너가 원래 가려던 화면(허용 목록) 또는 '/'로 이동시킴
   };
 
   return (

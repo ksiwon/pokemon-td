@@ -9,7 +9,9 @@ import { LoadingScreen } from '../shared/scene';
 export const ProtectedRoute = ({ children }: { children: JSX.Element }) => {
   const { t } = useTranslation();
   const [user, setUser] = useState<User | null>(authService.getCurrentUser());
-  const [isLoading, setIsLoading] = useState(true);
+  // [FIX-AUTH-READY] 로그인 상태가 이미 정해졌으면 로딩 화면 없이 바로 판정한다.
+  //   준비 전이면 콜백은 준비된 뒤에만 오므로, 복원 전 null 로 /login 에 튕기는 일이 없다.
+  const [isLoading, setIsLoading] = useState(() => !authService.isReady());
   const location = useLocation();
 
   useEffect(() => {

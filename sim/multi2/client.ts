@@ -108,6 +108,10 @@ export class HeadlessClient {
   // [REWARD-LEDGER] GameLayout 의 appliedRewardRef / applyingRewardRef 미러
   private appliedReward = { gold: 0, lives: 0 };
   private applyingReward = false;
+  // [FIX-REJOIN-RACE] GameLayout 의 latestPhaseStateRef 미러 — 복원이 끝났을 때 "지금 웨이브 중인가"를 읽는다.
+  private latestPhase: { phase: string; round: number; myWaveCompleted: boolean } | null = null;
+  // [FIX-IDLE] GameLayout 의 lastTowerSigRef 미러 — 마지막으로 올린 타워 상세의 지문.
+  private lastTowerSig = '';
 
   // BattlePhaseUI refs
   private gameStateRef: any = null;
@@ -203,6 +207,29 @@ export class HeadlessClient {
     this.syncReady = false;
     this.ms.initForMultiplayer();
 
+    // 새로 뜬 페이지의 스토어·ref — 웨이브 없음, 게임오버 아님, 본 페이즈 없음.
+    this.store.setState({ isWaveActive: false, isPaused: false, gameOver: false });
+    this.loadingReported = false;
+    this.multiLoading = false;
+    this.lastPhase = null;
+    this.bpLastPhase = null;
+    this.latestPhase = null;
+    this.lastTowerSig = '';
+
+    // [FIX-REJOIN-RACE] **원본과 같은 순서**: 구독(마운트 effect)이 먼저 걸리고, 복원(get 2건)은 그 뒤에 끝난다.
+    //   예전 미러는 복원을 다 끝낸 뒤에 구독을 걸었다. 그래서 실제 화면에서만 나는 문제 — 페이즈 콜백이
+    //   먼저 와서 웨이브를 시작하고, 뒤이은 복원이 isWaveActive:false 로 덮어 '웨이브 종료' 구독이
+    //   치르지도 않은 웨이브를 완료로 올리는 것 — 을 시뮬이 볼 수 없었다.
+    this.subscribePhase();
+    this.subscribeStoreSync();
+    this.subscribeIsAlive();
+    this.subscribeWaveCompletion();
+    this.subscribeDefeat();
+    this.subscribeBattleRewards();
+    this.subscribeGameOver();
+    this.subscribeForfeitWatchdog();
+    this.subscribeBattlePhaseUI();
+
     const restored = await this.ms.getPlayerStateForRejoin(this.roomId, this.uid);
     if (restored) {
       // [REWARD-LEDGER] 못 받은 몫 = 서버 원장 - 내가 반영한 누적.
@@ -212,7 +239,8 @@ export class HeadlessClient {
         lives: Math.max(0, restored.lives + pendLives),
         money: restored.money + pendGold,
         wave: restored.wave,
-        isWaveActive: false, isPaused: false, gameOver: false,
+        // 원본과 같이 isWaveActive 는 쓰지 않는다(복원 전에는 웨이브를 시작하지 않으므로 이미 false).
+        isPaused: false,
       });
       this.appliedReward = { gold: restored.rewardLedger.gold, lives: restored.rewardLedger.lives };
       this.trace.appliedLedger = { ...this.appliedReward };
@@ -240,21 +268,16 @@ export class HeadlessClient {
       }
       if (!restored.isAlive) this.defeated = true;
     }
-    this.syncReady = true;
-    this.loadingReported = false;
-    this.multiLoading = false;
-    this.lastPhase = null;
-    this.bpLastPhase = null;
+    this.finishRestore();
+  }
 
-    this.subscribePhase();
-    this.subscribeStoreSync();
-    this.subscribeIsAlive();
-    this.subscribeWaveCompletion();
-    this.subscribeDefeat();
-    this.subscribeBattleRewards();
-    this.subscribeGameOver();
-    this.subscribeForfeitWatchdog();
-    this.subscribeBattlePhaseUI();
+  /** 원본: GameLayout.finishRestore — 동기화를 열고, 복원 중 보류해 둔 웨이브 시작을 처리한다. */
+  private finishRestore(): void {
+    this.syncReady = true;
+    const latest = this.latestPhase;
+    if (latest && latest.phase === 'wave' && latest.round > 0 && !latest.myWaveCompleted) {
+      this.beginWave(latest.round);
+    }
   }
 
   /** 웨이브 밖에서 보드가 바뀌는 상황(구매/판매) — 타워 업로드 스로틀과의 경쟁을 만든다. */
@@ -310,17 +333,24 @@ export class HeadlessClient {
 
       const last = this.lastPhase;
 
+      // [FIX-REJOIN-RACE] 복원이 끝났을 때 finishRestore 가 읽을 최신 스냅샷(원본과 동일).
+      const myWaveCompleted = !!(state.players || []).find((p: any) => p.userId === this.uid)?.waveCompleted;
+      this.latestPhase = { phase, round, myWaveCompleted };
+
       // 원본: GameLayout "[PVP-SUB] AI 구동" — 상태가 올 때마다 담당 여부를 다시 본다.
       if (!this.trace.gameOverSeen && !this.stopped) {
         this.mods.aiHost.syncAIHosting(this.roomId, state.players, this.uid, 'easiest_straight');
       }
 
-      if (phase === 'wave' && last !== 'wave') {
-        if (!this.defeated) this.beginWave(round);
-      }
-      // 재접속: wave 도중 첫 연결
-      if (phase === 'wave' && last === null && round > 0 && !this.defeated) {
-        this.beginWave(round);
+      // 웨이브 페이즈 전환 (last === null 인 "웨이브 도중 첫 연결"도 여기로 온다)
+      if (phase === 'wave' && last !== 'wave' && !this.defeated) {
+        if (!this.syncReady) {
+          // 재접속 복원이 아직 안 끝났다 — finishRestore 가 그때의 최신 스냅샷으로 시작한다.
+        } else if (last === null && myWaveCompleted) {
+          // 서버는 내가 이 웨이브를 이미 끝낸 것으로 안다 — 다시 치르지 않는다(보상 이중 수령 방지).
+        } else {
+          this.beginWave(round);
+        }
       }
 
       // [V6-FIX-GL-5] Bye 보너스 로컬 적용
@@ -340,6 +370,7 @@ export class HeadlessClient {
 
   /** 웨이브 실행(합성) — 실게임의 WaveSystem 자리. 프로토콜 검증이 목적이라 시간·결과만 흉내낸다. */
   private beginWave(round: number): void {
+    if (this.defeated) return;   // 원본: startMultiWave
     const s = this.store.getState();
     if (s.isWaveActive) return;
     this.store.setState({ wave: round, isWaveActive: true, isPaused: false });
@@ -384,7 +415,13 @@ export class HeadlessClient {
     this.sub(this.store.subscribe((state: any, prev: any) => {
       if (state.towers === prev.towers) return;
       if (state.towers.length === 0) return;
-      this.ms.updatePlayerTowerDetails(this.roomId, this.uid, this.mods.buildTowerDetails(state.towers));
+      // [FIX-IDLE] 원본과 같이, 올라갈 내용이 실제로 달라졌을 때만 올린다(쿨다운은 지문에서 뺀다).
+      const details = this.mods.buildTowerDetails(state.towers);
+      const sig = JSON.stringify(details, (k, v) => (k === 'currentCooldown' ? undefined : v));
+      if (sig === this.lastTowerSig) return;
+      this.lastTowerSig = sig;
+      Promise.resolve(this.ms.updatePlayerTowerDetails(this.roomId, this.uid, details))
+        .catch(() => { this.lastTowerSig = ''; });
     }));
   }
 

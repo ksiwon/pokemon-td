@@ -28,7 +28,9 @@
 //   - 로컬 낙관적 반영(applyLocally): 실 SDK는 트랜잭션 잠정값으로 로컬 리스너를 먼저 때리고
 //     서버가 거절하면 되돌린다. 여기선 서버 확정 후에만 알린다. "잠깐 보였다 사라지는 상태"에
 //     반응하는 버그는 이 하네스로 못 잡는다.
-//   - 보안 룰(database.rules.json). 권한 거부 경로는 검증 대상이 아니다.
+//   - 보안 룰(database.rules.json)은 **이 파일 안에는** 없다. 시뮬은 규칙 평가기(sim/net/rulesEngine.ts)를
+//     아래 guardWrite 훅에 물려 쓰기 규칙을 검사한다. 훅이 걸리지 않은 곳(실제 앱의 AI 대전)은 규칙 없이 돈다.
+//     읽기 규칙은 어디서도 검사하지 않는다.
 //   - 대역폭/쿼터. QuotaGuard 계열은 별도.
 //
 // 시간: 전부 globalThis.setTimeout 을 쓴다 → vitest fake timers 로 제어된다.
@@ -156,6 +158,8 @@ export function simDisconnect(clientId: string): void {
   if (!c.online) return;
   c.online = false;
   for (const [path, val] of c.disconnectHooks) {
+    // [RULES-SIM] onDisconnect 쓰기도 발동 시점에 규칙을 탄다. 거절되면 조용히 버려진다(알릴 클라이언트가 없다).
+    try { guardWrite(clientId, path, val, 'set'); } catch { continue; }
     applyWrite(path, val, 'set');
   }
   c.disconnectHooks.clear();
@@ -305,6 +309,39 @@ function assertRoomFrozenFields(path: string, sanitized: Json, mode: 'set' | 'me
   if (p.length === 3 && (ROOM_FROZEN_FIELDS as readonly string[]).includes(p[2])) {
     if (canon(sanitized) !== canon(old[p[2]] ?? null)) deny(p[2]);
   }
+}
+
+// ─── [RULES-SIM] 서버측 쓰기 직전 훅 ─────────────────────────────────────────
+/**
+ * 보안 규칙 평가기를 물리는 자리. **시뮬 전용** — 훅은 sim/net/rulesEngine.ts 가 globalThis 에 걸고
+ * (클라이언트마다 모듈 그래프가 따로라 모듈 스코프에 둘 수 없다), 실제 앱의 AI 대전에서는 아무도 걸지
+ * 않으므로 아무 일도 하지 않는다(그 판은 서버가 없어 규칙도 없다).
+ *
+ * 서버가 쓰기를 반영하기 **직전**에 부른다: 왕복 지연이 지난 뒤, 트랜잭션이면 "내가 본 값 == 서버 값"
+ * 대조를 통과한 뒤다. 훅이 던지면 실 SDK 의 permission_denied 처럼 그 쓰기는 반영되지 않고 호출부로 거절이 간다.
+ * update() 는 자식 경로마다 한 건씩 넘긴다(규칙이 경로별로 평가되기 때문).
+ */
+export type RtdbWriteGuard = (req: {
+  clientId: string;
+  /** 쓰기 전 전체 데이터(저장 형태). 읽기만 할 것. */
+  root: Json;
+  writes: Array<{ path: string; value: Json }>;
+  /** 규칙의 `now`(서버 시각). */
+  now: number;
+}) => void;
+
+function guardWrite(clientId: string, path: string, sanitized: Json, mode: 'set' | 'merge'): void {
+  const guard = G.__SIM_RTDB_WRITE_GUARD as RtdbWriteGuard | undefined;
+  if (!guard) return;
+  let writes: Array<{ path: string; value: Json }>;
+  if (mode === 'merge') {
+    if (!isPlainObject(sanitized)) return; // update({}) — 쓰는 것이 없다
+    writes = Object.entries(sanitized as JsonObject)
+      .map(([k, v]) => ({ path: joinPath([...segs(path), ...segs(k)]), value: v }));
+  } else {
+    writes = [{ path: normalize(path), value: sanitized }];
+  }
+  guard({ clientId, root: world().root, writes, now: Date.now() + clientState(clientId).clockSkewMs });
 }
 
 /** 쓰기 반영 + 영향 노드 버전 증가. mode='set' 은 통째 교체, 'merge' 는 자식 병합. */
@@ -685,6 +722,7 @@ export function set(target: Reference, value: any): Promise<void> {
   const sanitized = sanitize(value, target.path, now);
   return roundTrip(clientId, () => {
     assertRoomFrozenFields(target.path, sanitized, 'set');
+    guardWrite(clientId, target.path, sanitized, 'set');
     applyWrite(target.path, sanitized, 'set');
     cacheWrite(clientState(clientId), target.path, readServer(target.path));
   });
@@ -696,6 +734,7 @@ export function update(target: Reference, values: Record<string, any>): Promise<
   const sanitized = sanitize(values, target.path, now);
   return roundTrip(clientId, () => {
     assertRoomFrozenFields(target.path, sanitized, 'merge');
+    guardWrite(clientId, target.path, sanitized, 'merge');
     applyWrite(target.path, sanitized, 'merge');
     cacheWrite(clientState(clientId), target.path, readServer(target.path));
   });
@@ -704,6 +743,7 @@ export function update(target: Reference, values: Record<string, any>): Promise<
 export function remove(target: Reference): Promise<void> {
   const clientId = MY_CLIENT_ID;
   return roundTrip(clientId, () => {
+    guardWrite(clientId, target.path, null, 'set');
     applyWrite(target.path, null, 'set');
     cacheWrite(clientState(clientId), target.path, null);
   });
@@ -760,6 +800,8 @@ export async function runTransaction(
         return { ok: false as const, value: cur };
       }
       assertRoomFrozenFields(path, sanitized, 'set');
+      // [RULES-SIM] 값 대조를 통과한 뒤에 규칙을 본다 — 낡은 캐시로 만든 첫 시도는 규칙까지 가지 않고 재시도된다.
+      guardWrite(clientId, path, sanitized, 'set');
       applyWrite(path, sanitized, 'set');
       return { ok: true as const, value: readServer(path) };
     });

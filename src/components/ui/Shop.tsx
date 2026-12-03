@@ -4,6 +4,7 @@
 
 import React, { useEffect, useState, useMemo } from "react";
 import styled, { css } from "styled-components";
+import { useShallow } from "zustand/react/shallow";
 import { media, lMedia, isMobileOrTablet } from "../../utils/responsive.utils";
 import { useTranslation } from "../../i18n";
 import { useGameStore } from "../../store/gameStore";
@@ -37,15 +38,19 @@ interface Props {
 
 export const Shop: React.FC<Props> = ({ embedded = false }) => {
   const { t } = useTranslation();
-  const { money, useItem, towers, evolvePokemon, isWaveActive } = useGameStore(s => ({
+  // [FIX-PERF] 객체를 새로 만드는 셀렉터는 비교 함수가 없으면 스토어가 바뀔 때마다(게임 루프가
+  //   프레임마다 일으킨다) 리렌더된다. useShallow 로 얕은 비교해 값이 같으면 건너뛴다.
+  const { money, useItem, towers, evolvePokemon, isWaveActive } = useGameStore(useShallow(s => ({
     money:       s.money,
     useItem:     s.useItem,
     towers:      s.towers,
     evolvePokemon: s.evolvePokemon,
     isWaveActive: s.isWaveActive,
-  }));
+  })));
 
   const [itemMode,    setItemMode]    = useState<ItemMode>("none");
+  // 진화 요청이 끝나기 전의 재클릭·취소를 막는다(통계·업적 중복 집계, 환불 이중 지급 방지).
+  const [busy,        setBusy]        = useState(false);
   const [activeTab,   setActiveTab]   = useState<ShopTab>("general");
   // 플로팅 모드에서만 접기/펼치기 사용
   const [isCollapsed, setIsCollapsed] = useState(() => !embedded && isMobileOrTablet());
@@ -90,12 +95,14 @@ export const Shop: React.FC<Props> = ({ embedded = false }) => {
   };
 
   const handleCancel = () => {
+    if (busy) return;
     const currentItem = Object.values(EVOLUTION_ITEMS).find(i => i.id === itemMode);
     if (currentItem) useGameStore.getState().addMoney(currentItem.price);
     setItemMode("none");
   };
 
   const handleTargetSelect = async (towerId: string) => {
+    if (busy) return;
     const tower = towers.find(t => t.id === towerId);
     if (!tower) return;
 
@@ -117,9 +124,20 @@ export const Shop: React.FC<Props> = ({ embedded = false }) => {
       setItemMode("none");
     } else {
       const result = canEvolveWithItem(tower.pokemonId, itemMode);
-      if (result) {
+      if (!result) return;
+      const item = Object.values(EVOLUTION_ITEMS).find(i => i.id === itemMode);
+      setBusy(true);
+      try {
         // evolvePokemon은 item 문자열(itemMode)을 받음 — EvolutionData 객체 아님
-        await evolvePokemon(towerId, itemMode);
+        const ok = await evolvePokemon(towerId, itemMode);
+        if (!ok && item) {
+          // [REFUND] 선결제한 아이템값을 돌려준다 — fusePokemon 의 실패 환불(gameStore)과 같은 규칙.
+          //   PokeAPI 실패 시 evolvePokemon 은 false 를 돌려주는데, 예전엔 이를 무시해 골드만 사라졌다.
+          useGameStore.getState().addMoney(item.price);
+          showToast(t('shop.evolveFailedRefund', { cost: item.price }));
+        }
+      } finally {
+        setBusy(false);
         setItemMode("none");
       }
     }
@@ -167,7 +185,7 @@ export const Shop: React.FC<Props> = ({ embedded = false }) => {
 
               return (
                 <TowerCard key={tower.id} $isSelectable={isSelectable} $isEvolveTarget={isEvolveTarget}
-                  onClick={() => isSelectable && handleTargetSelect(tower.id)}>
+                  onClick={() => isSelectable && !busy && handleTargetSelect(tower.id)}>
                   <TowerImg src={tower.sprite} alt={tower.displayName} />
                   <TowerName>{tower.displayName}</TowerName>
                   <TowerInfo>Lv.{tower.level} | HP:{Math.floor(tower.currentHp)}/{tower.maxHp}</TowerInfo>
@@ -196,7 +214,7 @@ export const Shop: React.FC<Props> = ({ embedded = false }) => {
               );
             })}
           </TowerGrid>
-          <CancelBtn onClick={handleCancel}>{t("shop.cancelRefund")}</CancelBtn>
+          <CancelBtn onClick={handleCancel} disabled={busy}>{t("shop.cancelRefund")}</CancelBtn>
         </TargetModal>
       </TargetOverlay>
     );
@@ -465,9 +483,12 @@ const ItemsContainer = styled.div`
  * 예전에는 반투명 유리 행에 둥근 가격 pill이 붙어 있어 요금제 표로 읽혔다.
  * 게임 상점은 목록이고, 선택은 커서로 알린다.
  */
-const ClickableItem = styled.div<{ $isUsable?: boolean }>`
+const ClickableItem = styled.button.attrs({ type: 'button' })<{ $isUsable?: boolean }>`
+  /* button 기본 모양을 지운다 — 배경·테두리는 아래 sunken 이 다시 그린다 */
+  width: 100%; text-align: left; font: inherit; color: inherit; border: 0;
   ${p => sunken(p.$isUsable ? '#2f4038' : C.panelSunk)}
   ${cursorMark}
+  ${focusRing}
   padding: ${SP.sm} ${SP.sm} ${SP.sm} ${CURSOR_GUTTER}px;
   cursor: pointer;
   display: flex; flex-direction: column; gap: 2px;

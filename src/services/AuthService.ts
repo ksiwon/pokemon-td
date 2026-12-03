@@ -11,10 +11,18 @@ import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, googleProvider, db } from '../config/firebase';
 import { quotaGuard } from './QuotaGuard';
 import { User } from '../types/multiplayer';
+import { AuthReadyGate } from './authReadyGate';
+
+/**
+ * [FIX-AUTH-READY] 첫 로그인 상태가 이 시간 안에 정해지지 않으면 그때 값(대개 null)으로 "준비됨" 처리.
+ * Firebase 복원 + getUserData(최대 5초 타임아웃)보다 넉넉하게 — 정상 경로를 자르지 않고, 막혀도 로딩 화면에 갇히지 않게.
+ */
+const AUTH_READY_TIMEOUT_MS = 8000;
 
 class AuthService {
   private currentUser: User | null = null;
-  private listeners: ((user: User | null) => void)[] = [];
+  // [FIX-AUTH-READY] 구독자 목록 + "준비됨" 상태. 준비 전에는 구독 즉시 콜백을 보내지 않는다(authReadyGate.ts 머리말).
+  private readonly gate = new AuthReadyGate<User | null>(() => this.currentUser);
 
   // [FREE-TIER] 오프라인(로컬 전용) 세션 상태
   //   Firebase 무료 사용량 초과 등으로 로그인이 불가능할 때 진입.
@@ -84,6 +92,8 @@ class AuthService {
     //   Firebase 응답(onAuthStateChanged) 전에도 currentUser가 채워져
     //   ProtectedRoute가 즉시 통과되고 싱글/스토리 모드를 이용할 수 있음.
     this.restoreOfflineSession();
+    // [FIX-AUTH-READY] (a) 오프라인 세션을 복원했으면 Firebase 를 기다릴 필요 없이 바로 준비됨.
+    if (this.currentUser) this.gate.markReady();
 
     // [OFFLINE-FIX] Firebase 초기화가 실패(auth undefined 등)해도 이 싱글톤 생성이 throw하지 않게 방어.
     //   throw하면 모듈 로드 단계라 앱 전체가 화이트스크린. 위에서 오프라인 세션은 이미 복원됐으므로
@@ -110,7 +120,21 @@ class AuthService {
       });
     } catch (e) {
       console.error('[AuthService] Firebase auth 구독 실패 — 오프라인 세션만 사용합니다.', e);
+      // [FIX-AUTH-READY] (c) 구독 자체가 안 되면 앞으로 올 응답도 없다 — 지금 값으로 준비됨.
+      this.gate.markReady();
     }
+    // [FIX-AUTH-READY] (b) 는 위 콜백의 첫 notifyListeners 가 세운다. (d) 그것마저 안 오면 시간 상한으로.
+    this.gate.armTimeout(AUTH_READY_TIMEOUT_MS);
+  }
+
+  /** [FIX-AUTH-READY] 첫 로그인 상태가 정해졌는가(세션 복원·Firebase 첫 응답·실패·시간 상한 중 하나). */
+  isReady(): boolean {
+    return this.gate.isReady();
+  }
+
+  /** [FIX-AUTH-READY] 첫 로그인 상태가 정해지면 풀리는 Promise. */
+  whenReady(): Promise<void> {
+    return this.gate.whenReady();
   }
 
   // ─── [FREE-TIER] 오프라인 모드 ────────────────────────────────────────────
@@ -332,17 +356,18 @@ class AuthService {
     return this.currentUser;
   }
 
+  /**
+   * 로그인 상태 구독.
+   * [FIX-AUTH-READY] 준비됐으면 지금처럼 즉시 현재 값을 한 번 준다. 준비 전이면 **즉시 부르지 않고** 등록만 —
+   *   첫 상태가 정해지는 순간 한 번 부른다. (예전엔 복원 전 null 을 바로 넘겨 /login 으로 튕겼다.)
+   */
   onAuthStateChange(callback: (user: User | null) => void): () => void {
-    this.listeners.push(callback);
-    // 즉시 현재 상태 전달
-    callback(this.currentUser);
-    return () => {
-      this.listeners = this.listeners.filter(l => l !== callback);
-    };
+    return this.gate.subscribe(callback);
   }
 
+  /** 통지. gate.publish 가 "준비됨"을 먼저 세운 뒤 알린다 — 직접 세팅 경로(오프라인 진입·게스트)도 여기로 준비된다. */
   private notifyListeners(user: User | null) {
-    this.listeners.forEach(listener => listener(user));
+    this.gate.publish(user);
   }
 }
 

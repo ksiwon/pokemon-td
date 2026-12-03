@@ -15,6 +15,7 @@ import Konva from "konva";
 import styled, { keyframes } from "styled-components";
 import { useTranslation } from "../../i18n";
 import { useGameStore } from "../../store/gameStore";
+import { useShallow } from "zustand/react/shallow";
 import { GameManager } from "../../game/GameManager";
 import { getMapById, activeTeraTiles } from "../../data/maps";
 import {
@@ -461,10 +462,13 @@ const AchievementToastDisplay: React.FC = () => {
 
 export const GameCanvas: React.FC = () => {
   const { t } = useTranslation();
+  // [FIX-CANVAS-RERENDER] 새 객체를 만드는 셀렉터를 비교 없이 쓰면 스토어의 **어떤** 값이 바뀌어도(매 프레임 gameTime)
+  //   다시 그렸다 — 웨이브 사이 대기 중에도 Konva 트리 전체가 60fps 로 재조정됐다. 필드별 얕은 비교로 감싼다.
+  //   (전투 중엔 enemies·projectiles 가 실제로 매 프레임 바뀌므로 렌더 횟수가 그대로다 — 효과는 대기 중.)
   const {
     pokemonToPlace, setPokemonToPlace, addTower, spendMoney, addMoney,
     isWaveActive, towers, enemies, projectiles, damageNumbers, currentMap, evolutionToast,
-  } = useGameStore((state) => ({
+  } = useGameStore(useShallow((state) => ({
     pokemonToPlace: state.pokemonToPlace,
     setPokemonToPlace: state.setPokemonToPlace,
     addTower: state.addTower,
@@ -477,7 +481,7 @@ export const GameCanvas: React.FC = () => {
     damageNumbers: state.damageNumbers,
     currentMap: state.currentMap,
     evolutionToast: state.evolutionToast,
-  }));
+  })));
 
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
   const [rawMousePos, setRawMousePos] = useState({ x: 0, y: 0 });
@@ -839,12 +843,42 @@ export const GameCanvas: React.FC = () => {
     setPokemonToPlace(null);
   };
 
-  const handleRightClick = (e: any) => {
-    e.evt.preventDefault();
-    if (pokemonToPlace?.originalCost) useGameStore.getState().addMoney(pokemonToPlace.originalCost);
+  /**
+   * [FIX-PLACE-CANCEL] 배치 취소 — 결제된 배치면 환불하고, 집어 든 타워도 내려놓는다.
+   * 예전엔 우클릭(Konva onContextMenu)이 유일한 경로라 터치 기기·키보드로는 취소·환불할 수 없었다.
+   * 환불은 **한 번만**: 렌더 때 값이 아니라 스토어의 최신값을 읽는다 — 버튼 연타·ESC 연타로 두 번째 호출이 오면
+   * pokemonToPlace 가 이미 null 이라 아무 일도 없다(setPokemonToPlace 는 동기).
+   */
+  const cancelPlacement = () => {
+    const placing = useGameStore.getState().pokemonToPlace;
+    if (placing?.originalCost) useGameStore.getState().addMoney(placing.originalCost);
     setPokemonToPlace(null);
     setSelectedTowerForReposition(null);
   };
+
+  const handleRightClick = (e: any) => {
+    e.evt.preventDefault();
+    cancelPlacement();
+  };
+
+  // [FIX-PLACE-CANCEL] 알바 회수 배치 중엔 취소 버튼·ESC 를 막는다 — 선택만 풀면 회수 대기열 선두가 남아 꼬인다
+  //   (웨이브 시작 때의 폴백 배치가 정리한다). 우클릭은 예전 동작 그대로 둔다.
+  const isWithdrawPlacement = pendingWorkWithdrawId !== null && pendingWorkWithdrawId === selectedTowerForReposition?.id;
+  const canCancelPlacement = (!!pokemonToPlace || !!selectedTowerForReposition) && !isWithdrawPlacement;
+  const cancelPlacementRef = useRef(cancelPlacement);
+  cancelPlacementRef.current = cancelPlacement;
+
+  // [FIX-PLACE-CANCEL] ESC 로 취소 — 배치·집어 든 상태일 때만 건다.
+  useEffect(() => {
+    if (!canCancelPlacement) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      cancelPlacementRef.current();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [canCancelPlacement]);
 
   const staticTiles = React.useMemo(() => {
     const tiles: React.ReactNode[] = [];
@@ -977,7 +1011,12 @@ export const GameCanvas: React.FC = () => {
         </EvolutionToast>
       )}
 
-
+      {/* [FIX-PLACE-CANCEL] 터치·키보드용 취소 버튼(Stage 밖 DOM — 캔버스 클릭으로 새지 않는다). */}
+      {canCancelPlacement && (
+        <PlacementCancelButton type="button" $belowToast={!!evolutionToast} onClick={cancelPlacement}>
+          <Emoji glyph="❌" size={13} /> {pokemonToPlace?.originalCost ? t('shop.cancelRefund') : t('common.cancel')}
+        </PlacementCancelButton>
+      )}
 
       {hoveredTower && !pokemonToPlace && !selectedTowerForReposition && (
         <Tooltip style={tooltipPos(mousePos, canvasScale)}>
@@ -1358,6 +1397,23 @@ const EvolutionToastButton = styled.button`
   display: flex; align-items: center; justify-content: center;
   transition: none;
   @media (hover: hover) { &:hover { color: ${C.text}; } }
+  ${focusRing}
+`;
+
+/**
+ * [FIX-PLACE-CANCEL] 배치 취소 버튼 — 진화 토스트와 같은 자리(캔버스 상단 중앙)에 뜬다.
+ * 토스트가 떠 있으면 그 아래로 내려 겹치지 않게. 터치 대상 높이 44px(32+12) 이상.
+ */
+const PlacementCancelButton = styled.button<{ $belowToast: boolean }>`
+  ${btnThin('plain')}
+  ${pixelBold}
+  position: absolute; left: 50%; transform: translateX(-50%);
+  top: ${p => (p.$belowToast ? `calc(${SP.xl} * 3)` : SP.lg)};
+  z-index: 1000;
+  min-height: calc(${SP.xxl} + ${SP.md});
+  display: flex; align-items: center; gap: ${SP.xs};
+  color: ${C.text}; font-size: ${FONT.sm};
+  white-space: nowrap;
   ${focusRing}
 `;
 

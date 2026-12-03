@@ -1,6 +1,6 @@
 // src/game/GameManager.ts
 import { useGameStore, INITIAL_LIVES_SINGLE } from '../store/gameStore';
-import { GamePokemon, Enemy, Projectile, Position, GameMove } from '../types/game';
+import { GamePokemon, Enemy, Projectile, Position, GameMove, StatusEffectType } from '../types/game';
 import {
   calculateDamage, getTypeEffectiveness, stabMultiplier, damageRandomFactor,
 } from '../utils/typeEffectiveness';
@@ -36,6 +36,22 @@ import { multiplayerService } from '../services/MultiplayerService';
 import { achievementService } from '../services/AchievementService';
 import { WaveSystem } from './WaveSystem'; // [버그3 수정] 추가
 
+// ─── 싱글 TD 상태이상 수치 [FIX-STATUS] ──────────────────────────────────────
+/** 행동불가(빙결·잠듦) 지속시간(초). 보스는 BOSS_CC_FACTOR 배. */
+const CC_SECONDS_TD = 2.0;
+const BOSS_CC_FACTOR = 0.5;
+/** 그 밖의 상태이상(화상·독·마비·혼란) 지속시간(초). */
+const STATUS_SECONDS_TD = 5.0;
+/** 독·화상의 초당 고정 피해(예전 독과 같은 값). */
+const DOT_PER_SECOND_TD = 10;
+/** 화상 걸린 적의 공격력 배율. */
+const BURN_ATTACK_MULT = 0.5;
+
+const isCrowdControl = (type: StatusEffectType): boolean => type === 'freeze' || type === 'sleep';
+/** 이 적에게 걸리는 행동불가 시간 = 풀린 뒤의 면역 시간. */
+const crowdControlSeconds = (enemy: Pick<Enemy, 'isBoss'>): number =>
+  CC_SECONDS_TD * (enemy.isBoss ? BOSS_CC_FACTOR : 1);
+
 export class GameManager {
   private static instance: GameManager;
 
@@ -69,6 +85,21 @@ export class GameManager {
   // [먹다남은음식] 초당 회복을 위한 누적(타워별)
   private regenAccum = new Map<string, number>();
 
+  // [FIX-HOLD] 화면 쪽에서 거는 '보류' — 걸려 있는 동안 update 가 아무것도 하지 않는다(적·스폰·시계 전부 멈춤).
+  //   스토어의 isPaused 와 따로 두는 이유: isPaused 는 웨이브 종료(checkWaveComplete)와 보상 창
+  //   (WaveEndPicker)이 켜고 끄는 플래그다. 수동 일시정지·세로 화면 가드가 같은 플래그를 쓰면
+  //   "보상을 고르자 일시정지가 풀린다", "가드가 사라지며 웨이브 사이 정지를 풀어 버린다"처럼 서로를 덮는다.
+  //   이유(문자열)별로 걸고 풀어, 하나가 풀려도 다른 보류가 남아 있으면 계속 멈춰 있다.
+  private holds = new Set<string>();
+
+  /** 보류를 걸거나 푼다. 멀티플레이에서는 부르지 않는다 — 남들과 같은 시계로 도는 판은 혼자 멈출 수 없다. */
+  setHold(reason: string, on: boolean): void {
+    if (on) this.holds.add(reason);
+    else this.holds.delete(reason);
+  }
+
+  isHeld(): boolean { return this.holds.size > 0; }
+
   static getInstance() {
     if (!GameManager.instance) {
       GameManager.instance = new GameManager();
@@ -92,6 +123,7 @@ export class GameManager {
     }
     this._nextId = 0;
     this.regenAccum.clear();
+    this.holds.clear();
     this.initialTotalMoney = saveService.load().stats.totalMoneyEarned;
   }
 
@@ -129,11 +161,23 @@ export class GameManager {
   }
 
   update(dt: number) {
-    const { isPaused, gameOver, gameSpeed } = useGameStore.getState();
-    if (isPaused || gameOver) return;
+    const { isPaused, gameOver, gameSpeed, isWaveActive } = useGameStore.getState();
+    if (isPaused || gameOver || this.holds.size > 0) return;
 
     const delta = dt * gameSpeed;
-    useGameStore.getState().incrementGameTime(dt);
+    // [FIX-GAMETIME] 플레이 시계(gameTime — 클리어 타임·스피드런 업적의 근거)는 **게임 시간**으로,
+    //   **웨이브가 도는 동안에만** 흐른다.
+    //   · 예전에는 실시간(dt)을 더했다. 스폰이 실시간일 때는 웨이브 길이가 실시간에 묶여 있어 둘이 거의 같았다.
+    //     스폰을 게임 시간으로 옮긴 지금 실시간으로 재면 5배속 클리어 기록이 1/5 로 줄어 기존 기록과 비교할 수
+    //     없게 된다. 게임 시간으로 재면 배속과 무관하게 같은 눈금이다.
+    //   · 웨이브 사이 대기 중에는 더하지 않는다 — 대기 중 매 프레임 스토어가 바뀌어 화면 전체가 다시
+    //     그려지던 원인 하나였고(멀티는 웨이브 사이에도 isPaused 가 아니다), 정비 시간은 기록에 넣지 않는다.
+    //   incrementGameTime 은 초를 받아 ms 로 쌓는다.
+    if (isWaveActive) useGameStore.getState().incrementGameTime(delta);
+
+    // [FIX-GAMETIME] 스폰 스케줄도 같은 게임 시간으로 흘린다(WaveSystem.update 머리말).
+    //   적 이동보다 먼저 — 이번 프레임에 나온 적이 같은 프레임에 첫걸음을 뗀다(예전 타이머 스폰과 같은 순서).
+    WaveSystem.getInstance().update(delta);
 
     this.updateCooldowns(delta);
     this.updateStatusEffects(delta);
@@ -145,12 +189,17 @@ export class GameManager {
   }
 
   // [FIX-MUT] 직접 변이(mutation) 제거 → setState를 통한 불변 업데이트
+  // [FIX-IDLE] 줄일 쿨다운이 하나도 없으면 state 를 그대로 돌려준다(zustand 는 같은 객체면 알리지 않는다).
+  //   예전에는 변화가 없어도 매 프레임 새 towers 배열을 만들어, 웨이브 사이 대기 중에도 towers 를 구독하는
+  //   화면(게임 화면·캔버스·상점)이 60fps 로 다시 그려졌고 멀티는 타워 업로드 이펙트까지 매 프레임 돌았다.
   private updateCooldowns(dt: number) {
-    useGameStore.setState(state => ({
-      towers: state.towers.map(tower => {
+    useGameStore.setState(state => {
+      let changed = false;
+      const towers = state.towers.map(tower => {
         if (tower.isFainted) return tower;
         const needsUpdate = tower.equippedMoves.some(m => m.currentCooldown > 0);
         if (!needsUpdate) return tower;
+        changed = true;
         return {
           ...tower,
           equippedMoves: tower.equippedMoves.map(m =>
@@ -159,8 +208,9 @@ export class GameManager {
               : m
           ),
         };
-      }),
-    }));
+      });
+      return changed ? { towers } : state;
+    });
   }
 
   private updateStatusEffects(dt: number) {
@@ -206,12 +256,24 @@ export class GameManager {
 
       let enemiesUpdated = false;
       const nextEnemies = state.enemies.map(e => {
-        if (!e.statusEffect) return e;
+        // [FIX-STATUS] 행동불가 면역 시간은 매 프레임 흐른다 — 다른 상태이상(독·화상…)이 걸려 있는 동안에도.
+        const immune = e.ccImmune && e.ccImmune - dt > 0 ? e.ccImmune - dt : undefined;
+        if (!e.statusEffect) {
+          // 걸린 것도 면역도 없으면 그대로 둔다(대기 중 불필요한 스토어 갱신 방지).
+          if (!e.ccImmune) return e;
+          enemiesUpdated = true;
+          return { ...e, ccImmune: immune };
+        }
         enemiesUpdated = true;
         const remaining = e.statusEffect.duration - dt;
 
         if (remaining <= 0) {
-          return { ...e, statusEffect: undefined };
+          // [FIX-STATUS] 빙결·잠듦이 풀리면 걸려 있던 시간만큼 행동불가에 면역(연속 정지 방지).
+          return {
+            ...e,
+            statusEffect: undefined,
+            ccImmune: isCrowdControl(e.statusEffect.type) ? crowdControlSeconds(e) : immune,
+          };
         } else if (e.statusEffect.tickDamage) {
           const dmg = e.statusEffect.tickDamage * dt;
           const newHp = Math.max(0, e.hp - dmg);
@@ -219,11 +281,13 @@ export class GameManager {
           return {
             ...e,
             hp: newHp,
+            ccImmune: immune,
             statusEffect: { ...e.statusEffect, duration: remaining },
           };
         } else {
           return {
             ...e,
+            ccImmune: immune,
             statusEffect: { ...e.statusEffect, duration: remaining },
           };
         }
@@ -274,7 +338,8 @@ export class GameManager {
         let newAttackCooldown = enemy.attackCooldown;
         if (newAttackCooldown > 0) {
           newAttackCooldown = Math.max(0, newAttackCooldown - dt);
-        } else {
+        } else if (enemy.statusEffect?.type !== 'confusion') {
+          // [FIX-STATUS] 혼란: 걷기는 하지만 타워를 공격하지 못한다(예전에는 걸려도 아무 효과가 없었다).
           const target = this.findTargetTower(enemy, newPos);
           if (target) {
             this.enemyAttackTower(enemy, target);
@@ -338,8 +403,10 @@ export class GameManager {
         //   예) 64웨이브 클리어 후 65웨이브에서 전멸 → wave=65 → 64로 기록.
         const clearedWave = wave - 1;
         if (clearedWave > 0) {
+          // [FIX-LB-LOG] 실패를 삼키지 않는다 — 예전에는 빈 catch 라서 첫 기록이 통째로 거절당해도
+          //   (clearTime: undefined) 아무 흔적이 없었다. 게임오버 연출은 막지 않고 경고만 남긴다.
           this.withTimeout(databaseService.updateLeaderboard(currentMap, undefined, clearedWave))
-            .catch(() => {}); // 오프라인/쿼터 소진/타임아웃은 무시 (게임오버 연출을 막지 않는다)
+            .catch(err => console.warn('[GameManager] 리더보드 기록 실패(게임오버):', err));
         }
       }
     }
@@ -406,8 +473,10 @@ export class GameManager {
     }
 
     // [통일] 데미지 난수 — 아레나·AI서비스·카드는 모두 0.85~1.0을 굴리는데 싱글TD만 없었다.
+    // [FIX-STATUS] 화상: 적의 공격력 절반(아레나 calcDmg 의 burnPenalty 와 같은 값).
+    const enemyAttack = enemy.statusEffect?.type === 'burn' ? enemy.attack * BURN_ATTACK_MULT : enemy.attack;
     const dmg = calculateDamage(
-      enemy.attack, buffedStats.defense, 40, eff, false, 1, singleDamageRandom()
+      enemyAttack, buffedStats.defense, 40, eff, false, 1, singleDamageRandom()
     );
     // [BUG-FIX] ability.effect === 'tank' 적용: 피해 감소 특성 반영
     const tankMultiplier = tower.ability?.effect === 'tank' ? (tower.ability.value ?? 0.75) : 1.0;
@@ -597,6 +666,8 @@ export class GameManager {
     const hits: Array<{ proj: Projectile; target: Enemy }> = [];
 
     useGameStore.setState(state => {
+      // [FIX-IDLE] 날아가는 것이 없으면 아무것도 바꾸지 않는다(대기 중 매 프레임 알림 방지).
+      if (state.projectiles.length === 0) return state;
       const updatedProjectiles = state.projectiles.map(proj => {
         const target = enemies.find(e => e.id === proj.targetId);
         if (!target) {
@@ -721,26 +792,41 @@ export class GameManager {
       lifetime: 1.0,
     });
 
-    // 상태이상 부여
+    // 상태이상 부여 — 확률 굴림은 예전과 같은 자리·같은 횟수(난수열 불변), 적용 규칙만 inflictStatus 가 정한다.
     if (proj.effect.statusInflict && proj.effect.statusChance != null) {
       if (rng() * 100 < proj.effect.statusChance) {
-        const duration =
-          proj.effect.statusInflict === 'freeze' ||
-          proj.effect.statusInflict === 'sleep'
-            ? 2.0
-            : 5.0;
-        useGameStore.getState().updateEnemy(enemy.id, {
-          statusEffect: {
-            type: proj.effect.statusInflict,
-            duration,
-            tickDamage:
-              proj.effect.statusInflict === 'poison' ? 10 : undefined,
-          },
-        });
+        this.inflictStatus(enemy.id, proj.effect.statusInflict);
       }
     }
 
     if (newHp <= 0) this.killEnemy(enemy.id);
+  }
+
+  /**
+   * 적에게 상태이상을 건다. [FIX-STATUS]
+   *
+   * 예전 문제(전부 실제 동작이었다):
+   *   · 명중할 때마다 지속시간을 새로 덮어썼다 → 얼음 기술 타워가 여럿이면 보스도 거의 내내 멈춰 있었다.
+   *   · 화상·혼란은 걸리기만 하고 효과가 없었다(지속 피해는 독 하나뿐이었다).
+   * 지금 규칙:
+   *   · 이미 상태이상이 걸린 적에게는 새로 걸리지 않는다(갱신·교체 없음 — 풀린 뒤에 다시 걸 수 있다).
+   *   · 빙결·잠듦(행동불가)은 풀린 뒤 같은 시간만큼 다시 걸리지 않고, 보스에게는 절반만 간다.
+   *   · 화상 = 독과 같은 지속 피해 + 적 공격력 절반(enemyAttackTower) / 혼란 = 타워를 공격하지 못함(updateEnemies).
+   *   · 마비(이동 절반)·독은 그대로.
+   */
+  private inflictStatus(enemyId: string, type: StatusEffectType) {
+    const { enemies, updateEnemy } = useGameStore.getState();
+    const enemy = enemies.find(e => e.id === enemyId);
+    if (!enemy || enemy.statusEffect) return;
+    const cc = isCrowdControl(type);
+    if (cc && (enemy.ccImmune ?? 0) > 0) return;
+    updateEnemy(enemyId, {
+      statusEffect: {
+        type,
+        duration: cc ? crowdControlSeconds(enemy) : STATUS_SECONDS_TD,
+        tickDamage: type === 'poison' || type === 'burn' ? DOT_PER_SECOND_TD : undefined,
+      },
+    });
   }
 
   // [수정] 중복 보상 방지: killedEnemyIds로 이미 처리된 적 추적
@@ -951,8 +1037,9 @@ export class GameManager {
         if (wave % 5 === 0) {
           try {
             await this.withTimeout(databaseService.updateLeaderboard(currentMap, undefined, wave));
-          } catch {
-            // 무시 (타임아웃 포함)
+          } catch (err) {
+            // 진행은 막지 않는다(오프라인·쿼터·타임아웃). 다만 삼키지 않고 남긴다. [FIX-LB-LOG]
+            console.warn('[GameManager] 리더보드 기록 실패(웨이브 정산):', err);
           }
         }
       }

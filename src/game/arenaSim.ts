@@ -50,6 +50,8 @@ export interface Unit {
   statusEffect?: {
     type: 'burn' | 'poison' | 'paralysis' | 'freeze' | 'sleep';
     turnsLeft: number;   // 남은 지속 틱 수
+    /** 마비 중에 시도한 공격 횟수 — 4번 중 1번을 실패시키는 데 쓴다(paralysisBlocks). */
+    attempts?: number;
   };
   /**
    * 6마리 타입 시너지(level 3)로 약점이 반감되는 타입 목록.
@@ -257,6 +259,24 @@ export function dotPerTurn(maxHp: number, type: StatusType): number {
   return Math.max(1, Math.floor(maxHp * perSec * SERVICE_TURN_SECONDS));
 }
 
+/** 마비 걸린 유닛이 공격을 몇 번에 한 번 놓치는가(= 25%). */
+export const PARALYSIS_SKIP_EVERY = 4;
+
+/**
+ * 마비 걸린 유닛의 `attempt`번째(0부터) 공격 시도가 실패하는가.
+ *
+ * 난수를 쓰지 않는다 — 쓰면 같은 시드로 도는 양쪽 클라이언트의 난수열이 어긋난다. 대신 유닛별
+ * 시도 횟수를 세어 4번에 한 번을 실패시키고, 슬롯 번호로 "몇 번째부터 실패하는가"만 어긋나게 한다
+ * (전원이 같은 순간에 놓치지 않게).
+ *
+ * [FIX] 예전 판정은 `(슬롯 + floor(atkCd×1000)) % 4 === 0` 이었는데, 공격 시도는 atkCd 가 0 일 때만
+ *   일어나므로 뒤 항이 늘 0 이었다 → 슬롯 0·4 는 마비 내내 100% 행동불가, 1·2·3·5 는 아무 영향이 없었다.
+ */
+export function paralysisBlocks(unitId: string, attempt: number): boolean {
+  const slot = parseInt(unitId.replace(/\D/g, ''), 10) || 0;
+  return (slot + attempt) % PARALYSIS_SKIP_EVERY === 0;
+}
+
 /**
  * 스피드 → 공격 쿨다운 배율. 1.0이 기본 속도이고 작을수록 자주 때린다.
  * PvPBattleService도 이 함수를 쓴다 — 두 엔진이 스피드를 다르게 취급하면
@@ -421,10 +441,10 @@ export function simulateTick(
 
     // ── [FIX-5] 얼음/잠듦: 행동 불가 ──
     if (unit.statusEffect?.type === 'freeze' || unit.statusEffect?.type === 'sleep') {
-      // 얼음: 매 틱 20% 확률로 해제 (RNG 소비 없음 — 결정론 유지용 단순 틱 기반)
-      if (unit.statusEffect.type === 'freeze' && unit.statusEffect.turnsLeft % 6 === 1) { // 초기값(90)이 6의 배수라 0이면 첫 틱 즉시 해제됨 → 1로 수정
-        unit.statusEffect = undefined;
-      }
+      // [FIX] 얼음은 STATUS_SECONDS.freeze(3초)가 다 갈 때까지 간다 — 해제는 위의 turnsLeft 소진뿐이다.
+      //   예전에는 여기에 `turnsLeft % 6 === 1` 조기 해제가 있었다. 시작값이 90 이라 걸린 지 5틱(0.17초)
+      //   만에 **항상** 풀렸고, 같은 매치를 AI서비스 엔진이 판정하면 약 2턴(2.6초)을 막았다 —
+      //   상대가 사람이냐 AI냐에 따라 얼음의 길이가 15배 달랐다.
       // 쿨다운만 감소, 공격 스킵
       unit.atkCd = Math.max(0, unit.atkCd - (1 / FPS));
       continue;
@@ -448,10 +468,13 @@ export function simulateTick(
 
     if (minD <= ATTACK_RANGE) {
       if (unit.atkCd <= 0) {
-        // ── [FIX-5] 마비: 25% 확률로 행동 불가 (결정론: 틱 번호 기반) ──
-        // RNG를 추가 소비하지 않고 unit.id 해시 + 틱으로 대체해 결정론 유지
-        const paraSkip = unit.statusEffect?.type === 'paralysis' &&
-          ((parseInt(unit.id.replace(/\D/g, ''), 10) + Math.floor(unit.atkCd * 1000)) % 4 === 0);
+        // ── [FIX-5] 마비: 공격 4번 중 1번 실패 (결정론: 유닛별 시도 횟수 — paralysisBlocks 머리말) ──
+        let paraSkip = false;
+        if (unit.statusEffect?.type === 'paralysis') {
+          const attempt = unit.statusEffect.attempts ?? 0;
+          paraSkip = paralysisBlocks(unit.id, attempt);
+          unit.statusEffect = { ...unit.statusEffect, attempts: attempt + 1 };
+        }
 
         if (!paraSkip) {
           unit.isAtk = true;

@@ -32,6 +32,10 @@ export const INITIAL_LIVES_SINGLE = MAX_LIVES_CAP;
 //   (50웨이브 자연 XP ≈ 22,400 vs 티어드 요구 54,000).
 export const xpToNextLevel = (_level: number) => 100;
 
+/** 판매가 = max(레벨×20, 구매가의 절반). 화면 표시와 실제 정산이 같은 식을 쓰도록 단일 출처로 둔다. */
+export const sellPriceOf = (tower: Pick<GamePokemon, 'level' | 'sellValue'>): number =>
+  Math.max(tower.level * 20, tower.sellValue || 0);
+
 interface GameStore extends GameState {
   addTower: (tower: GamePokemon) => void;
   updateTower: (id: string, updates: Partial<GamePokemon>) => void;
@@ -187,7 +191,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
     // [SELL-FIX] 판매가 = max(레벨가치, 구매가의 절반). 기존엔 level*20만 써서
     //   갓 산 고레어(예: 250G 전설)를 20G(92% 손실)에 팔게 됐음. sellValue(구매가×0.5)를 하한으로.
-    const sellPrice = Math.max(tower.level * 20, tower.sellValue || 0);
+    const sellPrice = sellPriceOf(tower);
     get().addMoney(sellPrice);
     get().removeTower(id);
     achievementService.onSell();

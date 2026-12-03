@@ -9,7 +9,7 @@ import { lMedia } from '../../utils/responsive.utils';
 import { useTranslation } from '../../i18n';
 import { C, FONT, SP, ICON } from '../../styles/tokens';
 import { win, winThin, btn, btnThin, pixelBold, shadowLg, focusRing } from '../../styles/pixel';
-import { useGameStore } from '../../store/gameStore';
+import { useGameStore, sellPriceOf } from '../../store/gameStore';
 import { isWorkLocked } from '../../utils/facility.utils';
 import { Gender } from '../../types/game';
 import { FUSION_DATA } from '../../data/evolution';
@@ -55,7 +55,8 @@ export const PokemonManager: React.FC<{ onClose: () => void }> = ({ onClose }) =
       showToast(t('facility.alertCannotSell'));
       return;
     }
-    const sellPrice = level * 20;
+    // [FIX-SELL] 실제 정산(sellTower)과 같은 식 — 확인창이 더 싼 값을 보여주지 않게.
+    const sellPrice = tower ? sellPriceOf(tower) : level * 20;
     const confirmed = window.confirm(
       t('alerts.confirmSell', { name: towerDisplayName, level: level, price: sellPrice })
     );
@@ -194,7 +195,7 @@ export const PokemonManager: React.FC<{ onClose: () => void }> = ({ onClose }) =
         ) : (
           <Grid>
             {towers.map(tower => {
-              const sellPrice = tower.level * 20;
+              const sellPrice = sellPriceOf(tower);
               const hpPercent = Math.round((tower.currentHp / tower.maxHp) * 100);
               const fusionHint = getFusionHint(tower.id);
               const isSelected = selectedBase === tower.id;
