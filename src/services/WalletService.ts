@@ -42,6 +42,17 @@ export const LEGACY_CARD_STORAGE_KEY = 'pokemon-td-cards-v1';
 export const accountScopedKey = (baseKey: string, accountKey: string): string => `${baseKey}::${accountKey}`;
 /** [FIX-ACCOUNT-SCOPE] 이 기기의 전역 세이브를 이미 가져간 계정 키를 적어 두는 곳. */
 export const claimedMarkerKey = (baseKey: string): string => `${baseKey}::claimed`;
+/**
+ * 실계정 기록이 없는 기기의 오프라인 세션이 쓰는 계정 키(accountScope.ts 가 정한다).
+ * [FIX-DEVICE-HANDOVER] device 는 사람이 아니라 "아직 로그인한 적 없는 이 기기"다. device 가 전역 세이브를 가져간
+ *   뒤 처음으로 실계정이 로그인하면 그 계정이 device 세이브를 **물려받는다**(옮김 — device 쪽은 지운다).
+ *   이게 없으면 오프라인으로 먼저 놀던 유저(Firebase 장애·한도 초과 때 들어온 사람, 업데이트 시점에 오프라인
+ *   세션이던 사람)가 로그인하는 순간 0 / 0 이 된다 — 전역 지갑이던 예전에는 그대로 보이던 재화다.
+ */
+export const DEVICE_ACCOUNT_KEY = 'device';
+/** [FIX-DEVICE-HANDOVER] 이 바인딩이 device 세이브를 물려받을 차례인가 — 가져간 쪽이 device 이고, 지금은 실계정이다. */
+export const inheritsDeviceSave = (claimedBy: string | null, accountKey: string): boolean =>
+  claimedBy === DEVICE_ACCOUNT_KEY && accountKey !== DEVICE_ACCOUNT_KEY;
 
 export interface Wallet {
   /** 소프트 재화 — 웨이브·클리어·멀티 결과로 번다. */
@@ -152,6 +163,30 @@ export function loadAccountWallet(storage: Storage, accountKey: string): Wallet 
   const marker = claimedMarkerKey(WALLET_STORAGE_KEY);
   let claimedBy: string | null = null;
   try { claimedBy = storage.getItem(marker); } catch { return { coins: 0, starShards: 0 }; }
+  // [FIX-DEVICE-HANDOVER] device 가 가져가 있던 기기에 처음 온 실계정 → device 세이브를 옮겨 받는다.
+  if (inheritsDeviceSave(claimedBy, accountKey)) {
+    const deviceKey = accountScopedKey(WALLET_STORAGE_KEY, DEVICE_ACCOUNT_KEY);
+    let inherited: Wallet = { coins: 0, starShards: 0 };
+    try {
+      const deviceRaw = storage.getItem(deviceKey);
+      if (deviceRaw !== null) {
+        const s = JSON.parse(deviceRaw) as Partial<WalletSave>;
+        inherited = { coins: sanitize(s.coins), starShards: sanitize(s.starShards) };
+      }
+    } catch {
+      console.warn('[WalletService] device 지갑 세이브를 읽지 못해 0으로 물려받음');
+    }
+    const handover: WalletSave = { version: 1, ...inherited, migratedFrom: deviceKey, migratedAt: Date.now() };
+    try {
+      // 계정 세이브 → '가져감' 표시 → device 삭제 순. 중간에 실패해도 계정 세이브가 이미 있어 다음 바인딩은 그것을 읽는다.
+      storage.setItem(key, JSON.stringify(handover));
+      storage.setItem(marker, accountKey);
+      storage.removeItem(deviceKey);
+    } catch (e) {
+      console.warn('[WalletService] device 지갑 물려받기 저장 실패(다음 실행에 다시 시도)', e);
+    }
+    return inherited;
+  }
   // 다른 계정이 이미 가져갔다 → 이 계정은 0에서. (같은 계정이 표시만 남기고 세이브를 잃은 경우는 다시 복사 — 같은 원본이라 멱등.)
   if (claimedBy !== null && claimedBy !== accountKey) return { coins: 0, starShards: 0 };
 

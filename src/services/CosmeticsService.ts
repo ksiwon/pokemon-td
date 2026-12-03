@@ -17,7 +17,9 @@
 
 import { DEFAULT_FRAME, FRAMES, TITLES, isFrameId, isTitleId } from '../data/cosmetics';
 import type { WinColor } from '../styles/pixel';
-import { WalletService, walletService, accountScopedKey, claimedMarkerKey } from './WalletService';
+import {
+  WalletService, walletService, accountScopedKey, claimedMarkerKey, DEVICE_ACCOUNT_KEY, inheritsDeviceSave,
+} from './WalletService';
 
 export const COSMETICS_STORAGE_KEY = 'pokemon-td-cosmetics-v1';
 
@@ -113,6 +115,26 @@ export class CosmeticsService {
     const marker = claimedMarkerKey(COSMETICS_STORAGE_KEY);
     let claimedBy: string | null = null;
     try { claimedBy = storage.getItem(marker); } catch { return EMPTY; }
+    // [FIX-DEVICE-HANDOVER] device 가 가져가 있던 기기에 처음 온 실계정 → device 세이브를 옮겨 받는다(지갑과 같은 규칙).
+    if (inheritsDeviceSave(claimedBy, accountKey)) {
+      const deviceKey = accountScopedKey(COSMETICS_STORAGE_KEY, DEVICE_ACCOUNT_KEY);
+      let inherited: Cosmetics = EMPTY;
+      try {
+        const deviceRaw = storage.getItem(deviceKey);
+        if (deviceRaw !== null) inherited = sanitizeCosmetics(JSON.parse(deviceRaw));
+      } catch {
+        console.warn('[CosmeticsService] device 세이브를 읽지 못해 기본값으로 물려받음');
+      }
+      try {
+        // 계정 세이브 → '가져감' 표시 → device 삭제 순.
+        storage.setItem(key, JSON.stringify({ version: 1, ...inherited }));
+        storage.setItem(marker, accountKey);
+        storage.removeItem(deviceKey);
+      } catch (e) {
+        console.warn('[CosmeticsService] device 세이브 물려받기 저장 실패(다음 실행에 다시 시도)', e);
+      }
+      return inherited;
+    }
     if (claimedBy !== null && claimedBy !== accountKey) return EMPTY;
 
     const copied = this.load(); // 전역 키를 읽기만 한다

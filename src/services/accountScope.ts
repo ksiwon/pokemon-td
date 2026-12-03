@@ -9,7 +9,7 @@
 // 계정 키:
 //   · 실제 로그인        → uid. 그리고 `pokemon-td-account-owner` 에 그 uid 를 적는다(이 기기의 마지막 실계정).
 //   · 오프라인 세션      → owner 가 있으면 그 uid — 서버 장애로 오프라인 모드에 들어온 기존 유저가 자기 지갑을 그대로 보게.
-//                          없으면 'device'.
+//                          없으면 'device'. device 로 쌓은 것은 처음 로그인한 실계정이 물려받는다([FIX-DEVICE-HANDOVER]).
 //   · 로그아웃(null)     → null(바인딩은 마지막 것을 유지한다).
 //
 // 한계: localStorage 는 개발자도구로 고칠 수 있다. 서버 없이는 잔액·소유를 신뢰 가능하게 만들 수 없다 —
@@ -18,13 +18,16 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { authService } from './AuthService';
-import { walletService } from './WalletService';
+import { walletService, DEVICE_ACCOUNT_KEY } from './WalletService';
 import { cosmeticsService } from './CosmeticsService';
 
 /** 이 기기에서 마지막으로 실제 로그인한 uid. */
 export const ACCOUNT_OWNER_KEY = 'pokemon-td-account-owner';
-/** 실계정 기록이 없는 기기의 오프라인 세션이 쓰는 계정 키. */
-export const DEVICE_ACCOUNT_KEY = 'device';
+/**
+ * 실계정 기록이 없는 기기의 오프라인 세션이 쓰는 계정 키. 값은 WalletService 에 있다(저장 규칙이 이 키를 알아야 한다
+ * — 처음 로그인한 실계정이 device 세이브를 물려받는다, [FIX-DEVICE-HANDOVER]).
+ */
+export { DEVICE_ACCOUNT_KEY };
 
 /** 지갑·꾸미기를 묶을 계정 키를 정한다(실계정이면 owner 기록도 남긴다). 순수 함수 + 저장소 주입. */
 export function resolveAccountKey(
