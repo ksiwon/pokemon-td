@@ -19,10 +19,11 @@
 //   화면에는 나가지 않는다).
 
 import { useState } from 'react';
+import { useModalEscape } from '../../hooks/useModalEscape';
 import styled from 'styled-components';
 import { useTranslation } from '../../i18n';
 import { C, FONT, SP, SCALE } from '../../styles/tokens';
-import { winThin, sunken, pixelText, pixelBold, BtnColor, FRAME_W_THIN, focusRing } from '../../styles/pixel';
+import { winThin, sunken, pixelText, pixelBold, FRAME_W_THIN, focusRing } from '../../styles/pixel';
 import {
   ModalOverlay, ModalBox, ModalHeader, ModalTitle, ModalCloseBtn,
   modalPadX, ModalTabBtn,
@@ -50,10 +51,6 @@ type Section = { k: string; src?: string; rows: Row[]; foot?: string };
 type TabId = 'single' | 'multi';
 /** 바깥(메인 메뉴·가이드)에서 열 탭을 지정할 때 쓰는 이름. */
 export type DocsTab = TabId;
-
-const TAB_COLOR: Record<TabId, BtnColor> = {
-  single: 'blue', multi: 'teal',
-};
 
 const TABS: TabId[] = ['single', 'multi'];
 
@@ -180,6 +177,7 @@ interface GameDocsProps {
 }
 
 export const GameDocs = ({ onClose, initialTab = 'single' }: GameDocsProps) => {
+  useModalEscape(onClose); // ESC 로 닫기(맨 위 모달만)
   const { t }: { t: TFunc } = useTranslation();
   const [tab, setTab] = useState<TabId>(initialTab);
   const sections = SECTIONS[tab]();
@@ -203,7 +201,7 @@ export const GameDocs = ({ onClose, initialTab = 'single' }: GameDocsProps) => {
 
         <TabRow>
           {TABS.map(id => (
-            <TabBtn key={id} $c={TAB_COLOR[id]} $on={tab === id} onClick={() => setTab(id)}>
+            <TabBtn key={id} $on={tab === id} onClick={() => setTab(id)}>
               {t(`docs.tab.${id}`)}
             </TabBtn>
           ))}

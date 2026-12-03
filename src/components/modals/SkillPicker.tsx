@@ -4,13 +4,12 @@ import React from 'react';
 import styled from 'styled-components';
 import { media, lMedia } from '../../utils/responsive.utils';
 import { Emoji } from '../shared/Emoji';
+import { TypeBadge } from '../shared/TypeBadge';
 import { useTranslation } from '../../i18n';
 import { useGameStore } from '../../store/gameStore';
 import { modalBoxCss, MODAL_ACCENT } from '../shared/modal.styles';
 import { C, FONT, SP, SCALE } from '../../styles/tokens';
 import { winThin, btn, sunken, pixelText, pixelBold, focusRing } from '../../styles/pixel';
-
-const TYPE_ICON_API_BASE = 'https://www.serebii.net/pokedex-bw/type/';
 
 export const SkillPicker: React.FC = () => {
   const { t } = useTranslation();
@@ -82,10 +81,7 @@ export const SkillPicker: React.FC = () => {
         <SkillCard $isNew={false}>
           <SkillName>
             {currentMove.displayName} | {getDamageClass(currentMove.damageClass)}
-            <TypeIcon 
-              src={`${TYPE_ICON_API_BASE}${currentMove.type}.gif`} 
-              alt={currentMove.type} 
-            />
+            <TypeTag type={currentMove.type} variant="inline" />
           </SkillName>
           <SkillStats>
             <StatRow>
@@ -121,10 +117,7 @@ export const SkillPicker: React.FC = () => {
         <SkillCard $isNew={true}>
           <SkillName>
             {newMove.displayName} | {getDamageClass(newMove.damageClass)}
-            <TypeIcon 
-              src={`${TYPE_ICON_API_BASE}${newMove.type}.gif`} 
-              alt={newMove.type} 
-            />
+            <TypeTag type={newMove.type} variant="inline" />
           </SkillName>
           <SkillStats>
             <StatRow>
@@ -265,9 +258,7 @@ const SkillName = styled.div`
   margin-bottom: ${SP.sm};
 `;
 
-const TypeIcon = styled.img`
-  height: 14px;
-  object-fit: contain;
+const TypeTag = styled(TypeBadge)`
   margin-left: ${SP.sm};
 `;
 

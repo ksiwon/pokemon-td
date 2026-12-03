@@ -49,6 +49,13 @@ export const lMedia = {
   phone:   `@media (max-width: 768px) and (orientation: landscape)`,
   /** 폰 가로 모드 — 높이 기준 (세로높이 ≤ 520px, 대부분의 스마트폰 가로) */
   phoneSm: `@media (orientation: landscape) and (max-height: 520px)`,
+  /**
+   * 인게임 촘촘 모드 — 폭(≤768) **또는** 높이(≤520)가 모자란 가로 화면.
+   * 요즘 폰은 가로로 눕히면 폭이 812~932px이라 `phone`(폭 기준)에 걸리지 않고 태블릿
+   * 단계로 떨어졌다. 그러면 액션 버튼(80px×2)과 HUD(24px 숫자)가 375px 높이를 다 먹어
+   * 시너지 목록은 33px, 상점 목록은 101px만 남았다. 세로 공간을 먹는 규칙은 이 쿼리에 건다.
+   */
+  compact: `@media (max-width: 768px) and (orientation: landscape), (orientation: landscape) and (max-height: 520px)`,
 };
 
 // 반응형 값 계산

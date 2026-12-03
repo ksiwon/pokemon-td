@@ -1,6 +1,7 @@
 // src/components/multiplayer/MultiplayerView.tsx
 // 멀티플레이어 현황 뷰 - 플레이어 체력 순 정렬
 import React from 'react';
+import { useModalEscape } from '../../hooks/useModalEscape';
 // ──────────────────────────────────────────────────────────────────
 // [V5-FIX-MV-1] 본인 데이터도 Firebase 구독 기준으로 일관성 확보
 //   - 기존: 내 것만 로컬 towers 사용 → 서버와 순간 불일치 가능
@@ -30,6 +31,7 @@ interface MultiplayerViewProps {
 }
 
 export const MultiplayerView = ({ roomId, onClose }: MultiplayerViewProps) => {
+  useModalEscape(onClose); // ESC 로 닫기(맨 위 모달만)
   const { t } = useTranslation();
   const [players, setPlayers] = useState<PlayerGameState[]>([]);
   const [allTowerDetails, setAllTowerDetails] = useState<Map<string, TowerDetail[]>>(new Map());

@@ -1,6 +1,7 @@
 // src/components/ui/PokemonManager.tsx
 
 import React, { useState } from 'react';
+import { useModalEscape } from '../../hooks/useModalEscape';
 import styled, { css } from 'styled-components';
 import {
   ModalOverlay, ModalBox, ModalCloseBtn, MODAL_ACCENT,
@@ -32,6 +33,7 @@ const getGenderColor = (gender: Gender) => {
 };
 
 export const PokemonManager: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+  useModalEscape(onClose); // ESC 로 닫기(맨 위 모달만)
   const { t } = useTranslation();
   const { towers, sellTower, fusePokemon, money, isWaveActive, setManageTowerId, currentMap } = useGameStore(state => ({
     towers: state.towers,

@@ -61,24 +61,20 @@ export const SynergyDetails: React.FC = () => {
 
 // ─── Styled Components ────────────────────────────────────────────────────────
 
-// GameLayout LeftPanel 패널 너비와 동기화:
-//   Desktop  (>1024px landscape) : LeftPanel = 210px  →  left: 224px (210 + 14)
-//   L1024    (≤1024px landscape) : LeftPanel = 172px  →  left: 186px (172 + 14)
-//   L768     (≤768px  landscape) : LeftPanel = 128px  →  left: 142px (128 + 14)
-//   phoneSm  (landscape h≤520px) : LeftPanel = 128px  →  left: 136px (축소 패딩)
-
 // ─── Styled Components ────────────────────────────────────────────────────────
 // docs/DESIGN.md 의 디자인 시스템을 따른다.
 // 걷어낸 것: 유리 카드, backdrop-filter, 둥근 모서리, 번지는 그림자, 10~11px 글자.
 //
-// 좌측 패널(216/180/152px) 바로 옆에 떠야 하므로 left 값은 패널 폭을 따라간다.
+// 자리는 SynergyBar 가 정해 준다(CSS 변수): 맵 위 띠 바로 아래, 시너지 목록 창이 열려 있으면 그 오른쪽.
 
 const Container = styled.div`
   ${win('blue')}
   ${pixelText}
   position: fixed;
-  left: 224px;
-  top: 10px;
+  /* 보기만 하는 창 — 아래 맵 클릭을 막지 않는다 */
+  pointer-events: none;
+  left: var(--syn-detail-left, 8px);
+  top: var(--syn-detail-top, 64px);
   width: 220px;
   max-height: 40vh;
   overflow-y: auto;
@@ -89,9 +85,8 @@ const Container = styled.div`
   &::-webkit-scrollbar-track { background: ${C.panelSunk}; border: ${SCALE}px solid ${C.ink}; }
   &::-webkit-scrollbar-thumb { background: ${C.divider}; border: ${SCALE}px solid ${C.ink}; }
 
-  ${lMedia.tablet}  { left: 188px; width: 200px; }
-  ${lMedia.phone}   { left: 160px; width: calc(100vw - 168px); max-width: 190px; max-height: 38vh; }
-  ${lMedia.phoneSm} { left: 160px; top: 4px; width: calc(100vw - 168px); max-width: 180px; max-height: 36vh; }
+  ${lMedia.tablet}  { width: 200px; }
+  ${lMedia.compact} { width: 180px; max-height: calc(100vh - var(--syn-detail-top, 64px) - 8px); }
 `;
 
 const Title = styled.h4`

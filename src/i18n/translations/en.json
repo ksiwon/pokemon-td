@@ -411,7 +411,10 @@
     "genDesc4": "(4) Stats 1.2x",
     "genDesc2": "(2) Stats 1.1x",
     "emptyHintL1": "Place Pokémon to",
-    "emptyHintL2": "activate synergies"
+    "emptyHintL2": "activate synergies",
+    "barLabel": "Synergy",
+    "barEmpty": "Place Pokémon to activate",
+    "barMore": "Show {n} more synergies"
   },
   "status": {
     "burn": "Burn",
@@ -668,6 +671,13 @@
     "loading": "Loading...",
     "empty": "No achievements to display.",
     "apPerCompletion": "{pts}AP / completion",
+    "tier": {
+      "legendary": "Legendary",
+      "diamond": "Diamond",
+      "gold": "Gold",
+      "silver": "Silver",
+      "bronze": "Bronze"
+    },
     "hiddenDesc": "This is a hidden achievement.",
     "apEarned": " {pts} AP earned",
     "rankingLoading": "Loading ranking...",
@@ -1502,6 +1512,18 @@
       "added": "New",
       "changed": "Changed",
       "fixed": "Fixed"
+    },
+    "v3_3": {
+      "mapArt": "All eight map backgrounds are redrawn.",
+      "obstacles": "Pokémon can't be placed on obstacles such as trees, rocks and water.",
+      "gameLayout": "Synergies, gold and other stats moved to one bar above the map, so the map is bigger.",
+      "motion": "Polished attack and hit effects.",
+      "reducedMotion": "Reduce Motion on your device now turns off flashes and screen shake.",
+      "screens": "Buttons and badges now match across screens, and money is shown in G.",
+      "escClose": "Windows now close with ESC.",
+      "gridSetting": "Show Grid now works.",
+      "damageSetting": "Fixed damage numbers showing with Show Damage Numbers off.",
+      "teraTiles": "Fixed Terastal tiles appearing where Pokémon can't be placed."
     },
     "v3_2": {
       "pause": "Added a pause button to Single and Story. It stops enemies, spawns and the clock.",

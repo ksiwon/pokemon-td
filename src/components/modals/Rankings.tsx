@@ -1,5 +1,6 @@
 // src/components/modals/Rankings.tsx
 import { useState, useEffect } from 'react';
+import { useModalEscape } from '../../hooks/useModalEscape';
 import styled from 'styled-components';
 import { lMedia, media } from '../../utils/responsive.utils';
 import { Emoji } from '../shared/Emoji';
@@ -24,6 +25,7 @@ interface RankingsProps {
 }
 
 export const Rankings = ({ onClose, initialTab = 'ap' }: RankingsProps) => {
+  useModalEscape(onClose); // ESC 로 닫기(맨 위 모달만)
   const { t } = useTranslation();
 
   const [activeTab, setActiveTab] = useState<RankTab>(initialTab);

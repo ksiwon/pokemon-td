@@ -31,7 +31,7 @@ import { GameCanvas } from "./GameCanvas";
 import { PokemonPicker } from "../ui/PokemonPicker";
 import { PokemonManager } from "../ui/PokemonManager";
 import { Shop } from "../ui/Shop";
-import { SynergyTracker } from "../ui/SynergyTracker";
+import { SynergyBar, BAR_ITEM_H, BAR_ITEM_H_COMPACT } from "../ui/SynergyBar";
 import { SynergyDetails } from "../ui/SynergyDetails";
 
 import { AchievementsPanel } from "../modals/Achievements";
@@ -69,7 +69,7 @@ import { buildTowerDetails } from "../../game/towerFactory";
 import { fromWireAbility } from "../../utils/abilities";
 import { lMedia } from "../../utils/responsive.utils";
 import { C, FONT, SP, SCALE, ICON } from "../../styles/tokens";
-import { win, btn, btnThin, sunken, crisp, pixelText, pixelBold, cursorMark, cursorOn, CURSOR_GUTTER, shadowLg, focusRing, type BtnColor } from "../../styles/pixel";
+import { win, btn, btnThin, sunken, crisp, pixelText, pixelBold, cursorMark, cursorOn, shadowLg, focusRing, type BtnColor } from "../../styles/pixel";
 import { Emoji } from "../shared/Emoji";
 import { showToast } from "../shared/Toast";
 import { Store, Award, Pause, Play } from "lucide-react";
@@ -253,6 +253,7 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
   })));
   const setSpeed = useGameStore(s => s.setGameSpeed);
   const setManageTowerId = useGameStore(s => s.setManageTowerId);
+
 
   // ── Pulse cues ────────────────────────────────────────────────
   const pulseWave    = !isWaveActive && wave >= 0 && !gameOver;
@@ -975,85 +976,27 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
 
   // ── Render ────────────────────────────────────────────────────
 
-  return (
-    <AppContainer>
-
-      {/* Portrait guard – mobile/tablet 세로 화면 */}
-      <PortraitGuard>
-        <RotateEmoji><Emoji glyph="📱" size={40} /></RotateEmoji>
-        <RotateMsg>{t('hud.rotateDevice')}</RotateMsg>
-      </PortraitGuard>
-
-      {/* Multiplayer loading overlay */}
-      {isMultiplayer && multiLoading && (
-        <MultiLoadingOverlay>
-          <MultiLoadingBox>
-            <LoadTitle>{t("gameLayout.loadingTitle")}</LoadTitle>
-            <LoadDesc>{t("gameLayout.loadingDesc1")}<br />{t("gameLayout.loadingDesc2")}</LoadDesc>
-            <LoadDots><span /><span /><span /></LoadDots>
-          </MultiLoadingBox>
-        </MultiLoadingOverlay>
-      )}
-
-      {/* ─── 3-column layout ─────────────────────────────────── */}
-      <TriPane>
-
-        {/* ▌LEFT: 시너지 + HUD */}
-        <LeftPanel>
-          <PanelHdr><Emoji glyph="💎" size={14} /> {t("synergy.title")}</PanelHdr>
-          <SynergyArea>
-            <SynergyTracker embedded />
-          </SynergyArea>
-          <HudSep />
-          {/* 시설 등급(프렌들리숍·콘테스트 홀) — 멀티플레이엔 알바 시스템이 없어 숨긴다 */}
-          {!isMultiplayer && (
-          <FacilityBox>
-            <FacilityRow>
-              <FacilityName><Store size={13} /> {t('facility.shop')}</FacilityName>
-              {shopOcc && shopOcc.tier >= 1 && !isWaveActive ? (
-                <FacilityShopBtn onClick={() => setManageTowerId(shopOcc.id)}>
-                  Lv.{shopOcc.tier} {t('facility.open')}
-                </FacilityShopBtn>
-              ) : (
-                <FacilityLv $on={!!shopOcc}>{shopOcc ? `Lv.${shopOcc.tier}` : "—"}</FacilityLv>
-              )}
-            </FacilityRow>
-            <FacilityRow>
-              <FacilityName><Award size={13} /> {t('facility.contest')}</FacilityName>
-              {contestOcc && contestOcc.tier >= 1 && !isWaveActive ? (
-                <FacilityShopBtn onClick={() => setManageTowerId(contestOcc.id)}>
-                  Lv.{contestOcc.tier} {t('facility.view')}
-                </FacilityShopBtn>
-              ) : (
-                <FacilityLv $on={!!contestOcc}>{contestOcc ? `Lv.${contestOcc.tier}` : "—"}</FacilityLv>
-              )}
-            </FacilityRow>
-          </FacilityBox>
-          )}
-          <HudArea>
-            <HudGrid>
-              <HudTile>
-                <HudLbl>{t('hud.gold')}</HudLbl>
-                <HudVal $c="gold">{money}G</HudVal>
+  // ── 맵 위 띠의 조각 ─────────────────────────────────────────
+  // 수치는 라벨 대신 아이콘 — 이름은 title·aria-label 로 준다(폰 가로 폭이 모자라다).
+  const hudTiles = (
+            <>
+              <HudTile title={t('hud.gold')} aria-label={t('hud.gold')}>
+                <Emoji glyph="🪙" size={16} /><HudVal $c="gold">{money}G</HudVal>
               </HudTile>
-              <HudTile>
-                <HudLbl>{t('hud.lives')}</HudLbl>
-                <HudVal $c="red">{lives}</HudVal>
+              <HudTile title={t('hud.lives')} aria-label={t('hud.lives')}>
+                <Emoji glyph="❤️" size={16} /><HudVal $c="red">{lives}</HudVal>
               </HudTile>
-              <HudTile>
-                <HudLbl>{t('hud.wave')}</HudLbl>
-                <HudVal $c="blue">
-                  {wave}
-                  {/* 싱글: /50, 스토리: /30, 멀티: 표시 없음 */}
-                  {!isMultiplayer && <Sub>/{storyTotalWaves ?? 50}</Sub>}
-                </HudVal>
+              <HudTile title={t('hud.wave')} aria-label={t('hud.wave')}>
+                <Emoji glyph="🌊" size={16} />
+                <HudVal $c="blue">{wave}{!isMultiplayer && <Sub>/{storyTotalWaves ?? 50}</Sub>}</HudVal>
               </HudTile>
-              <HudTile>
-                <HudLbl>{t('hud.pokemon')}</HudLbl>
-                <HudVal $c="white">{towers.length}<Sub>/6</Sub></HudVal>
+              <HudTile title={t('hud.pokemon')} aria-label={t('hud.pokemon')}>
+                <Emoji glyph="🎒" size={16} /><HudVal $c="white">{towers.length}<Sub>/6</Sub></HudVal>
               </HudTile>
-            </HudGrid>
-
+            </>
+  );
+  const hudClock = (
+          <>
             {isMultiplayer ? (
               <PhaseChip $phase={multiPhase}>
                 <Emoji glyph={phaseEmoji(multiPhase)} size={13} />{" "}
@@ -1076,10 +1019,24 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
                 </PauseBtn>
               </TimeRow>
             )}
-          </HudArea>
-        </LeftPanel>
-
-        {/* ▌CENTER: 맵 */}
+          </>
+  );
+  // 시설(프렌들리숍·콘테스트 홀) 두 칸 — 띠 끝에 작은 칸으로, 열 수 있을 때만 누른다.
+  const shopOpenable = !!shopOcc && shopOcc.tier >= 1 && !isWaveActive;
+  const contestOpenable = !!contestOcc && contestOcc.tier >= 1 && !isWaveActive;
+  const facilityChips = (
+    <>
+      <FacChip type="button" $on={!!shopOcc} disabled={!shopOpenable} title={t('facility.shop')}
+        onClick={() => shopOcc && setManageTowerId(shopOcc.id)}>
+        <Store size={13} /> {shopOcc ? `Lv.${shopOcc.tier}` : '—'}
+      </FacChip>
+      <FacChip type="button" $on={!!contestOcc} disabled={!contestOpenable} title={t('facility.contest')}
+        onClick={() => contestOcc && setManageTowerId(contestOcc.id)}>
+        <Award size={13} /> {contestOcc ? `Lv.${contestOcc.tier}` : '—'}
+      </FacChip>
+    </>
+  );
+  const centerPanel = (
         <CenterPanel>
           <GameCanvas />
           {!isMultiplayer && userPaused && !gameOver && (
@@ -1087,10 +1044,47 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
           )}
           {multiRoomId && <BattlePhaseUI roomId={multiRoomId} />}
         </CenterPanel>
+  );
+
+  return (
+    <AppContainer>
+
+      {/* Portrait guard – mobile/tablet 세로 화면 */}
+      <PortraitGuard>
+        <RotateEmoji><Emoji glyph="📱" size={40} /></RotateEmoji>
+        <RotateMsg>{t('hud.rotateDevice')}</RotateMsg>
+      </PortraitGuard>
+
+      {/* Multiplayer loading overlay */}
+      {isMultiplayer && multiLoading && (
+        <MultiLoadingOverlay>
+          <MultiLoadingBox>
+            <LoadTitle>{t("gameLayout.loadingTitle")}</LoadTitle>
+            <LoadDesc>{t("gameLayout.loadingDesc1")}<br />{t("gameLayout.loadingDesc2")}</LoadDesc>
+            <LoadDots><span /><span /><span /></LoadDots>
+          </MultiLoadingBox>
+        </MultiLoadingOverlay>
+      )}
+
+      {/* ─── 배치: 맵 위 띠(시너지·수치·시계·시설) + 맵 | 오른쪽 기둥(상점·버튼) ───
+           왼쪽 기둥을 두던 때는 노트북·태블릿에서 맵 위아래가 비고 맵이 작았다(2026-12-03 시안 비교, 맵 한 칸 +27~31%). */}
+      <GamePane>
+
+        {/* ▌TOP: 시너지 | 수치 · 시계 · 시설 */}
+        <TopBar data-game-bar>
+          <SynergyBar />
+          <TopDivider aria-hidden="true" />
+          <TopHud>{hudTiles}</TopHud>
+          <TopClock>{hudClock}</TopClock>
+          {/* 멀티플레이엔 알바 시스템이 없어 시설을 숨긴다 */}
+          {!isMultiplayer && <TopFac>{facilityChips}</TopFac>}
+        </TopBar>
+
+        {/* ▌CENTER: 맵 */}
+        <StageCell>{centerPanel}</StageCell>
 
         {/* ▌RIGHT: 상점 + 액션 버튼 */}
         <RightPanel>
-
           {/* 상점 영역 */}
           <ShopWrapper>
             <ShopHdr>
@@ -1101,6 +1095,8 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
 
           {/* 액션 버튼 영역 */}
           <ActionArea>
+            {/* 폰 가로에선 띠가 좁아 시설 칸을 여기로 내린다(띠의 TopFac 은 숨김) */}
+            {!isMultiplayer && <PanelFac>{facilityChips}</PanelFac>}
             <BtnGrid>
 
               {/* 웨이브 시작 / 멀티 페이즈 */}
@@ -1155,7 +1151,7 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
             </UtilRow>
           </ActionArea>
         </RightPanel>
-      </TriPane>
+      </GamePane>
 
       {/* ─── Hamburger menu ─────────────────────────────────── */}
       {showHamMenu && (
@@ -1187,7 +1183,7 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
             )}
             <HamDivider />
             <HamItem $danger onClick={() => { setShowHamMenu(false); handleLeaveFromMenu(); }}>
-              <Emoji glyph="🚪" size={15} /> {t("gameLayout.navMainMenu")}
+              <Emoji glyph="🚪" size={15} color={C.red} /> {t("gameLayout.navMainMenu")}
             </HamItem>
           </HamPanel>
         </>
@@ -1357,17 +1353,15 @@ const RotateMsg   = styled.p`
   padding: 0 ${SP.xxl};
 `;
 
-// ── 3-column grid ─────────────────────────────────────────────────
+// ── 배치 격자 ───────────────────────────────────────────────────
+// 맵 위 띠 + 맵 | 오른쪽 기둥. 기둥 폭은 12px 글자를 담는 하한선에서 정한다(도트 폰트는 12px 미만에서 뭉개진다).
 
-const TriPane = styled.div`
+const GamePane = styled.div`
   display: grid;
-  /* 패널 폭은 12px 글자를 담을 수 있는 하한선에서 정한다.
-     예전에는 폰 가로에서 128px까지 줄이고 글자를 6~8px로 낮췄는데,
-     도트 폰트는 12px 미만에서 획이 뭉개져 읽히지 않는다. 폭을 조금 늘리고
-     글자 크기를 12px에 고정하는 쪽이 맞다. */
-  grid-template-columns: 216px 1fr 216px;
+  grid-template-columns: minmax(0, 1fr) 216px;
+  grid-template-rows: auto minmax(0, 1fr);
   overflow: hidden;
-  /* 중앙 맵이 세로 중앙 정렬될 때 위/아래 레터박스 여백 색 */
+  /* 맵 둘레 여백 색 */
   background: ${C.ink};
   border-top: ${SCALE}px solid ${C.divider};
   border-bottom: ${SCALE}px solid ${C.ink};
@@ -1377,9 +1371,11 @@ const TriPane = styled.div`
   min-height: 0;
 
   /* 태블릿 가로 (iPad 등, ≤1024px) */
-  ${lMedia.tablet} { grid-template-columns: 180px 1fr 180px; }
-  /* 폰 가로 (≤768px) */
-  ${lMedia.phone}  { grid-template-columns: 152px 1fr 152px; }
+  ${lMedia.tablet} { grid-template-columns: minmax(0, 1fr) 180px; }
+  /* 폰 가로는 세로가 모자라 맵이 높이로 정해진다 — 기둥이 180px 이어도 맵이 줄지 않는다.
+     152px 에선 액션 버튼 글자가 꺾였다. */
+  ${lMedia.phone}   { grid-template-columns: minmax(0, 1fr) 180px; }
+  ${lMedia.compact} { grid-template-columns: minmax(0, 1fr) 180px; }
 
   /* 세로 화면: PortraitGuard가 덮으므로 숨김 */
   @media (max-width: 1024px) and (orientation: portrait) { display: none; }
@@ -1387,94 +1383,7 @@ const TriPane = styled.div`
   @media (max-width: 500px) and (max-aspect-ratio: 1/1) { display: none; }
 `;
 
-// ── Side panels ───────────────────────────────────────────────────
-
-const LeftPanel = styled.div`
-  background: ${C.panel};
-  border-right: ${SCALE}px solid ${C.ink};
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-`;
-
-/** 패널 머리글 — 한 단 파인 띠에 골드 글자. 대문자 영문 eyebrow를 대신한다. */
-const PanelHdr = styled.div`
-  ${pixelBold}
-  background: ${C.panelSunk};
-  border-bottom: ${SCALE}px solid ${C.ink};
-  padding: ${SP.sm} ${SP.md};
-  font-size: ${FONT.sm};
-  color: ${C.gold};
-  display: flex; align-items: center; gap: ${SP.xs};
-  flex-shrink: 0;
-  ${lMedia.phone} { padding: ${SP.xs} ${SP.sm}; }
-`;
-
-const SynergyArea = styled.div`
-  flex: 1;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-`;
-
-const HudSep = styled.div`
-  height: ${SCALE}px;
-  background: ${C.ink};
-  flex-shrink: 0;
-`;
-
-const HudArea = styled.div`
-  flex-shrink: 0;
-  padding: ${SP.sm};
-  display: flex; flex-direction: column; gap: ${SP.sm};
-  border-top: ${SCALE}px solid ${C.ink};
-  ${lMedia.phone} { padding: ${SP.xs}; gap: ${SP.xs}; }
-`;
-
-// ── 시설 (프렌들리숍 / 콘테스트 홀) ───────────────────────────────
-
-const FacilityBox = styled.div`
-  flex-shrink: 0;
-  padding: ${SP.sm};
-  display: flex; flex-direction: column; gap: ${SP.sm};
-  border-top: ${SCALE}px solid ${C.ink};
-  ${lMedia.phone} { padding: ${SP.xs} ${SP.sm}; }
-`;
-const FacilityRow = styled.div`
-  display: flex; align-items: center; justify-content: space-between;
-  gap: ${SP.xs};
-  min-height: 28px;
-  ${pixelText}
-  font-size: ${FONT.sm};
-  color: ${C.textSub};
-`;
-const FacilityName = styled.span`
-  display: inline-flex; align-items: center; gap: ${SP.xs};
-  min-width: 0;
-  svg { flex-shrink: 0; }
-`;
-const FacilityLv = styled.span<{ $on: boolean }>`
-  ${pixelBold}
-  font-size: ${FONT.sm};
-  color: ${p => (p.$on ? C.gold : C.textDim)};
-`;
-const FacilityShopBtn = styled.button`
-  ${btnThin('gold')}
-  ${pixelBold}
-  font-size: ${FONT.sm};
-  color: ${C.text};
-  padding: ${SP.xs} ${SP.sm};
-  line-height: 1.4;
-  white-space: nowrap;
-  flex-shrink: 0;
-`;
-
 // ── HUD 수치 ──────────────────────────────────────────────────────
-
-const HudGrid = styled.div`
-  display: grid; grid-template-columns: 1fr 1fr; gap: ${SP.xs};
-`;
 
 /** 한 단 파인 칸. 예전에는 반투명 유리 카드 + 대문자 라벨이라 게임 HUD가
     아니라 애널리틱스 위젯으로 읽혔다. */
@@ -1483,14 +1392,7 @@ const HudTile = styled.div`
   padding: ${SP.sm};
   display: flex; flex-direction: column;
   min-width: 0;
-  ${lMedia.phone} { padding: ${SP.xs}; }
-`;
-
-const HudLbl = styled.span`
-  ${pixelText}
-  font-size: ${FONT.sm};
-  color: ${C.textDim};
-  white-space: nowrap;
+  ${lMedia.compact} { padding: ${SP.xs}; }
 `;
 
 const HUD_COLOR: Record<string, string> = {
@@ -1505,7 +1407,7 @@ const HudVal = styled.span<{ $c: string }>`
   white-space: nowrap;
   /* 폰 가로에서는 칸이 70px까지 줄어 24px 숫자가 넘친다. 12px이 도트 폰트의
      하한이므로 그 아래로는 내리지 않고 라벨과 같은 크기까지만 내린다. */
-  ${lMedia.phone} { font-size: ${FONT.sm}; text-shadow: 1px 1px 0 ${C.textShadow}; }
+  ${lMedia.compact} { font-size: ${FONT.sm}; text-shadow: 1px 1px 0 ${C.textShadow}; }
 `;
 
 const Sub = styled.span`
@@ -1541,7 +1443,7 @@ const PauseBtn = styled.button<{ $on: boolean }>`
   appearance: none; -webkit-appearance: none;
   ${focusRing}
   &:disabled { cursor: default; opacity: 0.5; }
-  ${lMedia.phone} { min-width: 36px; min-height: 36px; }
+  ${lMedia.compact} { min-width: 36px; min-height: 36px; }
 `;
 
 /** 일시정지 중 맵 위 안내. 맵 조작(배치·이동)은 막지 않는다. 위쪽 가운데는 배치 취소 버튼 자리라 아래에 둔다. */
@@ -1580,29 +1482,127 @@ const PhaseChip = styled.div<{ $phase: GamePhase }>`
 // ── Center Panel ──────────────────────────────────────────────────
 
 const CenterPanel = styled.div`
-  /* 맵 타일 15×10 → 3:2 비율 고정 */
+  /* 맵 타일 15×10 → 3:2. 칸(StageCell) 안에서 가로·세로 어느 쪽이 모자라든 꽉 맞춘다. */
   aspect-ratio: 15 / 10;
+  /* cqw/cqh 를 모르는 브라우저(iOS 15·Chrome 104 이하)용 대체값 — 없으면 폭이 0 이 되어 맵이 사라진다 */
+  width: 100%; max-height: 100%;
+  width: min(100cqw, 150cqh);
+  flex: none;
   overflow: hidden;
   position: relative;
-  background: ${C.ink};
+  z-index: 1;
   ${crisp}
-  /* [FIX] CSS Grid 아이템이 min-content 이하로 축소될 수 있도록 */
-  min-width: 0;
-  min-height: 0;
-  width: 100%;
-  /* grid cell 높이가 aspect-ratio 높이보다 클 때(가로가 남는 화면) 맵을
-     셀 세로 중앙에 배치 — 위아래 여백을 균등하게. */
-  align-self: center;
+`;
+
+/** 맵 칸 — 크기를 재는 그릇(container query). 맵은 가운데. */
+const StageCell = styled.div`
+  grid-column: 1; grid-row: 2;
+  position: relative;
+  min-width: 0; min-height: 0;
+  overflow: hidden;
+  container-type: size;
+  display: flex; align-items: center; justify-content: center;
 `;
 
 // ── Right Panel ───────────────────────────────────────────────────
 
 const RightPanel = styled.div`
+  grid-column: 2; grid-row: 1 / span 2;
   background: ${C.panel};
   border-left: ${SCALE}px solid ${C.ink};
   display: flex;
   flex-direction: column;
   overflow: hidden;
+`;
+
+// ── 맵 위 띠 ──────────────────────────────────────────────────────
+// 왼쪽: 「시너지」 + 칸들(SynergyBar, 남는 폭을 다 쓴다) | 오른쪽: 수치 · 시계 · 시설(고정 폭).
+// 두 묶음 사이에 세로 구분선을 둬 시너지 칸과 골드 칸이 한 줄로 이어 붙어 보이지 않게 한다.
+
+/** 띠 높이 = 칸 높이 + 위아래 여백(SP.xs) + 아래 선. 오른쪽 기둥의 「상점」 머리글도 이 높이라 두 선이 한 줄로 이어진다. */
+const TOP_BAR_H = BAR_ITEM_H + 8 + SCALE;
+const TOP_BAR_H_COMPACT = BAR_ITEM_H_COMPACT + 8 + SCALE;
+
+const TopBar = styled.div`
+  grid-column: 1; grid-row: 1;
+  min-width: 0;
+  box-sizing: border-box; height: ${TOP_BAR_H}px;
+  background: ${C.panel};
+  border-bottom: ${SCALE}px solid ${C.ink};
+  display: flex; align-items: center; gap: ${SP.sm};
+  padding: ${SP.xs} ${SP.sm};
+  /* 시너지 목록 창이 띠 아래로 내려오므로 맵(z 1)보다 위 */
+  position: relative; z-index: 5;
+  /* 띠의 칸은 모두 같은 높이(시너지 칸과 같게 — SynergyBar 의 BAR_ITEM_H) */
+  & ${HudTile}, & ${TimeChip}, & ${PhaseChip}, & ${PauseBtn} {
+    box-sizing: border-box;
+    height: ${BAR_ITEM_H}px; min-height: 0;
+    padding-top: 0; padding-bottom: 0;
+  }
+  & ${PauseBtn} { min-width: ${BAR_ITEM_H}px; }
+  & ${PhaseChip} { display: flex; align-items: center; justify-content: center; }
+  ${lMedia.compact} {
+    gap: ${SP.xs}; padding: ${SP.xs}; height: ${TOP_BAR_H_COMPACT}px;
+    & ${HudTile}, & ${TimeChip}, & ${PhaseChip}, & ${PauseBtn} { height: ${BAR_ITEM_H_COMPACT}px; }
+    & ${PauseBtn} { min-width: ${BAR_ITEM_H_COMPACT}px; }
+  }
+`;
+
+const TopDivider = styled.div`
+  flex: 0 0 auto;
+  align-self: stretch;
+  width: ${SCALE}px;
+  margin: 0 ${SP.xs};
+  background: ${C.ink};
+  ${lMedia.compact} { margin: 0; }
+`;
+
+/** 수치 네 칸 — 아이콘과 숫자를 한 줄에. */
+const TopHud = styled.div`
+  flex: 0 0 auto;
+  display: flex; gap: ${SP.xs};
+  & > ${HudTile} { flex-direction: row; align-items: center; gap: ${SP.xs}; padding: ${SP.xs} ${SP.sm}; }
+  & ${HudVal} { font-size: ${FONT.lg}; }
+  ${lMedia.compact} {
+    & > ${HudTile} { padding: ${SP.xs}; }
+    & ${HudVal} { font-size: ${FONT.sm}; }
+  }
+`;
+
+const TopFac = styled.div`
+  flex: 0 0 auto;
+  display: flex; gap: ${SP.xs};
+  & > button { box-sizing: border-box; height: ${BAR_ITEM_H}px; min-height: 0; }
+  ${lMedia.compact} { display: none; }
+`;
+/** 폰 가로 전용 — 오른쪽 기둥의 버튼 위 한 줄. */
+const PanelFac = styled.div`
+  display: none;
+  ${lMedia.compact} {
+    display: flex; gap: ${SP.xs};
+    & > * { flex: 1; justify-content: center; }
+  }
+`;
+const FacChip = styled.button<{ $on: boolean }>`
+  ${p => btnThin(p.$on ? 'gold' : 'plain')}
+  ${pixelBold}
+  font-size: ${FONT.sm};
+  color: ${p => (p.$on ? C.gold : C.textDim)};
+  min-height: 40px;
+  padding: 0 ${SP.sm};
+  display: flex; align-items: center; gap: ${SP.xs};
+  white-space: nowrap;
+  ${focusRing}
+  &:disabled { cursor: default; }
+  ${lMedia.compact} { min-height: 36px; padding: 0 ${SP.xs}; }
+`;
+
+const TopClock = styled.div`
+  flex: 0 0 auto;
+  display: flex;
+  & > * { flex: 1; }
+  /* 작은 폰(폭 ≤700): 게임 시계는 숨기고 일시정지 버튼만 — 시너지 자리를 남긴다. */
+  @media (max-width: 700px) and (orientation: landscape) { & ${TimeChip} { display: none; } }
 `;
 
 const ShopWrapper = styled.div`
@@ -1612,16 +1612,16 @@ const ShopWrapper = styled.div`
   overflow: hidden;
 `;
 
-/* 여백은 왼쪽 '현재 시너지' 머리글(PanelHdr)과 같은 값을 쓴다 — 좌우 패널의
-   머리글이 같은 높이·같은 안쪽 여백으로 마주 보게. */
+/* 상점 머리글 — 한 단 파인 띠에 골드 글자. 높이는 맵 위 띠와 같게(아래 선이 한 줄로 이어진다). */
 const ShopHdr = styled.div`
   background: ${C.panelSunk};
   border-bottom: ${SCALE}px solid ${C.ink};
-  padding: ${SP.sm} ${SP.md};
+  box-sizing: border-box; height: ${TOP_BAR_H}px;
+  padding: 0 ${SP.md};
   display: flex; align-items: center; justify-content: space-between;
   gap: ${SP.xs};
   flex-shrink: 0;
-  ${lMedia.phone} { padding: ${SP.xs} ${SP.sm}; }
+  ${lMedia.compact} { padding: 0 ${SP.sm}; height: ${TOP_BAR_H_COMPACT}px; }
 `;
 
 const ShopHdrTitle = styled.span`
@@ -1636,7 +1636,7 @@ const ActionArea = styled.div`
   padding: ${SP.sm};
   display: flex; flex-direction: column; gap: ${SP.sm};
   border-top: ${SCALE}px solid ${C.ink};
-  ${lMedia.phone} { padding: ${SP.xs}; gap: ${SP.xs}; }
+  ${lMedia.compact} { padding: ${SP.xs}; gap: ${SP.xs}; }
 `;
 
 // ── Action buttons ────────────────────────────────────────────────
@@ -1684,10 +1684,12 @@ const DsBtn = styled.button<{ $v: keyof typeof BTN_COLOR; $pulse?: boolean }>`
     & > * { animation: ${attn} 0.9s steps(1, end) infinite; }
   `}
 
-  ${lMedia.phone}  {
+  ${lMedia.compact}  {
     /* 폰 가로에서 패널이 152px까지 줄어든다. 12px 창틀을 그대로 쓰면 버튼
        한 칸(70px) 중 24px이 테두리라 글자가 들어갈 자리가 없다 → 얇은 창틀에
-       아이콘을 빼고 글자만 남긴다. */
+       아이콘을 빼고 글자만 남긴다.
+       폭이 넉넉해도(812~932px) 높이가 520px 이하면 같은 모양을 쓴다 — 80px 버튼 두 줄이
+       세로를 다 먹어 시너지·상점 목록이 한 줄도 안 남았다(lMedia.compact). */
     ${p => btnThin(BTN_COLOR[p.$v])}
     height: 48px;
     padding: 0 2px;
@@ -1696,7 +1698,7 @@ const DsBtn = styled.button<{ $v: keyof typeof BTN_COLOR; $pulse?: boolean }>`
 
 const Ico = styled.span`
   font-size: ${ICON.lg}px; line-height: 1;
-  ${lMedia.phone} { display: none; }
+  ${lMedia.compact} { display: none; }
 `;
 
 const Lbl = styled.span`
@@ -1705,7 +1707,7 @@ const Lbl = styled.span`
   text-align: center;
   width: 100%;
   word-break: keep-all; overflow-wrap: break-word;
-  ${lMedia.phone} { text-shadow: 1px 1px 0 ${C.textShadow}; }
+  ${lMedia.compact} { text-shadow: 1px 1px 0 ${C.textShadow}; }
 `;
 
 /** 라벨 뒤에 붙는 보유 수 등. 폰 가로에서는 줄바꿈이 한 줄 더 생겨 버튼을
@@ -1736,7 +1738,7 @@ const utilBase = css`
   outline: none; appearance: none; -webkit-appearance: none;
   ${focusRing}
   ${focusRing}
-  ${lMedia.phone} { min-height: 36px; }
+  ${lMedia.compact} { min-height: 36px; }
 `;
 
 const HamBtn = styled.button`
@@ -1800,20 +1802,23 @@ const HamClose = styled.button`
   ${focusRing}
 `;
 
-/** 목록 항목 — hover 배경 대신 ▶ 커서로 선택을 표시한다. */
+/** 목록 항목 — hover 배경 대신 금색 한 겹(cursorOn)으로 선택을 표시한다. */
 const HamItem = styled.button<{ $danger?: boolean }>`
   ${pixelText}
   ${cursorMark}
   background: none; border: none;
-  padding: ${SP.sm} ${SP.md} ${SP.sm} ${CURSOR_GUTTER}px;
+  /* 창틀이 없는 항목 — 바깥 창의 창틀 두께(--frame-w)를 물려받지 않게 0 으로 */
+  --frame-w: 0px;
+  padding: ${SP.sm} ${SP.md};
   font-size: ${FONT.sm};
-  color: ${p => (p.$danger ? C.red : C.text)};
+  /* 나가기 항목도 글자는 흰색 — 빨간 12px 글자는 창 바탕 위 2.65:1. 경고색은 아이콘이 진다. */
+  color: ${C.text};
   cursor: pointer; text-align: left;
   display: flex; align-items: center; gap: ${SP.sm};
   touch-action: manipulation;
   @media (hover: hover) { &:hover { ${cursorOn} } }
   &:focus-visible { outline: none; ${cursorOn} }
-  ${lMedia.phone} { padding: ${SP.xs} ${SP.sm} ${SP.xs} ${CURSOR_GUTTER}px; }
+  ${lMedia.phone} { padding: ${SP.xs} ${SP.sm}; }
 `;
 
 const HamDivider = styled.div`

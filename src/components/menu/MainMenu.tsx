@@ -15,7 +15,7 @@
 // 대신 쓰는 것:
 //   · 나인슬라이스 창틀(도트 PNG) — 모서리가 픽셀 계단이다.
 //   · 글자 하드 그림자 — 포켓몬 UI의 필수 요소.
-//   · ▶ 커서 — hover 글로우 대신 선택 포인터.
+//   · 금색 한 겹(cursorOn) — hover 글로우 대신 선택 표시.
 //   · 눌리는 버튼 — 떠오르지 않고 그림자가 사라지며 내려앉는다.
 //   · 그리드 — 세로로 길게 늘어놓던 목록을 2열로 접어 가로 공간을 쓴다.
 //
@@ -46,7 +46,7 @@ import { useCosmetics } from '../../hooks/useCosmetics';
 import { showToast } from '../shared/Toast';
 import { useWallet } from '../../hooks/useWallet';
 import { C, FONT, SP, SCALE, ICON } from '../../styles/tokens';
-import { win, winThin, btn, btnThin, backdrop, LANDING_MAP, pixelBold, cursorMark, cursorOn, CURSOR_GUTTER, BtnColor, pixelText, shadowLg, focusRing } from '../../styles/pixel';
+import { win, winThin, btn, btnThin, backdrop, LANDING_MAP, pixelBold, cursorMark, cursorOn, BtnColor, pixelText, shadowLg, focusRing } from '../../styles/pixel';
 
 export const MainMenu = () => {
   const navigate = useNavigate();
@@ -442,7 +442,7 @@ const modeBase = css`
   ${cursorMark}
   text-align: left;
   display: flex; align-items: center; gap: ${SP.md};
-  /* hover에서 떠오르지 않는다. 커서를 드러내는 것으로만 알린다. */
+  /* hover에서 떠오르지 않는다. 금색 한 겹(cursorOn)으로만 알린다. */
   &:hover:not(:disabled)  { ${cursorOn} }
   &:focus-visible         { outline: none; ${cursorOn} }
 `;
@@ -450,10 +450,10 @@ const modeBase = css`
 const PrimaryBtn = styled.button<{ $c: BtnColor }>`
   ${p => btn(p.$c)}
   ${modeBase}
-  padding: ${SP.md} ${SP.lg} ${SP.md} ${CURSOR_GUTTER}px;
-  ${media.mobile}   { padding: ${SP.sm} ${SP.md} ${SP.sm} ${CURSOR_GUTTER}px; }
+  padding: ${SP.md} ${SP.lg};
+  ${media.mobile}   { padding: ${SP.sm} ${SP.md}; }
   ${lMedia.phoneSm} {
-    padding: ${SP.xs} ${SP.sm} ${SP.xs} ${CURSOR_GUTTER}px;
+    padding: ${SP.xs} ${SP.sm};
     > span:first-child { display: none; }
   }
 `;
@@ -471,9 +471,9 @@ const ModeBtn = styled.button<{ $c: BtnColor }>`
   ${p => btn(p.$c)}
   ${modeBase}
   gap: ${SP.sm};
-  padding: ${SP.sm} ${SP.sm} ${SP.sm} ${CURSOR_GUTTER}px;
+  padding: ${SP.sm};
   ${lMedia.phoneSm} {
-    padding: ${SP.xs} ${SP.sm} ${SP.xs} ${CURSOR_GUTTER}px;
+    padding: ${SP.xs} ${SP.sm};
     > span:first-child { display: none; }
   }
 `;
@@ -535,10 +535,21 @@ const ShelfLabel = styled.div`
   ${media.tablet} { flex: none; }
 `;
 
+/**
+ * 두 줄(내 정보 5칸 · 도움말 4칸)이 **같은 세로선**에 서도록 열을 5칸으로 고정한다.
+ * 예전엔 줄마다 칸 수로 나눠(grid-auto-columns: 1fr) 두 줄의 버튼 폭이 달랐다 — 위아래
+ * 경계가 어긋나 선반이 비뚤어 보였다. 4칸 줄은 마지막 칸(다른 게임)이 두 칸을 차지한다.
+ * 좁은 화면은 2열 — 홀수 줄의 마지막 칸이 한 줄을 다 쓴다.
+ */
 const ShelfBtns = styled.div`
   flex: 1; min-width: 0;
-  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: ${SP.xs};
-  ${media.tablet} { grid-auto-flow: row; grid-template-columns: repeat(2, 1fr); }
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: ${SP.xs};
+  & > :nth-child(4):last-child { grid-column: span 2; }
+  ${media.tablet} {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    & > :nth-child(4):last-child { grid-column: auto; }
+    & > :nth-child(odd):last-child { grid-column: 1 / -1; }
+  }
 `;
 
 const UtilBtn = styled.button`
@@ -548,14 +559,14 @@ const UtilBtn = styled.button`
   /* 얇은 창틀은 테두리가 6px뿐이라 세로 여백을 직접 줘야 한다. */
   padding: ${SP.xs} ${SP.xs};
   font-size: ${FONT.sm}; color: ${C.text};
-  text-align: center; word-break: keep-all; line-height: 1.4;
+  text-align: center; word-break: keep-all;
 `;
 
 // 패치노트 미확인 표시 — 텍스트 배치를 건드리지 않도록 절대 위치로 띄운다.
 // 글로우 없이 각진 점 + 깜빡임으로.
 const UnreadDot = styled.span`
   position: absolute; top: -3px; right: -3px;
-  width: 9px; height: 9px;
+  width: 8px; height: 8px;
   background: ${C.red};
   border: 3px solid ${C.ink};
   animation: blink 1s steps(1, end) infinite;
@@ -571,7 +582,8 @@ const OTHER_GAMES_URL = 'https://siwon.it.kr/games';
 const OtherGamesBtn = styled(UtilBtn)`
   ${btnThin('gold')}
   padding: ${SP.xs} ${SP.xs};
-  color: ${C.gold};
+  /* 게임 밖으로 나가는 길이라는 표시는 금색 창틀이 진다. 버튼 면 위 금색 글자는 4.46:1. */
+  color: ${C.text};
   /* <a>로 그려지므로 밑줄을 걷고, 버튼과 같은 자리에 같은 모양으로 선다 */
   text-decoration: none;
   display: block;

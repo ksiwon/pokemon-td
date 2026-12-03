@@ -7,6 +7,7 @@ import styled, { keyframes } from 'styled-components';
 import { C, FONT, SP, SCALE } from '../../styles/tokens';
 import { btnThin, pixelText, pixelBold, shadowLg, focusRing } from '../../styles/pixel';
 import { StoryChapter, DialogueLine } from '../../data/storyChapters';
+import { mapBackgroundById } from '../../data/maps';
 import { useTranslation } from '../../i18n';
 import { useImmersive } from '../ui/FloatingSettings';
 
@@ -30,16 +31,6 @@ const SPEAKER_SPRITES: Record<string, string> = {
   '???':     `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/381.png`,
 };
 
-const BG_IMAGES: Record<string, string> = {
-  easiest_straight:       '/images/maps/easiest_straight.webp',
-  easy_loop:              '/images/maps/easy_loop.webp',
-  extreme_aggro_shortcut: '/images/maps/extreme_aggro_shortcut.webp',
-  medium_multi_s:         '/images/maps/medium_multi_s.webp',
-  medium_merge:           '/images/maps/medium_merge.webp',
-  hard_straight_wide:     '/images/maps/hard_straight_wide.webp',
-  hard_dual_path:         '/images/maps/hard_dual_path.webp',
-  extreme_central:        '/images/maps/extreme_central.webp',
-};
 
 export const StoryEnding: React.FC<StoryEndingProps> = ({ chapter, onComplete }) => {
   const lines = chapter.endingDialogue;
@@ -61,7 +52,7 @@ export const StoryEnding: React.FC<StoryEndingProps> = ({ chapter, onComplete })
     ? (language === 'en' ? currentLine.speakerEn : currentLine.speaker)
     : '';
 
-  const bgSrc = BG_IMAGES[chapter.mapId] ?? '';
+  const bgSrc = mapBackgroundById(chapter.mapId);
   const spriteUrl = currentLine
     ? SPEAKER_SPRITES[currentLine.speaker]
       ?? (currentLine.pokemonId

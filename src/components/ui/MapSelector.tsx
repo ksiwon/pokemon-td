@@ -7,31 +7,19 @@ import { MAPS, mapThumbnail } from "../../data/maps";
 import { useGameStore } from "../../store/gameStore";
 import { Difficulty, MapData } from "../../types/game";
 import { useNavigate } from "react-router-dom";
-import { Emoji } from "../shared/Emoji";
-import { Screen } from "../shared/screen";
+import { Screen, ScreenBack, ScreenSpacer, ScreenTitle, ScreenTopBar, EmptyState } from "../shared/screen";
+import { DiffBadge, DiffSwatch, DIFFICULTIES, diffColor, type MapDifficulty } from "../shared/DiffBadge";
 import { C, FONT, SP, SCALE } from "../../styles/tokens";
-import { btnThin, winThin, hudBar, pixelBold, shadowLg, focusRing, type WinColor } from "../../styles/pixel";
-
-type DifficultyFilter = "easiest" | "easy" | "medium" | "hard" | "expert";
-
-const DIFF_META: Record<DifficultyFilter, { color: string; win: WinColor; dot: string }> = {
-  easiest: { color: C.plain,  win: 'plain',  dot: "⬜" },
-  easy:    { color: C.green,  win: 'green',  dot: "🟢" },
-  medium:  { color: C.blue,   win: 'blue',   dot: "🔵" },
-  hard:    { color: C.gold,   win: 'gold',   dot: "🟠" },
-  expert:  { color: C.red,    win: 'red',    dot: "🔴" },
-};
+import { btnThin, pixelBold, shadowLg, focusRing } from "../../styles/pixel";
 
 export const MapSelector: React.FC<{ onSelect: (mapId: string) => void }> = ({ onSelect }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const setMap = useGameStore(s => s.setMap);
   const setDifficulty = useGameStore(s => s.setDifficulty);
-  const [filter, setFilter] = useState<DifficultyFilter | null>(null);
-  const [hovered, setHovered] = useState<string | null>(null);
-  
+  const [filter, setFilter] = useState<MapDifficulty | null>(null);
 
-  const handleFilter = (d: DifficultyFilter) => {
+  const handleFilter = (d: MapDifficulty) => {
     setFilter(prev => prev === d ? null : d);
     const gd: Difficulty = d as Difficulty;
     setDifficulty(gd);
@@ -56,29 +44,22 @@ export const MapSelector: React.FC<{ onSelect: (mapId: string) => void }> = ({ o
 
   return (
     <Root>
-      {/* ── Header ── */}
-      <Header>
-        <BackBtn onClick={() => navigate('/')}>←<span className="back-text"> {t('common.back')}</span></BackBtn>
-        <HeaderCenter>
-          <HeaderTitle>{t('mapSelector.title')}</HeaderTitle>
-        </HeaderCenter>
-        <HeaderRight />
-      </Header>
+      {/* ── Header — 공용 상단 바(멀티·로비·스토리와 같은 제목 크기·같은 뒤로가기) ── */}
+      <ScreenTopBar>
+        <ScreenBack onClick={() => navigate('/')} label={t('common.back')} />
+        <ScreenTitle>{t('mapSelector.title')}</ScreenTitle>
+        <ScreenSpacer />
+      </ScreenTopBar>
 
-      {/* ── Filter pills ── */}
+      {/* ── Filter ── */}
       <FilterBar>
-        <FilterPill $active={filter === null} $win="plain" $color={C.text} onClick={() => setFilter(null)}>
+        <FilterPill $active={filter === null} onClick={() => setFilter(null)} aria-pressed={filter === null}>
           {t('mapSelector.filterAll')}
         </FilterPill>
-        {(Object.keys(DIFF_META) as DifficultyFilter[]).map(d => (
-          <FilterPill
-            key={d}
-            $active={filter === d}
-            $win={DIFF_META[d].win}
-            $color={DIFF_META[d].color}
-            onClick={() => handleFilter(d)}
-          >
-            <Emoji glyph={DIFF_META[d].dot} size={11} color={DIFF_META[d].color} />&nbsp;{t(`mapSelector.${d}`)}
+        {DIFFICULTIES.map(d => (
+          <FilterPill key={d} $active={filter === d} onClick={() => handleFilter(d)} aria-pressed={filter === d}>
+            <DiffSwatch $d={d} aria-hidden="true" />
+            {t(`mapSelector.${d}`)}
           </FilterPill>
         ))}
       </FilterBar>
@@ -86,40 +67,30 @@ export const MapSelector: React.FC<{ onSelect: (mapId: string) => void }> = ({ o
       {/* ── Grid ── */}
       <GridArea>
         {shown.length === 0 ? (
-          <Empty>{t('mapSelector.noMaps')}</Empty>
+          <EmptyState>{t('mapSelector.noMaps')}</EmptyState>
         ) : (
           <Grid>
-            {shown.map(map => {
-              const meta = DIFF_META[map.difficulty as DifficultyFilter];
-              return (
-                <Card
-                  key={map.id}
-                  $img={mapThumbnail(map)}
-                  $color={meta?.color ?? C.plain}
-                  onMouseEnter={() => setHovered(map.id)}
-                  onMouseLeave={() => setHovered(null)}
-                  onClick={() => handleSelect(map)}
-                >
-                  <CardOverlay />
-                  <CardHoverOverlay $active={hovered === map.id} />
+            {shown.map(map => (
+              <Card
+                key={map.id}
+                type="button"
+                $img={mapThumbnail(map)}
+                $color={diffColor(map.difficulty)}
+                onClick={() => handleSelect(map)}
+              >
+                <CardOverlay />
 
-                  <CardTop>
-                    <DiffBadge $win={meta?.win ?? 'plain'} $color={meta?.color ?? C.plain}>
-                      <Emoji glyph={meta?.dot} size={12} color={meta?.color} />
-                      {t(`mapSelector.${map.difficulty}`)}
-                    </DiffBadge>
-                  </CardTop>
+                <CardTop>
+                  <DiffBadge difficulty={map.difficulty} />
+                </CardTop>
 
-                  <CardBottom>
-                    <CardTitle>{mapName(map)}</CardTitle>
-                    <CardDesc>{mapDesc(map)}</CardDesc>
-                    <SelectHint $active={hovered === map.id}>
-                      ▶ {t('mapSelector.clickToSelect')}
-                    </SelectHint>
-                  </CardBottom>
-                </Card>
-              );
-            })}
+                <CardBottom>
+                  <CardTitle>{mapName(map)}</CardTitle>
+                  <CardDesc>{mapDesc(map)}</CardDesc>
+                  <SelectHint>▶ {t('mapSelector.clickToSelect')}</SelectHint>
+                </CardBottom>
+              </Card>
+            ))}
           </Grid>
         )}
       </GridArea>
@@ -132,54 +103,12 @@ export const MapSelector: React.FC<{ onSelect: (mapId: string) => void }> = ({ o
 // 걷어낸 것: eyebrow(POKEMON AEGIS, letter-spacing 0.3em), 대문자 영문 난이도
 //           배지(EASIEST/HARD), 알약 필터, backdrop-filter, hover 떠오름+글로우,
 //           둥근 모서리, 스태거 fadeUp, Tailwind 팔레트.
+//           화면 전용 상단 바(12px 제목·고정 60px) — 공용 ScreenTopBar 로 옮겼다.
+//           난이도 색 표 — shared/DiffBadge 한 곳으로(예전엔 '어려움'이 여기선 금색, AI 대전에선 주황).
 
 // ─── Root ─────────────────────────────────────────────────────────────────────
 
 const Root = Screen;
-
-// ─── Header ───────────────────────────────────────────────────────────────────
-
-const Header = styled.header`
-  ${hudBar}
-  display: flex; align-items: center; justify-content: space-between;
-  gap: ${SP.md};
-  padding: 0 ${SP.lg}; height: 60px;
-  flex-shrink: 0;
-  ${media.mobile}   { padding: 0 ${SP.md}; height: 52px; }
-  ${lMedia.phoneSm} { padding: 0 ${SP.sm}; height: 44px; }
-`;
-
-const BackBtn = styled.button`
-  ${btnThin('plain')}
-  ${pixelBold}
-  padding: ${SP.xs} ${SP.sm};
-  font-size: ${FONT.sm};
-  color: ${C.text};
-  white-space: nowrap; flex-shrink: 0;
-  ${focusRing}
-
-  .back-text {
-    ${media.mobile} { display: none; }
-  }
-`;
-
-const HeaderCenter = styled.div`
-  text-align: center;
-  flex: 1;
-  min-width: 0;
-`;
-
-const HeaderTitle = styled.h1`
-  ${pixelBold}
-  font-size: ${FONT.sm}; color: ${C.gold};
-  margin: 0;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-`;
-
-const HeaderRight = styled.div`
-  width: 88px;
-  ${media.mobile} { width: 32px; }
-`;
 
 // ─── Filter bar ───────────────────────────────────────────────────────────────
 
@@ -191,13 +120,17 @@ const FilterBar = styled.div`
   ${lMedia.phoneSm} { padding: ${SP.xs} ${SP.sm}; gap: ${SP.xs}; }
 `;
 
-/** 알약이 아니라 얇은 창틀 버튼. 선택된 쪽만 난이도 색 창틀을 쓴다. */
-const FilterPill = styled.button<{ $active: boolean; $win: WinColor; $color: string }>`
-  ${p => btnThin(p.$active ? p.$win : 'plain')}
+/**
+ * 얇은 창틀 필터. **고른 것만 금색 창틀**(모달의 탭·칩과 같은 규칙), 글자는 흰색.
+ * 예전엔 고른 필터의 글자를 난이도 색으로 칠했는데 버튼 면 위에서 빨강 2.00:1·파랑 3.05:1
+ * 이었다(DESIGN.md '대비'). 난이도 색은 견본 네모가 진다.
+ */
+const FilterPill = styled.button<{ $active: boolean }>`
+  ${p => btnThin(p.$active ? 'gold' : 'plain')}
   ${pixelBold}
   padding: ${SP.xs} ${SP.sm};
   font-size: ${FONT.sm};
-  color: ${p => (p.$active ? p.$color : C.textSub)};
+  color: ${p => (p.$active ? C.text : C.textSub)};
   white-space: nowrap;
   display: inline-flex; align-items: center; gap: ${SP.xs};
   ${focusRing}
@@ -228,38 +161,10 @@ const Grid = styled.div`
   ${lMedia.phoneSm} { grid-template-columns: repeat(2,1fr); gap: ${SP.sm}; max-width: 600px; }
 `;
 
-/**
- * 맵 카드 — 창틀 PNG를 쓸 수 없다. border-image의 fill이 가운데까지 덮어
- * 썸네일이 가려지기 때문이다. 대신 같은 문법(검은 외곽선 + 액센트 띠)을
- * 두 겹의 하드 테두리로 직접 그린다. 블러 없는 inset이라 창틀과 붙여 놔도
- * 이질감이 없다.
- */
-const Card = styled.div<{ $img: string; $color: string }>`
-  position: relative; overflow: hidden;
-  height: 220px; cursor: pointer;
-  background-image: url(${p => p.$img});
-  background-size: cover; background-position: center;
-  background-color: ${C.ink};
-  image-rendering: pixelated;
-  border: ${SCALE}px solid ${C.ink};
-  box-shadow: inset 0 0 0 ${SCALE}px ${p => p.$color};
-  display: flex; flex-direction: column; justify-content: space-between;
-
-  ${media.mobile}   { height: 180px; }
-  ${lMedia.phoneSm} { height: 150px; }
-`;
-
 /** 썸네일 위 스크림 — 글자가 어떤 맵 위에서도 읽히게. */
 const CardOverlay = styled.div`
   position: absolute; inset: 0;
   background: linear-gradient(180deg, rgba(22,27,40,0.25) 0%, rgba(22,27,40,0.86) 100%);
-  pointer-events: none;
-`;
-
-const CardHoverOverlay = styled.div<{ $active: boolean }>`
-  position: absolute; inset: 0;
-  background: rgba(255,255,255,0.06);
-  opacity: ${p => (p.$active ? 1 : 0)};
   pointer-events: none;
 `;
 
@@ -268,29 +173,23 @@ const CardTop = styled.div`
   ${lMedia.phoneSm} { padding: ${SP.sm}; }
 `;
 
-/** 난이도 배지 — 대문자 영문(EASIEST)이 아니라 번역된 난이도 이름. */
-const DiffBadge = styled.div<{ $win: WinColor; $color: string }>`
-  ${p => winThin(p.$win)}
-  ${pixelBold}
-  display: inline-flex; align-items: center; gap: ${SP.xs};
-  padding: ${SP.xs} ${SP.sm};
-  font-size: ${FONT.sm};
-  color: ${p => p.$color};
-`;
-
 const CardBottom = styled.div`
   position: relative; z-index: 2; padding: ${SP.md};
   ${lMedia.phoneSm} { padding: ${SP.sm}; }
 `;
 
+/**
+ * 맵 이름. 폰 세로에서도 16px — 예전엔 12px까지 내려가 바로 아래 설명(12px)과 같은 크기가
+ * 되어 카드의 위계가 사라졌다. 폰 세로 카드는 한 줄에 하나(최대 400px)라 16px이 충분히 들어간다.
+ */
 const CardTitle = styled.h3`
   ${pixelBold}
   ${shadowLg}
   font-size: ${FONT.xl}; color: ${C.text};
   margin: 0 0 ${SP.xs};
-  ${media.mobile}   { font-size: ${FONT.sm}; }
+  ${media.mobile}   { font-size: ${FONT.md}; }
   ${lMedia.tablet}  { font-size: ${FONT.md}; }
-  ${lMedia.phoneSm} { font-size: ${FONT.sm}; }
+  ${lMedia.phoneSm} { font-size: ${FONT.sm}; text-shadow: 1px 1px 0 ${C.textShadow}; }
 `;
 
 const CardDesc = styled.p`
@@ -300,16 +199,48 @@ const CardDesc = styled.p`
   ${lMedia.phoneSm} { display: none; }
 `;
 
-/** hover 안내 — 글로우 대신 ▶ 커서. */
-const SelectHint = styled.div<{ $active: boolean }>`
+/**
+ * 고르기 안내 — 글로우 대신 ▶ 커서. 마우스가 올라오거나 **키보드 초점이 왔을 때** 드러난다.
+ * 터치 화면에는 hover 가 없어 안내가 영영 안 보이므로, 그쪽에서는 자리째 뺀다(누르면 바로 고른다).
+ */
+const SelectHint = styled.div`
   ${pixelBold}
   font-size: ${FONT.sm}; color: ${C.gold};
-  opacity: ${p => (p.$active ? 1 : 0)};
+  opacity: 0;
+  @media (hover: none) { display: none; }
   ${lMedia.phoneSm} { display: none; }
 `;
 
-const Empty = styled.div`
-  ${pixelBold}
-  text-align: center; padding: ${SP.xxl} ${SP.lg};
-  font-size: ${FONT.sm}; color: ${C.textDim};
+/**
+ * 맵 카드 — 창틀 PNG를 쓸 수 없다. border-image의 fill이 가운데까지 덮어
+ * 썸네일이 가려지기 때문이다. 대신 같은 문법(검은 외곽선 + 액센트 띠)을
+ * 두 겹의 하드 테두리로 직접 그린다. 블러 없는 inset이라 창틀과 붙여 놔도
+ * 이질감이 없다.
+ *
+ * `<button>` 이다 — 예전엔 div 라 키보드로 닿을 수 없었다.
+ */
+const Card = styled.button<{ $img: string; $color: string }>`
+  position: relative; overflow: hidden;
+  height: 220px; width: 100%; cursor: pointer;
+  padding: 0; margin: 0;
+  font: inherit; color: inherit; text-align: left;
+  background-image: url(${p => p.$img});
+  background-size: cover; background-position: center;
+  background-color: ${C.ink};
+  image-rendering: pixelated;
+  border: ${SCALE}px solid ${C.ink};
+  box-shadow: inset 0 0 0 ${SCALE}px ${p => p.$color};
+  display: flex; flex-direction: column; justify-content: space-between;
+  ${focusRing}
+
+  /* 올려 둔 카드는 난이도 띠가 두 겹으로 굵어진다 — 흰 막(유리 카드)을 씌우던 것 대신.
+     유저 대전 맵 격자(MapPicker)와 같은 문법이다. */
+  @media (hover: hover) {
+    &:hover { box-shadow: inset 0 0 0 ${SCALE * 2}px ${p => p.$color}; }
+    &:hover ${SelectHint} { opacity: 1; }
+  }
+  &:focus-visible ${SelectHint} { opacity: 1; }
+
+  ${media.mobile}   { height: 180px; }
+  ${lMedia.phoneSm} { height: 150px; }
 `;

@@ -16,12 +16,12 @@ import {
   pickUsableMove, toEquippedMove, pickRandomAbility,
   computePokemonCost, statTotalOf,
 } from '../../game/towerFactory';
-import { ModalOverlay, ModalBox, ModalCloseBtn, MODAL_ACCENT } from '../shared/modal.styles';
+import { ModalOverlay, ModalPlainBox, ModalPlainHeader, ModalCloseBtn, MODAL_ACCENT } from '../shared/modal.styles';
 import { Emoji } from '../shared/Emoji';
+import { TypeBadge } from '../shared/TypeBadge';
 import { showToast } from '../shared/Toast';
 
 const REROLL_COST = 20;
-const TYPE_ICON_API_BASE = 'https://www.serebii.net/pokedex-bw/type/';
 
 interface PokemonChoice {
   data: PokemonData;
@@ -96,6 +96,7 @@ const getGenderColor = (gender: Gender) => {
 };
 
 export const PokemonPicker: React.FC<{ onClose: () => void; storyHeroPool?: number[] | null }> = ({ onClose, storyHeroPool }) => {
+  // ESC 로 닫지 않는다 — 입장료(20G)를 낸 뒤의 '반드시 고르는 창'이다. 배치 취소용 ESC 를 누르다 돈만 날리던 것.
   const { t } = useTranslation();
   const [choices, setChoices] = useState<PokemonChoice[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -251,16 +252,14 @@ export const PokemonPicker: React.FC<{ onClose: () => void; storyHeroPool?: numb
 
   return (
     <ModalOverlay>
-      <ModalBox $size="xl" $accent={MODAL_ACCENT.blue} $scroll>
-        <InnerPad>
+      <ModalPlainBox $size="xl" $accent={MODAL_ACCENT.blue} $scroll>
         <Header>
-          <div>
+          <HeaderText>
             <Title>{isLoading ? t('picker.loading') : t('picker.title')}</Title>
-          </div>
+            <Subtitle>{t('picker.subtitle')}</Subtitle>
+          </HeaderText>
           <ModalCloseBtn onClick={onClose}>✕</ModalCloseBtn>
         </Header>
-
-        <Subtitle>{t('picker.subtitle')}</Subtitle>
 
         <CardGrid>
            {choices.map((choice, i) => {
@@ -284,13 +283,7 @@ export const PokemonPicker: React.FC<{ onClose: () => void; storyHeroPool?: numb
                   </NameRow>
                   
                   <Types>
-                     {p.types.map((type: string) => (
-                      <TypeImage 
-                        key={type} 
-                        src={`${TYPE_ICON_API_BASE}${type}.gif`} 
-                        alt={type} 
-                      />
-                    ))}
+                    {p.types.map((type: string) => <TypeBadge key={type} type={type} />)}
                   </Types>
                   
                   <Stats>
@@ -315,8 +308,7 @@ export const PokemonPicker: React.FC<{ onClose: () => void; storyHeroPool?: numb
             <Emoji glyph="🔄" size={14} /> {t('picker.reroll')}
           </RerollBtn>
         </Actions>
-        </InnerPad>
-      </ModalBox>
+      </ModalPlainBox>
     </ModalOverlay>
   );
 };
@@ -366,29 +358,33 @@ const AllPlacedSub = styled.p`
   font-size: ${FONT.sm}; color: ${C.textDim}; margin: 0;
 `;
 
-const Header = styled.div`
+/* 공용 머리띠(ModalPlainHeader) — 띠는 창틀에 붙고, 제목·안내는 본문과 같은 좌변에 선다.
+   예전에는 자체 Header 라 제목이 띠 없이 창 바탕에 떠 있었고 안내만 가운데 정렬이었다. */
+const Header = styled(ModalPlainHeader)`
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: ${SP.md};
-  ${lMedia.phone} { margin-bottom: ${SP.sm}; }
+  align-items: flex-start;
+  gap: ${SP.md};
+`;
+
+const HeaderText = styled.div`
+  display: flex; flex-direction: column; gap: ${SP.xs};
+  min-width: 0;
 `;
 
 const Title = styled.h2`
   ${pixelBold}
   font-size: ${FONT.xl};
   color: ${C.text};
-  margin: 0 0 ${SP.xs};
+  margin: 0;
   ${shadowLg}
-  ${lMedia.phone} { font-size: ${FONT.sm}; }
+  ${lMedia.phone} { font-size: ${FONT.md}; text-shadow: 1px 1px 0 ${C.textShadow}; }
 `;
 
 const Subtitle = styled.p`
   font-size: ${FONT.sm};
   color: ${C.textSub};
-  margin: 0 0 ${SP.lg};
-  text-align: center;
-  ${lMedia.phone} { margin-bottom: ${SP.sm}; }
+  margin: 0;
 `;
 
 const CardGrid = styled.div`
@@ -461,11 +457,6 @@ const Types = styled.div`
   align-items: center;
 `;
 
-const TypeImage = styled.img`
-  height: 18px;
-  object-fit: contain;
-`;
-
 const Stats = styled.div`
   font-size: ${FONT.sm};
   display: grid;
@@ -512,9 +503,4 @@ const RerollBtn = styled.button`
   font-size: ${FONT.sm};
   color: ${C.text};
   ${focusRing}
-`;
-
-const InnerPad = styled.div`
-  padding: ${SP.lg};
-  ${lMedia.phone} { padding: ${SP.sm} ${SP.md} ${SP.md}; }
 `;

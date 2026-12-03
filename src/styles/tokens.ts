@@ -120,6 +120,22 @@ export const STAT_RAMP = {
 } as const;
 
 /**
+ * 업적 티어 색 — 전설 → 브론즈.
+ *
+ * 예전에는 `data/achievements.ts` 가 자기 팔레트(#FFD700 · #ff80ff · #b9f2ff · #cd7f32 …)를
+ * 들고 있어, 업적 창의 티어 띠·이름만 UI 팔레트 밖의 색이었다. 겹치는 자리는 `C` 와
+ * 같은 값이고, 브론즈만 대응이 없어 여기 둔다 — 파인 면(panelSunk) 위 글자로 쓰이므로
+ * 4.5:1 을 넘는 밝기(5.03)로 잡았다.
+ */
+export const TIER_RAMP = {
+  legendary: '#b48ce0', // C.purple
+  diamond:   '#6fd8e8', // C.cyan
+  gold:      '#ebc07c', // C.gold
+  silver:    '#c5c5c5', // C.plain
+  bronze:    '#d99560',
+} as const;
+
+/**
  * 포켓몬 타입 색 — 본가 기준값.
  * 기존 코드는 Tailwind 팔레트로 타입 색을 흉내내고 있어 "포켓몬 같지 않다"의
  * 원인 중 하나였다. 시너지 표시·타입 배지는 반드시 이 표를 쓴다.

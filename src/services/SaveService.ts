@@ -5,6 +5,12 @@ import { ACHIEVEMENTS } from '../data/achievements';
 
 const SAVE_KEY = 'pokemon-td-save';
 
+/**
+ * 설정 모달이 판 도중에 바꾼 표시 설정(그리드 등)을 이미 떠 있는 화면에 알리는 window 이벤트.
+ * 받는 쪽은 saveService.load().settings 를 다시 읽는다(load 는 캐시라 싸다).
+ */
+export const SETTINGS_CHANGED_EVENT = 'aegis:settings-changed';
+
 class SaveService {
   private static instance: SaveService;
 

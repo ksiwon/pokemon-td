@@ -28,6 +28,8 @@ function singleDamageRandom(): number {
 }
 import { databaseService } from '../services/DatabaseService';
 import { getMapById } from '../data/maps';
+// 전투 연출(순수 시각·Node에선 꺼짐) — 결과·난수열에 관여하지 않는다.
+import { combatFx } from './combatFx';
 import {
   facilityTilesOfMap, isWorking, WORK_FREE_WITHDRAW_WAVES,
 } from '../utils/facility.utils';
@@ -51,6 +53,20 @@ const isCrowdControl = (type: StatusEffectType): boolean => type === 'freeze' ||
 /** 이 적에게 걸리는 행동불가 시간 = 풀린 뒤의 면역 시간. */
 const crowdControlSeconds = (enemy: Pick<Enemy, 'isBoss'>): number =>
   CC_SECONDS_TD * (enemy.isBoss ? BOSS_CC_FACTOR : 1);
+
+
+/** 타워가 받은 피해 숫자 색(적이 받은 피해와 구분). */
+const TOWER_DMG_COLOR = '#ff8a8a';
+/** 적이 받은 피해 숫자 색 — 급소·상성을 색으로만 구분한다(예전 GameCanvas 의 Konva 숫자와 같은 규칙). */
+function damageNumberColor(isCrit: boolean, eff: number): string {
+  if (isCrit && eff >= 2) return '#ff4a2a'; // 급소 + 약점
+  if (isCrit) return '#ffc23a';             // 급소
+  if (eff >= 4) return '#ff6a5a';           // 4배
+  if (eff >= 2) return '#ff9a3a';           // 2배
+  if (eff <= 0.15) return '#8a949c';        // 무효(×0.1)
+  if (eff <= 0.5) return '#6dbdf2';         // 반감
+  return '#ffffff';
+}
 
 export class GameManager {
   private static instance: GameManager;
@@ -114,6 +130,9 @@ export class GameManager {
    * pendingStats / statFlushTimer / isCompletingWave 가 이전 게임에서 누적되던 버그 수정.
    */
   resetState() {
+    combatFx.clear();
+    // 「데미지 숫자 표시」 설정 — 예전엔 저장만 되고 아무도 읽지 않아 꺼도 숫자가 떴다.
+    combatFx.showNumbers = saveService.load().settings?.showDamageNumbers !== false;
     this.isCompletingWave = false;
     this.killedEnemyIds.clear();
     this.pendingStats = { enemiesKilled: 0, totalMoneyEarned: 0, bossesDefeated: 0 };
@@ -165,6 +184,8 @@ export class GameManager {
     if (isPaused || gameOver || this.holds.size > 0) return;
 
     const delta = dt * gameSpeed;
+    // 연출 길이·입자 수를 배속에 맞춘다(순수 시각 — 시뮬에서는 아무 일도 하지 않는다).
+    combatFx.setTimeScale(gameSpeed);
     // [FIX-GAMETIME] 플레이 시계(gameTime — 클리어 타임·스피드런 업적의 근거)는 **게임 시간**으로,
     //   **웨이브가 도는 동안에만** 흐른다.
     //   · 예전에는 실시간(dt)을 더했다. 스폰이 실시간일 때는 웨이브 길이가 실시간에 묶여 있어 둘이 거의 같았다.
@@ -184,7 +205,6 @@ export class GameManager {
     this.updateEnemies(delta);
     this.updateTowers(delta);
     this.updateProjectiles(delta);
-    this.updateDamageNumbers(delta);
     this.checkWaveComplete();
   }
 
@@ -392,6 +412,10 @@ export class GameManager {
         };
       });
 
+      // 연출 정리: 출구로 빠져나간 적의 모션·방향 기억을 지운다(처치된 적은 killEnemy 가 지운다) + 목숨 손실 흔들림.
+      if (toRemoveIds.size > 0) toRemoveIds.forEach(id => combatFx.forget(id));
+      if (lifeLost > 0) combatFx.shake(5);
+
       // [WAVE-RECORD-FIX] 최고 웨이브 기록의 마지막 조각을 여기서 채운다.
       //   기존에는 completeWave의 `wave % 5 === 0`에서만 리더보드를 갱신했기 때문에
       //   도달 웨이브가 항상 5의 배수로 내림됐다(예: 64웨이브 도달 → 60으로 기록,
@@ -450,7 +474,7 @@ export class GameManager {
   }
 
   private enemyAttackTower(enemy: Enemy, tower: GamePokemon) {
-    const { updateTower, activeSynergies, towers, addDamageNumber } = useGameStore.getState();
+    const { updateTower, activeSynergies, towers } = useGameStore.getState();
     const buffedStats = getBuffedStats(tower, activeSynergies);
     const enemyAttackType = enemy.types[0] || 'normal';
     // 테라스탈 타일 점유 시 방어 상성은 테라타입 단일로 계산(원전 충실형)
@@ -483,6 +507,32 @@ export class GameManager {
     const finalDmg = Math.max(1, Math.floor(dmg * finalDamageMultiplier * tankMultiplier));
     const newHp = Math.max(0, tower.currentHp - finalDmg);
 
+    // 연출: 적의 공격 → 짧은 투사체 → 타워 피격. 아군 공격보다 눈에 덜 띄게(작고 흐린 투사체, 링·자국 없는 파편,
+    //   화면 흔들림 없음) — 적 여럿이 2초마다 치는 잔펀치가 아군의 타격과 같은 무게로 화면을 덮지 않도록.
+    //   판정(HP·기절)은 지금 즉시지만, 기절 표시와 숫자는 투사체가 닿는 순간에 맞춘다.
+    const splashHits: Array<{ pos: Position; dmg: number; fainted: boolean }> = [];
+    let fxFlight = 0;
+    {
+      const from = { ...enemy.position }, to = { ...tower.position };
+      const dist = Math.hypot(to.x - from.x, to.y - from.y);
+      const cls = dist < 80 ? 'physical' : 'special';
+      const flight = combatFx.scaleMs(Math.min(260, 90 + dist * 0.9));
+      const fainted = newHp <= 0;
+      fxFlight = flight;
+      combatFx.cast(enemy.id, from, to, enemyAttackType, cls, { reach: 14, quick: true, keepFacing: true });
+      if (fainted) combatFx.deferFaint(tower.id, flight);
+      combatFx.shot(from, to, enemyAttackType, cls, flight, () => {
+        combatFx.impact(to, enemyAttackType, cls, { from, eff, scale: 0.5, plain: true });
+        combatFx.hit(tower.id, to, from, { eff, enemy: true });
+        combatFx.number({ x: to.x, y: to.y - 26 }, String(finalDmg), { color: TOWER_DMG_COLOR, size: eff >= 2 ? 18 : 16 });
+        if (fainted) combatFx.faint(to);
+        for (const sh of splashHits) {
+          combatFx.number({ x: sh.pos.x, y: sh.pos.y - 26 }, String(sh.dmg), { color: TOWER_DMG_COLOR, size: 14 });
+          if (sh.fainted) combatFx.faint(sh.pos);
+        }
+      }, { big: !!enemy.isBoss, scale: 0.7, dim: true, drops: false });
+    }
+
     if (newHp <= 0) {
       updateTower(tower.id, { currentHp: 0, isFainted: true });
       useGameStore.getState().updateEnemy(enemy.id, { targetTowerId: undefined });
@@ -514,14 +564,9 @@ export class GameManager {
         const otherNewHp = Math.max(0, otherTower.currentHp - splashDmg);
         updateTower(otherTower.id, { currentHp: otherNewHp, isFainted: otherNewHp <= 0 });
 
-        // 스플래시 피해 수치 표시
-        addDamageNumber({
-          id: `splash-${this.nextId()}`,
-          value: splashDmg,
-          position: { ...otherTower.position },
-          isCrit: false,
-          lifetime: 0.8,
-        });
+        // 스플래시 피해 수치 — 투사체가 닿을 때 같이 띄운다(위 onArrive).
+        splashHits.push({ pos: { ...otherTower.position }, dmg: splashDmg, fainted: otherNewHp <= 0 });
+        if (otherNewHp <= 0) combatFx.deferFaint(otherTower.id, fxFlight);
       });
     }
   }
@@ -587,18 +632,36 @@ export class GameManager {
     }
     const speedMultiplier = Math.max(0.2, 1 - speedStat / 300);
 
+    // 연출: 기술을 쓰는 몸짓(명중 여부와 무관). 실제 투사체는 아래 addProjectile — 화면이 타입별로 그린다.
+    //   quick = 엔진 투사체가 이 순간 이미 떠나므로 예비 동작을 짧게(정점 80ms), 특수기는 기 모으기 대신 총구 섬광.
+    combatFx.cast(tower.id, tower.position, target.position, move.type, move.damageClass === 'physical' ? 'physical' : 'special', { quick: true });
+
     const m = tower.equippedMoves.find(m => m.name === move.name);
     if (m) {
       const hitChance = m.accuracy / 100;
       if (rng() > hitChance) {
-        useGameStore.getState().addDamageNumber({
-          id: `miss-${this.nextId()}`,
-          value: 0,
-          position: { ...target.position },
-          isCrit: false,
-          isMiss: true,
-          lifetime: 1.0,
-        });
+        // 연출: 빗나간 공격도 날아가서 스쳐 지나간다(엔진 투사체는 만들지 않는다 — 연출 전용, 난수·판정 무관).
+        //   MISS 글자와 비켜서는 몸짓은 쏜 순간이 아니라 지나치는 순간에, 적의 그때 위치에서.
+        {
+          const from = { ...tower.position }, at = { ...target.position };
+          const ddx = at.x - from.x, ddy = at.y - from.y, d = Math.hypot(ddx, ddy) || 1;
+          const ux = ddx / d, uy = ddy / d;
+          // 적은 아래쪽으로 비켜서므로(combatFx.dodge) 탄은 위쪽으로 22px 비껴 26px 더 지나간다.
+          let sx = -uy, sy = ux;
+          if (sy > 0) { sx = -sx; sy = -sy; }
+          const start = { x: from.x + ux * 20, y: from.y + uy * 20 };
+          const end = { x: at.x + sx * 22 + ux * 26, y: at.y + sy * 22 + uy * 26 };
+          // 엔진 투사체와 같은 속도(400px/s, 배속 반영).
+          const flight = Math.max(60, (d + 6) / 0.4 / Math.max(1, useGameStore.getState().gameSpeed));
+          const targetId = target.id, lift = target.isBoss ? 40 : 26;
+          combatFx.shot(start, end, move.type, move.damageClass === 'physical' ? 'physical' : 'special', flight, undefined, { scale: 0.85, drops: false });
+          combatFx.later(Math.max(0, flight * (d - 20) / (d + 6) - 40), () => {
+            const live = useGameStore.getState().enemies.find(e => e.id === targetId);
+            const pos = live ? live.position : at;
+            combatFx.dodge(targetId, pos, from);
+            combatFx.number({ x: pos.x, y: pos.y - lift }, 'MISS', { color: '#aab2bd', size: 14 });
+          });
+        }
         // [FIX-MUT] 직접 변이 제거 → updateTower 경유
         useGameStore.getState().updateTower(tower.id, {
           equippedMoves: tower.equippedMoves.map(mv =>
@@ -664,6 +727,8 @@ export class GameManager {
     // 충돌·제거 대상과 이동 대상을 분리 후 단일 setState로 처리
     const toRemoveIds = new Set<string>();
     const hits: Array<{ proj: Projectile; target: Enemy }> = [];
+    // 대상이 먼저 쓰러져 갈 곳을 잃은 투사체 — 허공에서 그냥 사라지지 않게 작은 파편으로 꺼뜨린다(연출만).
+    const fizzled: Projectile[] = [];
 
     useGameStore.setState(state => {
       // [FIX-IDLE] 날아가는 것이 없으면 아무것도 바꾸지 않는다(대기 중 매 프레임 알림 방지).
@@ -671,6 +736,7 @@ export class GameManager {
       const updatedProjectiles = state.projectiles.map(proj => {
         const target = enemies.find(e => e.id === proj.targetId);
         if (!target) {
+          if (!toRemoveIds.has(proj.id)) fizzled.push(proj);
           toRemoveIds.add(proj.id);
           return proj;
         }
@@ -697,9 +763,16 @@ export class GameManager {
 
     // 충돌 처리는 setState 밖에서 실행
     hits.forEach(({ proj, target }) => this.projectileHit(proj, target));
+    fizzled.forEach(proj => combatFx.impact({ ...proj.current }, proj.type,
+      proj.damageClass === 'physical' ? 'physical' : 'special', { from: proj.from, scale: 0.45, plain: true }));
   }
 
   private projectileHit(proj: Projectile, enemy: Enemy) {
+    combatFx.impact({ ...proj.current }, proj.type, proj.damageClass === 'physical' ? 'physical' : 'special', {
+      from: proj.from,
+      eff: getTypeEffectiveness(proj.type, enemy.types),
+      aoeRadius: proj.isAOE ? proj.aoeRadius : undefined,
+    });
     if (proj.isAOE && proj.aoeRadius) {
       this.applyAOEDamage(proj.current, proj.aoeRadius, proj);
     } else {
@@ -725,7 +798,7 @@ export class GameManager {
     if (!freshEnemy) return; // 이미 처치/제거된 적
     enemy = freshEnemy;
 
-    const { addDamageNumber, towers, updateTower } = useGameStore.getState();
+    const { towers, updateTower } = useGameStore.getState();
     const eff = getTypeEffectiveness(proj.type, enemy.types);
 
     const attacker = proj.attackerId
@@ -756,6 +829,7 @@ export class GameManager {
 
     const newHp = Math.max(0, enemy.hp - dmg);
     useGameStore.getState().updateEnemy(enemy.id, { hp: newHp });
+    combatFx.hit(enemy.id, enemy.position, proj.from, { crit: isCrit, eff, light: proj.isAOE && proj.targetId !== enemy.id });
 
     // 흡혈(drainPercent > ability.lifesteal, + 조개껍질방울) + 전투 통계를 한 번에 반영.
     // [STATS-FIX 2026-07-12] kills/damageDealt는 생성 시 0으로만 세팅되고 아무 데서도
@@ -783,14 +857,8 @@ export class GameManager {
       }
     }
 
-    addDamageNumber({
-      id: `dmg-${this.nextId()}`,
-      value: dmg,
-      position: { ...enemy.position },
-      isCrit,
-      effectiveness: eff,
-      lifetime: 1.0,
-    });
+    combatFx.number({ x: enemy.position.x, y: enemy.position.y - (enemy.isBoss ? 40 : 26) }, String(dmg),
+      { color: damageNumberColor(isCrit, eff), size: isCrit ? 22 : eff >= 2 ? 18 : 16 });
 
     // 상태이상 부여 — 확률 굴림은 예전과 같은 자리·같은 횟수(난수열 불변), 적용 규칙만 inflictStatus 가 정한다.
     if (proj.effect.statusInflict && proj.effect.statusChance != null) {
@@ -799,7 +867,7 @@ export class GameManager {
       }
     }
 
-    if (newHp <= 0) this.killEnemy(enemy.id);
+    if (newHp <= 0) this.killEnemy(enemy.id, proj.from);
   }
 
   /**
@@ -831,7 +899,7 @@ export class GameManager {
 
   // [수정] 중복 보상 방지: killedEnemyIds로 이미 처리된 적 추적
   // [수정 5] 업적 체크 시 pendingStats의 미저장 값도 포함하여 올바른 누적치로 체크
-  private killEnemy(id: string) {
+  private killEnemy(id: string, hitFrom?: Position) {
     if (this.killedEnemyIds.has(id)) return;
     this.killedEnemyIds.add(id);
 
@@ -841,6 +909,13 @@ export class GameManager {
 
     const reward = enemy.reward ?? 10;
     addMoney(reward);
+    // 연출: 엔진은 이 프레임에 적을 지우므로, 마지막 모습(흰 섬광 → 밀려나며 사라짐 → 연기)은 연출 캔버스가 그린다.
+    //   스프라이트 원본은 왼쪽을 본다 → 오른쪽으로 걷던 적은 뒤집어서.
+    combatFx.corpse(enemy.sprite, { ...enemy.position }, hitFrom, {
+      size: enemy.isBoss ? 96 : 64, flip: combatFx.facing(id) === 1,
+    });
+    if (enemy.isBoss) combatFx.shake(6, undefined, true);
+    combatFx.forget(id);
     removeEnemy(id);
     useGameStore.setState(state => ({ combo: state.combo + 1 }));
 
@@ -873,23 +948,6 @@ export class GameManager {
     achievementService.onKill(enemy.name, enemy.isBoss, accumulatedKills, accumulatedBosses);
     // [FIX-6] setTimeout 5초 딜레이 클리어 제거 — checkWaveComplete.finally에서
     // killedEnemyIds.clear()가 일괄 처리하므로 개별 setTimeout 불필요 (타이밍 중복 방지)
-  }
-
-  // [FIX-MUT] 직접 변이(mutation) 제거 → setState를 통한 불변 업데이트
-  // 만료된 항목 필터링과 position/lifetime 갱신을 단일 setState로 처리
-  private updateDamageNumbers(dt: number) {
-    useGameStore.setState(state => {
-      if (state.damageNumbers.length === 0) return state;
-      return {
-        damageNumbers: state.damageNumbers
-          .filter(dmg => dmg.lifetime > dt)
-          .map(dmg => ({
-            ...dmg,
-            lifetime: dmg.lifetime - dt,
-            position: { x: dmg.position.x, y: dmg.position.y - 20 * dt },
-          })),
-      };
-    });
   }
 
   // [수정] checkWaveComplete: isCompletingWave 플래그로 중복 실행 방지

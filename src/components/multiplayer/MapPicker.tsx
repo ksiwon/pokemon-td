@@ -3,30 +3,14 @@
 // (예전엔 로비 파일 안에만 있었다 — AI 대전 화면이 생기면서 꺼냈다).
 
 import styled from 'styled-components';
-import { MAPS } from '../../data/maps';
+import { MAPS, mapThumbnail } from '../../data/maps';
 import { useTranslation } from '../../i18n';
 import { media, lMedia } from '../../utils/responsive.utils';
 import { C, FONT, SP, SCALE } from '../../styles/tokens';
 import { pixelBold, focusRing } from '../../styles/pixel';
+import { DiffBadge, diffColor } from '../shared/DiffBadge';
 
-/**
- * 맵 난이도 표시(라벨·색). 로비의 방 정보 칸도 같은 표를 쓴다.
- * label 은 번역이 없을 때의 폴백이다 — 화면에는 `mapSelector.<난이도>` 번역을 쓴다
- * (한글 화면에 EASIEST·MEDIUM 같은 영문 대문자 배지가 박혀 있었다 — DESIGN.md 금지 목록).
- */
-export const DIFF_META: Record<string, { label: string; color: string }> = {
-  easiest: { label: 'EASIEST', color: C.plain },
-  easy:    { label: 'EASY',    color: C.green },
-  medium:  { label: 'MEDIUM',  color: C.blue },
-  hard:    { label: 'HARD',    color: C.orange },
-  expert:  { label: 'EXPERT',  color: C.red },
-};
-
-/** 현재 언어의 난이도 이름. */
-export function useDiffLabel(): (difficulty: string) => string {
-  const { t } = useTranslation();
-  return d => (t(`mapSelector.${d}`) !== `mapSelector.${d}` ? t(`mapSelector.${d}`) : (DIFF_META[d]?.label ?? d));
-}
+// 난이도 색·이름·배지는 shared/DiffBadge 한 곳에 있다(맵 선택 화면·로비와 같은 표).
 
 /** 현재 언어의 맵 이름(번역이 없으면 데이터의 이름). */
 export function useMapLabel(): (map: { id: string; name: string }) => string {
@@ -41,11 +25,9 @@ interface MapPickerProps {
 
 export const MapPicker = ({ selected, onSelect }: MapPickerProps) => {
   const mapLabel = useMapLabel();
-  const diffLabel = useDiffLabel();
   return (
     <Grid role="radiogroup">
       {MAPS.map(map => {
-        const meta = DIFF_META[map.difficulty] ?? { label: map.difficulty, color: C.text };
         const isSelected = selected === map.id;
         return (
           <Card
@@ -54,12 +36,12 @@ export const MapPicker = ({ selected, onSelect }: MapPickerProps) => {
             role="radio"
             aria-checked={isSelected}
             $selected={isSelected}
-            $color={meta.color}
-            $img={map.backgroundImage ?? ''}
+            $color={diffColor(map.difficulty)}
+            $img={mapThumbnail(map)}
             onClick={() => onSelect(map.id)}
           >
             <Overlay />
-            <Badge $color={meta.color}>{diffLabel(map.difficulty)}</Badge>
+            <BadgeSlot><DiffBadge difficulty={map.difficulty} squeeze /></BadgeSlot>
             <Name>{mapLabel(map)}</Name>
             {isSelected && <Check>✓</Check>}
           </Card>
@@ -88,8 +70,10 @@ const Card = styled.button<{ $selected: boolean; $color: string; $img: string }>
   background-color: ${C.ink};
   image-rendering: pixelated;
   border: ${SCALE}px solid ${C.ink};
-  box-shadow: inset 0 0 0 ${SCALE}px ${p => (p.$selected ? p.$color : C.divider)};
-  @media (hover: hover) { &:hover { box-shadow: inset 0 0 0 ${SCALE}px ${p => p.$color}; } }
+  /* 평소엔 난이도 색 띠(맵 선택 화면 카드와 같은 문법), 고른 칸은 금색 두 겹 —
+     '선택된 것만 금색'. 예전엔 고른 칸도 난이도 색이라 '매우 쉬움'을 고르면 회색 띠뿐이었다. */
+  box-shadow: inset 0 0 0 ${p => (p.$selected ? SCALE * 2 : SCALE)}px ${p => (p.$selected ? C.gold : p.$color)};
+  @media (hover: hover) { &:hover:not([aria-checked='true']) { box-shadow: inset 0 0 0 ${SCALE * 2}px ${p => p.$color}; } }
   ${focusRing}
   ${media.mobile}   { height: 90px; }
   ${lMedia.phoneSm} { height: 64px; }
@@ -100,13 +84,9 @@ const Overlay = styled.div`
   background: linear-gradient(180deg, rgba(22,27,40,0.15) 0%, rgba(22,27,40,0.8) 100%);
 `;
 
-const Badge = styled.div<{ $color: string }>`
-  ${pixelBold}
-  position: absolute; top: ${SP.xs}; left: ${SP.xs};
-  background: ${C.panelSunk};
-  border: 2px solid ${C.ink};
-  color: ${p => p.$color}; font-size: ${FONT.sm}; line-height: 1.3;
-  padding: 0 ${SP.xs};
+const BadgeSlot = styled.div`
+  position: absolute; top: ${SP.sm}; left: ${SP.sm};
+  display: flex;
 `;
 
 const Name = styled.div`
@@ -120,10 +100,10 @@ const Name = styled.div`
 /** 선택 표시 — 원이 아니라 네모. */
 const Check = styled.div`
   ${pixelBold}
-  position: absolute; top: ${SP.xs}; right: ${SP.xs};
-  width: 20px; height: 20px;
-  background: ${C.green};
-  border: 2px solid ${C.ink};
+  position: absolute; top: ${SP.sm}; right: ${SP.sm};
+  width: 24px; height: 24px;
+  background: ${C.gold};
+  border: ${SCALE}px solid ${C.ink};
   display: flex; align-items: center; justify-content: center;
   font-size: ${FONT.sm}; color: ${C.ink};
   text-shadow: none;

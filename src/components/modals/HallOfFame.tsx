@@ -1,5 +1,6 @@
 // src/components/modals/HallOfFame.tsx
 import { useState, useEffect } from 'react';
+import { useModalEscape } from '../../hooks/useModalEscape';
 import styled from 'styled-components';
 import {
   ModalOverlay, ModalBox, ModalCloseBtn, modalPadX, ModalTabBtn, ModalChipBtn,
@@ -41,6 +42,7 @@ const formatDate = (ts: number, lang: string) =>
   });
 
 export const HallOfFame = ({ onClose }: HallOfFameProps) => {
+  useModalEscape(onClose); // ESC 로 닫기(맨 위 모달만)
   const { t } = useTranslation();
   const [tab, setTab] = useState<ViewTab>('global_clear');
   const [mapFilter, setMapFilter] = useState<MapFilter>('all');

@@ -31,6 +31,7 @@ import {
 import { getMapById, MAPS } from '../data/maps';
 import { EVOLUTION_CHAINS, canMegaEvolve } from '../data/evolution';
 import { getTypeEffectiveness } from '../utils/typeEffectiveness';
+import { isObstacleTile } from '../data/mapObstacles';
 
 const TILE_SIZE = 64;
 const MAP_WIDTH = 15;
@@ -832,7 +833,7 @@ export class AIPlayer {
       for (let col = 0; col < MAP_WIDTH; col++) {
         const x = col * TILE_SIZE;
         const y = row * TILE_SIZE;
-        if (!used.has(`${x},${y}`) && !this.isOnPath(x, y)) return { x, y };
+        if (!used.has(`${x},${y}`) && !this.isOnPath(x, y) && !isObstacleTile(this.mapData?.id, col, row)) return { x, y };
       }
     }
     return null;

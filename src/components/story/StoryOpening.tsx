@@ -10,6 +10,7 @@ import styled, { keyframes } from 'styled-components';
 import { C, FONT, SP, SCALE } from '../../styles/tokens';
 import { btnThin, sunken, pixelText, pixelBold, shadowLg, focusRing } from '../../styles/pixel';
 import { StoryChapter, DialogueLine } from '../../data/storyChapters';
+import { mapBackgroundById } from '../../data/maps';
 import { useTranslation } from '../../i18n';
 import { useImmersive } from '../ui/FloatingSettings';
 
@@ -21,16 +22,6 @@ interface StoryOpeningProps {
 
 const CHAR_SPEED = 30;
 
-const BG_IMAGES: Record<string, string> = {
-  easiest_straight:       '/images/maps/easiest_straight.webp',
-  easy_loop:              '/images/maps/easy_loop.webp',
-  extreme_aggro_shortcut: '/images/maps/extreme_aggro_shortcut.webp',
-  medium_multi_s:         '/images/maps/medium_multi_s.webp',
-  medium_merge:           '/images/maps/medium_merge.webp',
-  hard_straight_wide:     '/images/maps/hard_straight_wide.webp',
-  hard_dual_path:         '/images/maps/hard_dual_path.webp',
-  extreme_central:        '/images/maps/extreme_central.webp',
-};
 
 const SPEAKER_SPRITES: Record<string, string> = {
   루카리오:  `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/448.png`,
@@ -46,7 +37,7 @@ const SPEAKER_SPRITES: Record<string, string> = {
 
 function collectImages(chapter: StoryChapter): string[] {
   const urls = new Set<string>();
-  const bg = BG_IMAGES[chapter.mapId];
+  const bg = mapBackgroundById(chapter.mapId);
   if (bg) urls.add(bg);
   const allLines = [...chapter.openingDialogue, ...chapter.endingDialogue];
   for (const line of allLines) {
@@ -87,7 +78,7 @@ export const StoryOpening: React.FC<StoryOpeningProps> = ({
   const speakerName = currentLine
     ? (language === 'en' ? currentLine.speakerEn : currentLine.speaker)
     : '';
-  const bgSrc = BG_IMAGES[chapter.mapId] ?? '';
+  const bgSrc = mapBackgroundById(chapter.mapId);
   const spriteUrl = currentLine
     ? SPEAKER_SPRITES[currentLine.speaker]
       ?? (currentLine.pokemonId

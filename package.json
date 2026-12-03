@@ -33,6 +33,7 @@
     "sim:multi": "vitest run --config vitest.sim.config.ts sim/multi/multi.sim.ts",
     "sim:report": "vitest run --config vitest.sim.config.ts sim/report/report.sim.ts",
     "sim:wallet": "vitest run --config vitest.sim.config.ts sim/app/wallet.sim.ts",
+    "sim:maptiles": "vitest run --config vitest.sim.config.ts sim/app/mapTiles.sim.ts",
     "sim:cosmetics": "vitest run --config vitest.sim.config.ts sim/app/cosmetics.sim.ts",
     "sim:baseline": "node sim/tools/baseline.mjs",
     "sim:tune": "cross-env SIM_TUNE=1 vitest run --config vitest.sim.config.ts sim/tools/tune.sim.ts",

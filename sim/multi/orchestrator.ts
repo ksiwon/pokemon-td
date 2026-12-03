@@ -83,7 +83,7 @@ function loadSnapshot(sn: StoreSnapshot) {
     wave: sn.wave,
     heldItemInventory: [...sn.heldItemInventory],
     gameTime: sn.gameTime,
-    enemies: [], projectiles: [], damageNumbers: [],
+    enemies: [], projectiles: [],
     isWaveActive: false, isSpawning: false, isPaused: false,
     gameOver: false, victory: false, wave50Clear: false, storyClear: false,
     skillChoiceQueue: [], evolutionConfirmQueue: [],

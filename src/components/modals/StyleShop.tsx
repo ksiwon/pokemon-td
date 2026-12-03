@@ -12,8 +12,9 @@
 // 아래쪽 백업 줄만 로그인이 필요하다.
 
 import React, { useState } from 'react';
+import { useModalEscape } from '../../hooks/useModalEscape';
 import styled from 'styled-components';
-import { Coins, Sparkles, Check } from 'lucide-react';
+import { Coins, Sparkles, Check, Lock } from 'lucide-react';
 import {
   ModalOverlay, ModalBox, ModalHeader, ModalTitle, ModalCloseBtn, ModalScrollBody, ModalTabBtn, MODAL_ACCENT,
 } from '../shared/modal.styles';
@@ -36,6 +37,7 @@ type Tab = 'titles' | 'frames';
 interface StyleShopProps { onClose: () => void; }
 
 export const StyleShop: React.FC<StyleShopProps> = ({ onClose }) => {
+  useModalEscape(onClose); // ESC 로 닫기(맨 위 모달만)
   const { t } = useTranslation();
   const wallet = useWallet();
   const mine = useCosmetics();
@@ -86,7 +88,7 @@ export const StyleShop: React.FC<StyleShopProps> = ({ onClose }) => {
     <ModalOverlay onClick={onClose}>
       <ModalBox $size="md" $accent={MODAL_ACCENT.gold} $animate="slideUp" onClick={e => e.stopPropagation()}>
         <ModalHeader>
-          <ModalTitle><Emoji glyph="🛍️" size={18} /> {t('cosmetics.title')}</ModalTitle>
+          <ModalTitle><Emoji glyph="🛍️" size={ICON.lg} /> {t('cosmetics.title')}</ModalTitle>
           <ModalCloseBtn onClick={onClose}>✕</ModalCloseBtn>
         </ModalHeader>
 
@@ -111,7 +113,7 @@ export const StyleShop: React.FC<StyleShopProps> = ({ onClose }) => {
             <ModalTabBtn $on={tab === 'titles'} $grow onClick={() => setTab('titles')}>
               <Coins size={ICON.md} aria-hidden /> {t('cosmetics.tabTitles')}
             </ModalTabBtn>
-            <ModalTabBtn $on={tab === 'frames'} $c="purple" $grow onClick={() => setTab('frames')}>
+            <ModalTabBtn $on={tab === 'frames'} $grow onClick={() => setTab('frames')}>
               <Sparkles size={ICON.md} aria-hidden /> {t('cosmetics.tabFrames')}
             </ModalTabBtn>
           </Tabs>
@@ -133,7 +135,7 @@ export const StyleShop: React.FC<StyleShopProps> = ({ onClose }) => {
                     <ItemName>{t(`cosmetics.titles.${item.id}`)}</ItemName>
                     {!owned && (
                       <Price $c={C.gold} $short={wallet.coins < item.price}>
-                        <Coins size={ICON.sm} aria-hidden /> {item.price.toLocaleString()}
+                        {wallet.coins < item.price ? <Lock size={ICON.sm} aria-hidden /> : <Coins size={ICON.sm} aria-hidden />} {item.price.toLocaleString()}
                       </Price>
                     )}
                     {on ? <Using><Check size={ICON.sm} aria-hidden /> {t('cosmetics.using')}</Using>
@@ -156,7 +158,7 @@ export const StyleShop: React.FC<StyleShopProps> = ({ onClose }) => {
                     </FrameSample>
                     {!owned && (
                       <Price $c={C.purple} $short={wallet.starShards < item.price}>
-                        <Sparkles size={ICON.sm} aria-hidden /> {item.price.toLocaleString()}
+                        {wallet.starShards < item.price ? <Lock size={ICON.sm} aria-hidden /> : <Sparkles size={ICON.sm} aria-hidden />} {item.price.toLocaleString()}
                       </Price>
                     )}
                     {on ? <Using><Check size={ICON.sm} aria-hidden /> {t('cosmetics.using')}</Using>
@@ -241,7 +243,9 @@ const List = styled.div`
 const Row = styled.div<{ $on?: boolean }>`
   ${sunken()}
   display: flex; align-items: center; gap: ${SP.sm};
-  padding: ${SP.sm} ${SP.md};
+  /* 줄 높이는 버튼이 있든 없든 같게(「칭호 없음」 줄 기준 44px) — 버튼(ActBtn)을 그 안에 들어가게 낮췄다 */
+  box-sizing: border-box;
+  padding: 0 ${SP.md};
   min-height: 44px;
   ${p => (p.$on ? `box-shadow: inset 0 0 0 3px ${C.gold};` : '')}
 `;
@@ -259,12 +263,13 @@ const FrameSample = styled.div`
   display: flex; align-items: center;
 `;
 
-/** 가격 — 모자라면 빨갛게. 살 수 없다는 걸 버튼을 누르기 전에 알 수 있어야 한다. */
+/** 가격 — 모자라면 자물쇠 + 흐린 글자. 살 수 없다는 걸 버튼을 누르기 전에 알 수 있어야 한다.
+    예전엔 빨간 글자였는데 파인 면 위 3.30:1 로 본문 기준을 못 넘었다(DESIGN.md '대비'). */
 const Price = styled.span<{ $c: string; $short: boolean }>`
   ${pixelBold}
   flex: 0 0 auto;
   display: inline-flex; align-items: center; gap: ${SP.xs};
-  font-size: ${FONT.sm}; color: ${p => (p.$short ? C.red : p.$c)};
+  font-size: ${FONT.sm}; color: ${p => (p.$short ? C.textDim : p.$c)};
   font-variant-numeric: tabular-nums; white-space: nowrap;
 `;
 
@@ -272,7 +277,8 @@ const ActBtn = styled.button<{ $buy?: boolean }>`
   ${p => btnThin(p.$buy ? 'gold' : 'plain')}
   ${pixelBold}
   flex: 0 0 auto; min-width: 64px;
-  padding: ${SP.xs} ${SP.sm};
+  box-sizing: border-box; height: 30px;
+  padding: 0 ${SP.sm};
   font-size: ${FONT.sm}; color: ${C.text};
   white-space: nowrap;
   ${focusRing}

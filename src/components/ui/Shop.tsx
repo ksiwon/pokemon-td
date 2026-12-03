@@ -12,7 +12,7 @@ import { canEvolveWithItem, getEvolvableWithItem } from "../../data/evolution";
 import { Emoji } from "../shared/Emoji";
 import { showToast } from "../shared/Toast";
 import { C, FONT, SP, SCALE } from "../../styles/tokens";
-import { win, btn, btnThin, sunken, pixelText, pixelBold, cursorMark, cursorOn, CURSOR_GUTTER, shadowLg, focusRing } from "../../styles/pixel";
+import { win, btn, btnThin, sunken, pixelText, pixelBold, cursorMark, cursorOn, shadowLg, focusRing } from "../../styles/pixel";
 import {
   EVOLUTION_ITEMS_BY_CATEGORY,
   EVOLUTION_ITEMS,
@@ -478,27 +478,22 @@ const ItemsContainer = styled.div`
 `;
 
 /**
- * 상점 한 줄 — 파인 칸 + ▶ 커서.
+ * 상점 한 줄 — 파인 칸, 고르는 중이면 금색 테두리.
  *
  * 예전에는 반투명 유리 행에 둥근 가격 pill이 붙어 있어 요금제 표로 읽혔다.
- * 게임 상점은 목록이고, 선택은 커서로 알린다.
+ * 좌우 여백은 같게. 고르는 표시는 금색 한 겹(cursorOn) — 자리를 먹지 않는다.
  */
 const ClickableItem = styled.button.attrs({ type: 'button' })<{ $isUsable?: boolean }>`
   /* button 기본 모양을 지운다 — 배경·테두리는 아래 sunken 이 다시 그린다 */
   width: 100%; text-align: left; font: inherit; color: inherit; border: 0;
   ${p => sunken(p.$isUsable ? '#2f4038' : C.panelSunk)}
-  ${cursorMark}
   ${focusRing}
-  padding: ${SP.sm} ${SP.sm} ${SP.sm} ${CURSOR_GUTTER}px;
+  padding: ${SP.sm};
   cursor: pointer;
   display: flex; flex-direction: column; gap: 2px;
+  ${cursorMark}
   @media (hover: hover) { &:hover { ${cursorOn} } }
-
-  /* 폰 가로에서는 패널이 152px이라 커서 자리(24px)를 빼면 글자가 넘친다. */
-  ${lMedia.phone} {
-    padding: ${SP.sm} ${SP.xs};
-    &::before { display: none; }
-  }
+  ${lMedia.phone} { padding: ${SP.sm} ${SP.xs}; }
 `;
 
 /* 이름 | 가격 (같은 줄) */

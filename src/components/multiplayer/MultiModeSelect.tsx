@@ -9,9 +9,10 @@
 
 import { useEffect, useState } from 'react';
 import styled from 'styled-components';
-import { GEAR_CLEARANCE, Screen, ScreenBackBtn, ScreenBody, ScreenSpacer, ScreenTitle, ScreenTopBar, SectionLabel } from '../shared/screen';
+import { GEAR_CLEARANCE, Screen, ScreenBack, ScreenBody, ScreenSpacer, ScreenTitle, ScreenTopBar, SectionLabel } from '../shared/screen';
 import { showToast } from '../shared/Toast';
 import { SpritePortrait } from '../shared/scene';
+import { Emoji } from '../shared/Emoji';
 import { media, lMedia } from '../../utils/responsive.utils';
 import { MAPS } from '../../data/maps';
 import { useTranslation } from '../../i18n';
@@ -19,8 +20,8 @@ import { authService } from '../../services/AuthService';
 import { multiplayerService, PVE_MAX_AI } from '../../services/MultiplayerService';
 import { PVE_REWARD_RATE } from '../../services/battleRewards';
 import type { AIDifficulty } from '../../types/multiplayer';
-import { C, FONT, SP } from '../../styles/tokens';
-import { btn, btnThin, win, winThin, pixelBold, pixelText, shadowLg, cursorMark, cursorOn, CURSOR_GUTTER, BtnColor } from '../../styles/pixel';
+import { C, FONT, ICON, SP } from '../../styles/tokens';
+import { btn, btnThin, win, winThin, pixelBold, pixelText, shadowLg, cursorMark, cursorOn, BtnColor } from '../../styles/pixel';
 import { MapPicker } from './MapPicker';
 
 // ─── /multi — 모드 고르기 ────────────────────────────────────────────────────
@@ -45,7 +46,7 @@ export const MultiModeSelect = ({ onBack, onPickPve, onPickPvp }: MultiModeSelec
   return (
     <Screen $map="medium_merge">
       <ScreenTopBar>
-        <ScreenBackBtn onClick={onBack}>←<span className="back-text"> {t('lobby.back')}</span></ScreenBackBtn>
+        <ScreenBack onClick={onBack} label={t('lobby.back')} />
         <ScreenTitle>{t('multiMode.title')}</ScreenTitle>
         <ScreenSpacer />
       </ScreenTopBar>
@@ -77,7 +78,12 @@ export const MultiModeSelect = ({ onBack, onPickPve, onPickPvp }: MultiModeSelec
                 <li>{t('multiMode.pvpFact2')}</li>
                 <li>{t('multiMode.pvpFact3')}</li>
               </Facts>
-              {isOffline && <OfflineNote data-note>{t('multiMode.pvpOfflineShort')}</OfflineNote>}
+              {isOffline && (
+                <OfflineNote data-note>
+                  <Emoji glyph="⚠️" size={ICON.sm} color={C.orange} />
+                  {t('multiMode.pvpOfflineShort')}
+                </OfflineNote>
+              )}
             </ModeText>
           </ModeCard>
         </ModeGrid>
@@ -150,7 +156,7 @@ export const PveSetup = ({ onBack, onStartGame }: PveSetupProps) => {
   return (
     <Screen $map="medium_merge">
       <ScreenTopBar>
-        <ScreenBackBtn onClick={onBack}>←<span className="back-text"> {t('lobby.back')}</span></ScreenBackBtn>
+        <ScreenBack onClick={onBack} label={t('lobby.back')} />
         <ScreenTitle>{t('multiMode.pveSetupTitle')}</ScreenTitle>
         <ScreenSpacer />
       </ScreenTopBar>
@@ -222,27 +228,32 @@ const ModeGrid = styled.div`
   ${lMedia.phoneSm} { grid-template-columns: repeat(2, 1fr); gap: ${SP.sm}; }
 `;
 
-/** 메인 메뉴의 모드 버튼과 같은 문법 — 떠오르지 않고 ▶ 커서로 알린다. */
+/** 메인 메뉴의 모드 버튼과 같은 문법 — 떠오르지 않고 금색 한 겹(cursorOn)으로 알린다. */
 const ModeCard = styled.button<{ $c: BtnColor; $dim?: boolean }>`
-  ${p => btn(p.$c)}
+  /* 못 쓰는 갈래는 창틀도 무채색 — 금색 창틀이 남아 있으면 비활성 카드가 화면에서 가장 먼저 읽혔다. */
+  ${p => btn(p.$dim ? 'plain' : p.$c)}
   ${cursorMark}
-  padding: ${SP.lg} ${SP.lg} ${SP.lg} ${CURSOR_GUTTER}px;
+  padding: ${SP.lg};
   text-align: left;
   display: flex; align-items: flex-start; gap: ${SP.md};
   /* 오프라인에서도 누를 수는 있다(눌러야 이유가 뜬다) — 흐리게만 한다.
-     카드째로 흐리면 '왜 안 되는지' 한 줄까지 같이 죽으므로, 그 줄(data-note)만 남긴다. */
-  & > *:not([data-note]) { opacity: ${p => (p.$dim ? 0.55 : 1)}; }
+     카드째로 흐리면 '왜 안 되는지' 한 줄까지 같이 죽으므로, 그 줄(data-note)만 남긴다.
+     그 줄은 글 묶음(data-text) **안에** 있다 — 직계 자식만 고르던 시절엔 묶음째 흐려져
+     이유 줄까지 0.55가 됐다. 그래서 초상과 묶음 속 줄을 따로 고른다. */
+  & > *:not([data-text]), & > [data-text] > *:not([data-note]) {
+    opacity: ${p => (p.$dim ? 0.55 : 1)};
+  }
 
   &:hover        { ${cursorOn} }
   &:focus-visible { outline: none; ${cursorOn} }
 
-  ${media.mobile}   { padding: ${SP.md} ${SP.md} ${SP.md} ${CURSOR_GUTTER}px; }
+  ${media.mobile}   { padding: ${SP.md}; }
   ${lMedia.phoneSm} {
-    padding: ${SP.sm} ${SP.sm} ${SP.sm} ${CURSOR_GUTTER}px; gap: ${SP.sm};
+    padding: ${SP.sm}; gap: ${SP.sm};
   }
 `;
 
-const ModeText = styled.span`display: flex; flex-direction: column; gap: ${SP.sm}; min-width: 0;`;
+const ModeText = styled.span.attrs(() => ({ 'data-text': '' } as Record<string, string>))`display: flex; flex-direction: column; gap: ${SP.sm}; min-width: 0;`;
 
 const ModeHead = styled.span`
   ${pixelBold}
@@ -265,9 +276,13 @@ const Facts = styled.ul`
   ${lMedia.phoneSm} { display: none; }
 `;
 
+/** 못 쓰는 이유 — 버튼 면(panelBtn) 위라 글자는 흰색(7.58:1), 경고색은 아이콘이 맡는다.
+    예전엔 주황 글자(2.43:1)에 카드 흐림까지 겹쳐 1.6:1이었다. */
 const OfflineNote = styled.span`
   ${pixelBold}
-  font-size: ${FONT.sm}; color: ${C.orange}; word-break: keep-all;
+  display: flex; align-items: center; gap: ${SP.xs};
+  font-size: ${FONT.sm}; color: ${C.text}; word-break: keep-all;
+  svg { flex-shrink: 0; }
 `;
 
 const SetupBody = styled(ScreenBody)`
@@ -302,7 +317,8 @@ const Chip = styled.button<{ $on: boolean; $wide?: boolean }>`
   ${pixelBold}
   min-width: ${p => (p.$wide ? '64px' : '36px')}; min-height: 36px;
   font-size: ${FONT.sm};
-  color: ${p => (p.$on ? C.gold : C.textSub)};
+  /* 고른 것은 창틀만 금색 — 버튼 면 위 금색 글자는 4.46:1 로 본문 기준에 못 미친다. */
+  color: ${p => (p.$on ? C.text : C.textSub)};
   ${lMedia.phoneSm} { min-width: ${p => (p.$wide ? '60px' : '32px')}; min-height: 32px; }
 `;
 

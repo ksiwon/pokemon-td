@@ -3,8 +3,9 @@
 // ──────────────────────────────────────────────────────────────────
 
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react';
-import styled, { keyframes, css } from 'styled-components';
+import styled, { keyframes } from 'styled-components';
 import { Emoji } from '../shared/Emoji';
+import { TypeBadge } from '../shared/TypeBadge';
 import { multiplayerService } from '../../services/MultiplayerService';
 import { TowerDetail, PvPBattleResult } from '../../types/multiplayer';
 import { calculateActiveSynergies } from '../../utils/synergyManager';
@@ -12,24 +13,38 @@ import { lMedia } from '../../utils/responsive.utils';
 import { GamePokemon, Synergy } from '../../types/game';
 import { useGameStore } from '../../store/gameStore';
 import { useTranslation } from '../../i18n';
-import { C, FONT, SP, SCALE, TYPE_COLOR, ICON } from '../../styles/tokens';
+import { C, FONT, SP, SCALE, ICON } from '../../styles/tokens';
 import { win, winThin, pixelText, pixelBold } from '../../styles/pixel';
 // [SIM-EXTRACT] 전투 순수 로직은 src/game/arenaSim.ts로 이동 — 밸런스 시뮬 하네스와 공유.
 //   여기서는 렌더링/타이머/네트워크 오케스트레이션만 담당한다.
 import {
   COLS, ROWS, CELL, TICK_MS, FPS,
   mulberry32, Unit, FloatTxt, L_POS, R_POS,
-  buildUnits, simulateTick, sortTeamDeterministic,
+  buildUnits, simulateTick, sortTeamDeterministic, ArenaAttackEvent,
 } from '../../game/arenaSim';
+import { CombatFx, LUNGE_WINDUP_MS, LUNGE_HIT_MS, CHARGE_MS } from '../../game/combatFx';
 
 const PREP_TIME = 30;
 const REVEAL_TIME = 5;
 
 const MAX_CATCHUP_TICKS = FPS * 10;
+/** 따라잡기(탭 복귀 등)로 몰아 돈 틱 중 연출할 최근 틱 수 — 그보다 오래된 공격은 건너뛴다. */
+const FX_RECENT_TICKS = 8;
+/** 특수기 투사체가 날아가는 시간(ms) — 기 모으기(CHARGE_MS) 뒤에 떠난다. */
+const SPECIAL_FLIGHT_MS = 110;
+/** 공격이 닿는 시점(틱 기준 ms) — 물리 = 찌르기 정점, 특수 = 기 모으기 + 비행. 숫자·피격을 여기에 맞춘다. */
+const HIT_MS_PHYSICAL = LUNGE_HIT_MS;
+const HIT_MS_SPECIAL = CHARGE_MS + SPECIAL_FLIGHT_MS;
+/** 쓰러진 유닛이 흐려지기 시작하는 시점 — 가장 늦은 명중(특수 220ms) 바로 뒤. 판정은 틱에서 이미 났지만 맞기도 전에 흐려지지 않게. */
+const FAINT_FADE_DELAY_MS = 230;
+/** 승패 덮개가 뜨기 시작하는 시점 — 마지막 일격의 섬광(~360ms)·흐려짐(~410ms)·연기가 보인 뒤. */
+const DONE_OVERLAY_DELAY_MS = 650;
+/** 화면용 플로트 — 급소는 이모지 접두 대신 크기로 구분한다(시뮬의 텍스트는 그대로 두고 화면에서만 바꾼다). */
+type FloatView = FloatTxt & { crit: boolean };
+const unitPx = (u: { x: number; y: number }) => ({ x: u.x * CELL + CELL / 2, y: u.y * CELL + CELL / 2 });
 
 const floatUp = keyframes`0%{opacity:0;transform:translateX(-50%) translateY(10px);}20%{opacity:1;transform:translateX(-50%) translateY(0);}100%{opacity:0;transform:translateX(-50%) translateY(-50px);}`;
-const hitFlash = keyframes`0%,100%{filter:brightness(1);}50%{filter:brightness(2.5) saturate(0);}`;
-const atkBounce = keyframes`0%,100%{transform:scale(1);}50%{transform:scale(1.25);}`;
+const doneIn = keyframes`from{opacity:0;}to{opacity:1;}`;
 const revealPulse = keyframes`0%,100%{opacity:0.8;transform:scale(0.95);}50%{opacity:1;transform:scale(1.05);}`;
 
 export interface TFTBattleResult {
@@ -61,7 +76,7 @@ export const TFTBattleArena: React.FC<TFTBattleArenaProps> = ({
   const startTime = battleStartTime;
   
   const [units, setUnits] = useState<Unit[]>([]);
-  const [floats, setFloats] = useState<FloatTxt[]>([]);
+  const [floats, setFloats] = useState<FloatView[]>([]);
   const [battleState, setBattleState] = useState<'idle' | 'reveal' | 'fighting' | 'done'>('idle');
   const [winnerText, setWinnerText] = useState<string | null>(null);
   const [selectedBenchId, setSelectedBenchId] = useState<string | null>(null);
@@ -75,6 +90,33 @@ export const TFTBattleArena: React.FC<TFTBattleArenaProps> = ({
   const battleStartAtRef = useRef<number | null>(null);
 
   const loopRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  // ── 전투 연출(순수 시각) — 공격 모션·투사체·피격. 결정론 시뮬과 무관하게 화면에서만 돈다.
+  const fxRef = useRef<CombatFx>(null as unknown as CombatFx);
+  if (!fxRef.current) fxRef.current = new CombatFx(); // 렌더마다 새로 만들지 않는다
+  const fxCanvasRef = useRef<HTMLCanvasElement>(null);
+  const boardRef = useRef<HTMLDivElement>(null);
+  const bodyRefs = useRef(new Map<string, HTMLDivElement>());
+  // ref 콜백은 유닛마다 하나를 만들어 계속 쓴다 — 렌더마다 새 함수를 주면 React 가 틱(초당 30번)마다
+  // 모든 유닛의 ref 를 뗐다 다시 붙인다.
+  const bodyRefCbs = useRef(new Map<string, (el: HTMLDivElement | null) => void>());
+  const setBodyRef = useCallback((id: string) => {
+    let cb = bodyRefCbs.current.get(id);
+    if (!cb) {
+      cb = (el: HTMLDivElement | null) => { if (el) bodyRefs.current.set(id, el); else bodyRefs.current.delete(id); };
+      bodyRefCbs.current.set(id, cb);
+    }
+    return cb;
+  }, []);
+  /** 연출 루프가 읽는 값(루프는 한 번만 걸리므로 ref 로 넘긴다). */
+  const fightingRef = useRef(false);
+  const fxResetRef = useRef(false);
+  /** 지연 플로트 타이머 — 전투가 다시 깔리면 취소한다(앞 전투의 숫자가 새 전투에 뜨지 않게). */
+  const floatTimersRef = useRef(new Set<ReturnType<typeof setTimeout>>());
+  const later = useCallback((ms: number, fn: () => void) => {
+    const id = setTimeout(() => { floatTimersRef.current.delete(id); fn(); }, ms);
+    floatTimersRef.current.add(id);
+  }, []);
+  useEffect(() => () => { floatTimersRef.current.forEach(clearTimeout); floatTimersRef.current.clear(); }, []);
   const floatIdRef = useRef(0);
   const initRef = useRef<{ my: string; op: string }>({ my: '', op: '' });
   const resultReportedRef = useRef(false);
@@ -168,9 +210,13 @@ export const TFTBattleArena: React.FC<TFTBattleArenaProps> = ({
     setUnits(initialUnits);
     setBattleState('idle');
     setWinnerText(null);
+    floatTimersRef.current.forEach(clearTimeout);
+    floatTimersRef.current.clear();
     setFloats([]);
     setDragId(null);
     setSelectedBenchId(null);
+    fxRef.current.clear();
+    fxResetRef.current = true;
   }, [myTeamSig, oppTeamSig, myPosition, battleSeed]);
 
   useEffect(() => {
@@ -362,25 +408,48 @@ export const TFTBattleArena: React.FC<TFTBattleArenaProps> = ({
 
       const rng = rngRef.current;
       let current = simUnitsRef.current;
-      const allFloats: FloatTxt[] = [];
+      // 플로트는 '그 공격이 닿는 순간'에 띄운다 — 지연(0 / 물리 120 / 특수 220ms)별로 묶는다.
+      const floatGroups = new Map<number, FloatView[]>();
+      let floatCount = 0;
+      const recentEvents: ArenaAttackEvent[] = [];
+      const recentDied: string[] = [];
       let done = false;
       for (let i = 0; i < ticksToRun; i++) {
         // battleSeed는 양쪽 클라이언트가 동일하게 도출 — 행동 순서 tiebreak에 그대로 사용
         const res = simulateTick(current, myPosition, rng, battleSeed ?? 0);
         current = res.units;
-        if (allFloats.length < 60) res.floats.forEach(f => allFloats.length < 60 && allFloats.push(f));
+        const recent = i >= ticksToRun - FX_RECENT_TICKS;
+        if (recent) {
+          for (const ev of res.events) recentEvents.push(ev);
+          for (const id of res.diedIds) recentDied.push(id);
+        }
+        if (floatCount < 60) {
+          let ei = 0;
+          for (let fi = 0; fi < res.floats.length && floatCount < 60; fi++) {
+            while (ei < res.events.length && fi >= res.events[ei].floatEnd) ei++;
+            const ev = res.events[ei];
+            const delay = recent && ev && fi >= ev.floatStart
+              ? (ev.damageClass === 'physical' ? HIT_MS_PHYSICAL : HIT_MS_SPECIAL) : 0;
+            const f = res.floats[fi];
+            const crit = f.text.startsWith('💥');
+            const view: FloatView = { ...f, id: ++floatIdRef.current, text: crit ? `-${f.text.slice('💥'.length)}` : f.text, crit };
+            const g = floatGroups.get(delay);
+            if (g) g.push(view); else floatGroups.set(delay, [view]);
+            floatCount++;
+          }
+        }
         simTickRef.current++;
         if (res.done) { done = true; break; }
       }
       simUnitsRef.current = current;
       setUnits(current);
-      if (allFloats.length > 0) {
-        const idOffset = floatIdRef.current;
-        const rebased = allFloats.map((f, idx) => ({ ...f, id: idOffset + idx + 1 }));
-        floatIdRef.current += allFloats.length;
-        setFloats(f => [...f, ...rebased]);
-        setTimeout(() => setFloats(f => f.filter(x => !rebased.some(r => r.id === x.id))), 850);
-      }
+      if (recentEvents.length > 0 || recentDied.length > 0) playAttackFx(recentEvents, recentDied);
+      floatGroups.forEach((group, delay) => {
+        const ids = new Set(group.map(g => g.id));
+        const show = () => setFloats(f => [...f, ...group]);
+        if (delay > 0) later(delay, show); else show();
+        later(850 + delay, () => setFloats(f => f.filter(x => !ids.has(x.id))));
+      });
       if (done) {
         if (loopRef.current) { clearInterval(loopRef.current); loopRef.current = null; }
         setBattleState('done');
@@ -401,6 +470,151 @@ export const TFTBattleArena: React.FC<TFTBattleArenaProps> = ({
   // [FIX-JITTER-1] onBattleComplete 제거 — ref로 최신값 참조, interval 재시작 방지
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [battleState, opponentName, myPosition]);
+
+  /**
+   * 공격 기록 → 공격자 모션·투사체(또는 돌진)·피격·기절 연출.
+   *  · 물리: 55ms 움츠림 → 65ms 찌르기 → 120ms에 명중(찌르기 정점과 같은 순간)
+   *  · 특수: 110ms 기 모으기 → 110ms 비행 → 220ms에 명중
+   *  · 빗나감: 대상 옆을 스쳐 지나가고(명중 연출 없음) 대상은 반대쪽으로 비켜선다
+   * 위치는 명중 순간의 최신 시뮬 위치에서 다시 읽는다(걸어가던 대상의 옛 자리에 터지지 않게).
+   */
+  const playAttackFx = (events: ArenaAttackEvent[], died: string[]) => {
+    const fx = fxRef.current;
+    const pos = (id: string) => {
+      const u = simUnitsRef.current.find(x => x.id === id);
+      return u && u.x >= 0 ? unitPx(u) : null;
+    };
+    for (const ev of events) {
+      const A = pos(ev.attackerId), B0 = pos(ev.targetId);
+      if (!A || !B0) continue;
+      const dist = Math.hypot(B0.x - A.x, B0.y - A.y) || 1;
+      const ux = (B0.x - A.x) / dist, uy = (B0.y - A.y) / dist;
+      const cls = ev.damageClass;
+      const hitMs = cls === 'physical' ? HIT_MS_PHYSICAL : HIT_MS_SPECIAL;
+      fx.cast(ev.attackerId, A, B0, ev.moveType, cls, { reach: 26, charge: true });
+      const land = () => {
+        const B = pos(ev.targetId) ?? B0;
+        fx.impact(B, ev.moveType, cls, { from: A, crit: ev.isCrit, eff: ev.effectiveness, aoeRadius: ev.isAOE && ev.splashIds.length ? CELL * 1.3 : undefined });
+        fx.hit(ev.targetId, B, A, { crit: ev.isCrit, eff: ev.effectiveness });
+        for (const sid of ev.splashIds) { const sp = pos(sid); if (sp) fx.hit(sid, sp, B, { light: true }); }
+      };
+      // 쓰러진 유닛의 연기는 흐려지기 시작하는 순간에 맞춘다.
+      for (const fid of ev.faintedIds) fx.later(FAINT_FADE_DELAY_MS, () => { const fp = pos(fid); if (fp) fx.faint(fp); });
+
+      if (ev.isMiss) {
+        // 비켜서는 쪽(fx.dodge 와 같은 규칙: 진행 방향의 수직, 아래쪽 우선)의 반대편으로 22px 빗겨 지나간다.
+        let qx = -uy, qy = ux;
+        if (qy < 0) { qx = -qx; qy = -qy; }
+        const past = { x: B0.x - qx * 22 + ux * 26, y: B0.y - qy * 22 + uy * 26 };
+        if (cls === 'physical') {
+          fx.later(LUNGE_WINDUP_MS, () => fx.shot({ x: A.x + ux * 8, y: A.y + uy * 8 }, past, ev.moveType, 'physical', 90));
+        } else {
+          fx.later(CHARGE_MS, () => fx.shot({ x: A.x + ux * 14, y: A.y + uy * 14 }, past, ev.moveType, 'special', SPECIAL_FLIGHT_MS + 30));
+        }
+        fx.later(hitMs - 50, () => fx.dodge(ev.targetId, B0, A));
+      } else if (cls === 'physical') {
+        // 움츠림이 끝나는 순간 몸 앞에서 짧게 뻗는 타격 → 찌르기 정점에 명중
+        fx.later(LUNGE_WINDUP_MS, () => fx.shot({ x: A.x + ux * 8, y: A.y + uy * 8 }, B0, ev.moveType, 'physical', LUNGE_HIT_MS - LUNGE_WINDUP_MS, land));
+      } else {
+        fx.later(CHARGE_MS, () => fx.shot({ x: A.x + ux * 14, y: A.y + uy * 14 }, B0, ev.moveType, 'special', SPECIAL_FLIGHT_MS, land, { big: ev.isAOE }));
+      }
+    }
+    // 화상·독으로 쓰러진 유닛 — 공격 기록이 없으므로 여기서 연기를 낸다.
+    for (const id of died) fx.later(FAINT_FADE_DELAY_MS, () => { const dp = pos(id); if (dp) fx.faint(dp); });
+  };
+
+  fightingRef.current = battleState === 'fighting';
+
+  // 연출 루프 — 캔버스 그리기 + 유닛 몸통 위치/찌그러짐/섬광/방향 + 보드 흔들림(리렌더 없이 직접 스타일).
+  // 그릴 게 없으면(준비 단계·전투 종료 뒤) 지우지도 그리지도 스타일을 건드리지도 않는다.
+  useEffect(() => {
+    let raf = 0, last = performance.now(), dirty = false, styled = false, shaking = false;
+    const moved = new Map<string, { x: number; y: number; t: number }>();
+    const lastTf = new Map<string, string>();
+    const lastFilter = new Map<string, string>();
+    const frame = (now: number) => {
+      const fx = fxRef.current;
+      const fighting = fightingRef.current;
+      const units = simUnitsRef.current;
+      let anyStatus = false, anyMoving = false;
+      if (fighting) {
+        for (const u of units) {
+          if (u.x < 0 || u.fainted) continue;
+          if (u.statusEffect) anyStatus = true;
+          const pp = moved.get(u.id);
+          if (!pp) moved.set(u.id, { x: u.x, y: u.y, t: -1e9 });
+          else {
+            if (pp.x !== u.x || pp.y !== u.y) { pp.x = u.x; pp.y = u.y; pp.t = now; }
+            if (now - pp.t < 120) anyMoving = true;
+          }
+        }
+      }
+      if (fxResetRef.current) { fxResetRef.current = false; styled = true; dirty = true; moved.clear(); }
+      const live = fx.active(now) || anyStatus || anyMoving;
+
+      const cv = fxCanvasRef.current;
+      if (cv && (live || dirty)) {
+        const ctx = cv.getContext('2d');
+        if (ctx) {
+          ctx.clearRect(0, 0, cv.width, cv.height);
+          if (live) {
+            fx.draw(ctx, now, now - last);
+            if (anyStatus) {
+              for (const u of units) {
+                if (u.x < 0 || u.fainted || !u.statusEffect) continue;
+                fx.status(ctx, u.id, u.x * CELL + CELL / 2, u.y * CELL + CELL / 2, u.statusEffect.type, now, 60);
+              }
+            }
+          }
+        }
+        dirty = live;
+      }
+      last = now;
+
+      if (live || styled) {
+        for (const [id, el] of bodyRefs.current) {
+          const m = fx.motion(id, now);
+          let dx = m.dx, dy = m.dy, sy = m.sy;
+          const sx = m.sx;
+          if (fighting) {
+            const u = units.find(x => x.id === id);
+            if (u && !u.fainted) {
+              const st = u.statusEffect?.type;
+              const pp = moved.get(id);
+              // 걷는 출렁임 — 이번에 실제로 자리를 옮긴 유닛만(얼음·잠듦은 제외)
+              if (pp && now - pp.t < 120 && st !== 'freeze' && st !== 'sleep') {
+                const b = fx.walkBob(id, u.x * CELL, u.y * CELL);
+                dy += b.dy; sy *= b.sy;
+              }
+              dx += fx.statusJitter(id, st, now);
+            }
+          }
+          // 방향: 기본은 상대 진영 쪽(Sprite 의 $flip). 마지막 공격이 반대쪽이었으면 몸통을 한 번 더 뒤집는다.
+          const base = el.dataset.face;
+          const f = base ? fx.facing(id) : undefined;
+          const flip = f !== undefined && f !== Number(base) ? -1 : 1;
+          const tf = dx || dy || sx !== 1 || sy !== 1 || flip !== 1
+            ? `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${(sx * flip).toFixed(3)}, ${sy.toFixed(3)})` : '';
+          if (lastTf.get(id) !== tf) { el.style.transform = tf; lastTf.set(id, tf); }
+          // 섬광: 첫 50ms 는 완전한 흰 실루엣(밝기 필터로는 어두운 스프라이트가 하얘지지 않는다), 이후 90ms 동안 잦아든다.
+          const fl = m.white ? 'brightness(0) invert(1)' : m.flash > 0.05 ? `brightness(${(1 + 0.8 * m.flash).toFixed(2)})` : '';
+          if (lastFilter.get(id) !== fl) { el.style.filter = fl; lastFilter.set(id, fl); }
+        }
+        if (lastTf.size > bodyRefs.current.size + 8) {
+          for (const k of lastTf.keys()) if (!bodyRefs.current.has(k)) { lastTf.delete(k); lastFilter.delete(k); }
+        }
+        styled = live;
+      }
+      const sh = fx.shakeOffset(now);
+      if (sh.x || sh.y || shaking) {
+        if (boardRef.current) boardRef.current.style.translate = sh.x || sh.y ? `${sh.x}px ${sh.y}px` : '';
+        shaking = !!(sh.x || sh.y);
+      }
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, []);
 
   const handleBenchClick = (id: string) => {
     if (battleState !== 'idle' || phase !== 'prep') return;
@@ -499,7 +713,7 @@ export const TFTBattleArena: React.FC<TFTBattleArenaProps> = ({
                       </CardNameRow>
                       {u.detail.types && (
                         <CardTypes>
-                          {u.detail.types.map(type => <TypeBadge key={type} $type={type}>{type}</TypeBadge>)}
+                          {u.detail.types.map(type => <TypeBadge key={type} type={type} />)}
                         </CardTypes>
                       )}
                     </CardInfo>
@@ -529,7 +743,7 @@ export const TFTBattleArena: React.FC<TFTBattleArenaProps> = ({
                       </CardNameRow>
                       {t.types && (
                         <CardTypes>
-                          {t.types.map(type => <TypeBadge key={type} $type={type}>{type}</TypeBadge>)}
+                          {t.types.map(type => <TypeBadge key={type} type={type} />)}
                         </CardTypes>
                       )}
                     </CardInfo>
@@ -546,7 +760,7 @@ export const TFTBattleArena: React.FC<TFTBattleArenaProps> = ({
               </LeftSidebar>
 
               <CenterArea ref={centerRef}>
-                <Board $isPrep={isPrep} style={{
+                <Board ref={boardRef} $isPrep={isPrep} style={{
                   transform: `scale(${boardScale})`,
                   transformOrigin: 'top center',
                   // 스케일 축소 시 하단 여백 보정
@@ -561,19 +775,28 @@ export const TFTBattleArena: React.FC<TFTBattleArenaProps> = ({
                   <ZoneLbl style={{ left: '2%', top: '2%' }}>{myPosition === 'L' ? t('battle.myZone') : t('battle.opponentZone')}</ZoneLbl>
                   <ZoneLbl style={{ right: '2%', top: '2%' }}>{myPosition === 'R' ? t('battle.myZone') : t('battle.opponentZone')}</ZoneLbl>
                   {units.filter(u => u.x >= 0).map(u => (
-                    <UnitWrap key={u.id} $team={u.team} $fainted={u.fainted} $hit={u.isHit} $atk={u.isAtk} $sel={dragId === u.id}
+                    <UnitWrap key={u.id} $team={u.team} $fainted={u.fainted} $sel={dragId === u.id}
                       style={{ left: u.x * CELL + CELL / 2, top: u.y * CELL + CELL / 2, transform: 'translate(-50%, -50%)' }}
                       onMouseDown={() => isPrep && u.team === 'my' && setDragId(u.id)}
                       onContextMenu={(e) => { e.preventDefault(); handleReturnToBench(u.id); }}
                     >
-                      {!u.fainted && <HpBg><HpFill style={{ width: `${(u.hp / u.maxHp) * 100}%`, background: u.team === 'my' ? C.green : C.red }} /></HpBg>}
-                      {u.detail.sprite ? <Sprite src={u.detail.sprite} $fainted={u.fainted} $flip={myPosition === 'R' ? u.team === 'my' : u.team === 'opp'} /> : <Fallback $team={u.team}>{u.detail.name?.slice(0, 2)}</Fallback>}
-                      <UnitName>{u.detail.name}</UnitName>
+                      <HpBg $hidden={u.fainted}><HpFill style={{ width: `${(u.hp / u.maxHp) * 100}%`, background: u.team === 'my' ? C.green : C.red }} /></HpBg>
+                      {(() => {
+                        // 스프라이트 원본은 왼쪽을 본다 → 왼쪽 진영은 뒤집어 상대(오른쪽)를 보게 한다.
+                        const onRight = (u.team === 'my') === (myPosition === 'R');
+                        return (
+                          <UnitBody ref={setBodyRef(u.id)} data-face={u.detail.sprite ? (onRight ? -1 : 1) : undefined}>
+                            {u.detail.sprite ? <Sprite src={u.detail.sprite} $fainted={u.fainted} $flip={!onRight} /> : <Fallback $team={u.team}>{u.detail.name?.slice(0, 2)}</Fallback>}
+                          </UnitBody>
+                        );
+                      })()}
                     </UnitWrap>
                   ))}
-                  {floats.map(f => <FloatEl key={f.id} style={{ left: f.x, top: f.y, color: f.color }}>{f.text}</FloatEl>)}
+                  <FxCanvas ref={fxCanvasRef} width={COLS * CELL} height={ROWS * CELL} />
+                  {/* 같은 대상에 연달아 꽂히는 숫자가 한 점에 겹치지 않게 번호로 좌우를 벌린다(화면에서만). */}
+                  {floats.map(f => <FloatEl key={f.id} $crit={f.crit} style={{ left: f.x + ((f.id % 5) - 2) * 9, top: f.y, color: f.color }}>{f.text}</FloatEl>)}
                   {isReveal && <RevealOverlay><RevealText>{!isOpponentReady ? t('battle.waitingOpponent') : t('battle.startIn', { countdown })}</RevealText></RevealOverlay>}
-                  {battleState === 'done' && <RevealOverlay style={{ background: 'rgba(0,0,0,0.6)', pointerEvents: 'auto' }}><div style={{ textAlign: 'center' }}><RevealText style={{ fontSize: '42px', marginBottom: '10px' }}>{winnerText}</RevealText></div></RevealOverlay>}
+                  {battleState === 'done' && <DoneOverlay><div style={{ textAlign: 'center' }}><RevealText style={{ fontSize: '42px', marginBottom: '10px' }}>{winnerText}</RevealText></div></DoneOverlay>}
                   <AchievementToastDisplay />
                 </Board>
               </CenterArea>
@@ -791,29 +1014,47 @@ const ZoneLbl = styled.div`
   text-shadow: 1px 1px 0 ${C.ink};
   pointer-events: none; z-index: 3;
 `;
-const UnitWrap = styled.div<{ $team: 'my' | 'opp'; $fainted: boolean; $hit: boolean; $atk: boolean; $sel: boolean }>`
+const UnitWrap = styled.div<{ $team: 'my' | 'opp'; $fainted: boolean; $sel: boolean }>`
   position: absolute;
   display: flex;
   flex-direction: column;
   align-items: center;
   z-index: ${p => (p.$sel ? 20 : 10)};
   opacity: ${p => (p.$fainted ? 0.25 : 1)};
-  ${p => (!p.$hit && !p.$atk) ? css`transition: left ${TICK_MS}ms linear, top ${TICK_MS}ms linear;` : ''}
-  ${p => p.$hit ? css`animation: ${hitFlash} 0.35s ease;` : p.$atk ? css`animation: ${atkBounce} 0.3s ease;` : ''}
+  /* 쓰러질 때만 지연 페이드 — 쓰러뜨린 공격이 닿고 난 뒤에 흐려진다(되살아날 때는 즉시). */
+  transition: left ${TICK_MS}ms linear, top ${TICK_MS}ms linear${p => (p.$fainted ? `, opacity 180ms ease-in ${FAINT_FADE_DELAY_MS}ms` : '')};
   ${p => p.$sel ? `filter: drop-shadow(0 0 0 ${C.green});` : ''}
 `;
 
+/**
+ * 몸통 — 공격 돌진·피격 넉백·섬광은 연출 루프가 이 요소의 transform/filter를 직접 바꾼다
+ * (HP 바·이름은 제자리). 예전엔 isAtk/isHit가 한 틱(33ms)만 켜져 CSS 애니메이션이 거의 안 보였다.
+ */
+const UnitBody = styled.div`
+  transform-origin: 50% 85%;
+  will-change: transform;
+`;
+/** 연출 캔버스 — 유닛(10) 위, 데미지 숫자(50) 아래. */
+const FxCanvas = styled.canvas`
+  /* 크기를 못박는다 — inset:0/100% 는 보드 테두리(3px×2)를 뺀 522px 에 528px 비트맵을 욱여넣어 먼 칸에서 5px 넘게 어긋났다. */
+  position: absolute; left: 0; top: 0; width: ${COLS * CELL}px; height: ${ROWS * CELL}px;
+  pointer-events: none; z-index: 40;
+`;
+
 /** HP 게이지 — 각진 트랙 + 각진 막대. */
-const HpBg = styled.div`
+const HpBg = styled.div<{ $hidden: boolean }>`
   width: 90%; height: 5px;
   background: ${C.panelSunk};
   border: 1px solid ${C.ink};
   overflow: hidden; margin-bottom: 2px;
+  /* 쓰러지면 숨기되(자리는 유지 — 몸통이 위로 튀지 않게), 쓰러뜨린 공격이 닿은 뒤에. */
+  ${p => (p.$hidden ? `opacity: 0; transition: opacity 120ms linear ${FAINT_FADE_DELAY_MS}ms;` : '')}
 `;
-const HpFill = styled.div`height: 100%; transition: width 0.2s linear;`;
+/* HP 는 틱에서 이미 깎였지만 막대는 공격이 닿을 즈음(물리 120ms)부터 줄어든다. */
+const HpFill = styled.div`height: 100%; transition: width 0.2s linear ${HIT_MS_PHYSICAL}ms;`;
 const Sprite = styled.img<{ $fainted: boolean; $flip: boolean }>`
   width: 60px; height: 60px; image-rendering: pixelated;
-  ${p => p.$fainted && 'filter:grayscale(1) brightness(0.5);'}
+  ${p => p.$fainted && `filter:grayscale(1) brightness(0.5); transition: filter 120ms linear ${FAINT_FADE_DELAY_MS}ms;`}
   ${p => p.$flip && 'transform:scaleX(-1);'}
 `;
 const Fallback = styled.div<{ $team: 'my' | 'opp' }>`
@@ -826,14 +1067,9 @@ const Fallback = styled.div<{ $team: 'my' | 'opp' }>`
   color: ${p => (p.$team === 'my' ? C.green : C.red)};
   text-shadow: none;
 `;
-const UnitName = styled.div`
+const FloatEl = styled.div<{ $crit: boolean }>`
   ${pixelBold}
-  font-size: ${FONT.sm}; color: ${C.text}; margin-top: 2px;
-  text-shadow: 1px 1px 0 ${C.ink};
-`;
-const FloatEl = styled.div`
-  ${pixelBold}
-  position: absolute; z-index: 50; font-size: ${FONT.sm};
+  position: absolute; z-index: ${p => (p.$crit ? 51 : 50)}; font-size: ${p => (p.$crit ? FONT.md : FONT.sm)};
   pointer-events: none;
   animation: ${floatUp} 1s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
   transform: translateX(-50%);
@@ -856,6 +1092,11 @@ const RevealOverlay = styled.div`
   display: flex; align-items: center; justify-content: center;
   background: rgba(20, 16, 26, 0.7);
 `;
+/** 승패 덮개 — 판정은 마지막 틱에서 나지만, 그 일격이 닿고(≤220ms) 쓰러지는 연출이 끝난 뒤에 덮는다. */
+const DoneOverlay = styled(RevealOverlay)`
+  background: rgba(0, 0, 0, 0.6); pointer-events: auto;
+  animation: ${doneIn} 200ms ease-out ${DONE_OVERLAY_DELAY_MS}ms both;
+`;
 const RevealText = styled.div`
   ${pixelBold}
   color: ${C.gold}; font-size: ${FONT.display};
@@ -864,16 +1105,6 @@ const RevealText = styled.div`
   ${LPHONE} { font-size: ${FONT.xl}; }
 `;
 
-/** 타입 배지 — 색은 tokens.ts 의 TYPE_COLOR 단일 출처를 쓴다. */
-const TypeBadge = styled.span<{ $type?: string }>`
-  ${pixelBold}
-  font-size: ${FONT.sm}; line-height: 1.3;
-  padding: 0 ${SP.xs};
-  background: ${p => TYPE_COLOR[(p.$type ?? '').toLowerCase()] ?? C.panelSunk};
-  border: 1px solid ${C.ink};
-  color: ${C.text};
-  text-shadow: 1px 1px 0 ${C.ink};
-`;
 
 /* 최초 달성: 2.5s 슬라이드인→유지→페이드아웃 (작고 빠름) */
 const achSlideIn = keyframes`0%{opacity:0;transform:translateX(40px);}12%{opacity:1;transform:translateX(0);}72%{opacity:1;transform:translateX(0);}100%{opacity:0;transform:translateX(20px);}`;

@@ -1,5 +1,6 @@
 // src/components/modals/Settings.tsx
 import React, { useState } from 'react';
+import { useModalEscape } from '../../hooks/useModalEscape';
 import styled from 'styled-components';
 import { lMedia, media } from '../../utils/responsive.utils';
 import { Emoji } from '../shared/Emoji';
@@ -8,13 +9,15 @@ import {
   ModalScrollBody, MODAL_ACCENT,
 } from '../shared/modal.styles';
 import { useTranslation } from '../../i18n';
-import { saveService } from '../../services/SaveService';
+import { saveService, SETTINGS_CHANGED_EVENT } from '../../services/SaveService';
 import { soundService } from '../../services/SoundService';
+import { combatFx } from '../../game/combatFx';
 import { BugReport } from './BugReport';
 import { C, FONT, SP, SCALE, ICON } from '../../styles/tokens';
 import { winThin, btnThin, sunken, pixelText, pixelBold, focusRing, pixelRange, pixelSelect } from '../../styles/pixel';
 
 export const Settings: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+  useModalEscape(onClose); // ESC 로 닫기(맨 위 모달만)
   const { t, language, setLanguage } = useTranslation();
 
   const saved = saveService.load().settings;
@@ -31,12 +34,14 @@ export const Settings: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 
   const handleShowDamage = (v: boolean) => {
     setShowDamage(v);
+    combatFx.showNumbers = v; // 판 도중에 바꿔도 바로 적용
     saveService.save({ settings: { ...saveService.load().settings, showDamageNumbers: v } });
   };
 
   const handleShowGrid = (v: boolean) => {
     setShowGrid(v);
     saveService.save({ settings: { ...saveService.load().settings, showGrid: v } });
+    window.dispatchEvent(new Event(SETTINGS_CHANGED_EVENT)); // 판 도중에 바꿔도 무대에 바로 적용
   };
 
   return (
@@ -117,7 +122,7 @@ export const Settings: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         </BugReportButton>
 
         <DangerZone>
-          <DangerLabel><Emoji glyph="⚠️" size={13} /> {t('settings.dangerZone')}</DangerLabel>
+          <DangerLabel><Emoji glyph="⚠️" size={ICON.sm} color={C.red} /> {t('settings.dangerZone')}</DangerLabel>
           <DangerButton onClick={() => {
             if (confirm(t('alerts.confirmReset'))) {
               saveService.clearSave();
@@ -232,14 +237,17 @@ const ToggleKnob = styled.div<{ $on: boolean }>`
   background: ${p => (p.$on ? C.text : C.divider)};
   border: 2px solid ${C.ink};
   top: 0;
-  left: ${p => (p.$on ? '20px' : '0')};
+  /* 켜면 홈 오른쪽 끝에 딱 붙는다(예전 20px 은 2px 모자라 파란 띠가 남았다) */
+  left: ${p => (p.$on ? 'calc(100% - 16px)' : '0')};
 `;
 
 const ToggleLabel = styled.div<{ $on: boolean }>`
   ${pixelBold}
   font-size: ${FONT.sm};
   color: ${p => (p.$on ? C.blue : C.textDim)};
-  min-width: 28px;
+  /* 볼륨 「20%」(SliderVal)와 같은 폭·오른쪽 정렬 — 줄마다 값의 오른쪽 끝이 맞는다 */
+  min-width: 40px;
+  text-align: right;
 `;
 
 const Select = styled.select`
@@ -247,6 +255,9 @@ const Select = styled.select`
   ${pixelSelect}
   color: ${C.text};
   font-size: ${FONT.sm};
+  /* 다른 줄(스위치·볼륨)과 줄 높이가 같게 — 스위치 높이에 맞춰 낮춘다 */
+  box-sizing: border-box;
+  height: 24px; padding-top: 0; padding-bottom: 0;
 
   option { background: ${C.panelSunk}; color: ${C.text}; }
 
@@ -262,11 +273,13 @@ const DangerZone = styled.div`
   ${lMedia.phoneSm} { padding: ${SP.sm}; margin-bottom: ${SP.sm}; }
 `;
 
-/** uppercase eyebrow를 걷어낸 자리 — 그냥 붉은 라벨. */
+/** uppercase eyebrow를 걷어낸 자리. 빨강은 창틀·아이콘이 지고 글자는 흰색 —
+    빨간 12px 글자는 창 바탕 위에서 2.65:1 로 본문 기준(4.5)을 못 넘는다(DESIGN.md '대비'). */
 const DangerLabel = styled.div`
   ${pixelBold}
+  display: flex; align-items: center; gap: ${SP.xs};
   font-size: ${FONT.sm};
-  color: ${C.red};
+  color: ${C.text};
   margin-bottom: ${SP.sm};
 `;
 
@@ -275,7 +288,8 @@ const DangerButton = styled.button`
   ${pixelBold}
   width: 100%;
   padding: ${SP.sm};
-  color: ${C.red};
+  /* 버튼 면 위 빨간 글자는 2.00:1 — 위험 표시는 빨간 창틀이 맡는다. */
+  color: ${C.text};
   font-size: ${FONT.sm};
   ${focusRing}
 `;
@@ -295,7 +309,7 @@ const BugReportButton = styled.button`
   ${pixelBold}
   width: 100%;
   padding: ${SP.sm};
-  color: ${C.blue};
+  color: ${C.text};
   font-size: ${FONT.sm};
   margin-bottom: ${SP.md};
   ${focusRing}

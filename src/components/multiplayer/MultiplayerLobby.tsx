@@ -3,9 +3,10 @@
 // [V5-FIX-LB-2] AI가 호스트가 되는 경우에 대한 안전 장치
 
 import { useState, useEffect, useRef, Fragment } from 'react';
+import { useModalEscape } from '../../hooks/useModalEscape';
 import styled, { css } from 'styled-components';
 import { Emoji } from '../shared/Emoji';
-import { Screen as Root, ScreenBackBtn as BackBtn, ScreenBody, SectionLabel } from '../shared/screen';
+import { Screen as Root, ScreenBack, ScreenBody, ScreenTitle, ScreenTopBar, SectionLabel } from '../shared/screen';
 import { media, lMedia } from '../../utils/responsive.utils';
 import { multiplayerService, MP_ERROR } from '../../services/MultiplayerService';
 import { Room } from '../../types/multiplayer';
@@ -13,12 +14,13 @@ import { MAPS, mapThumbnailById } from '../../data/maps';
 import { authService } from '../../services/AuthService';
 import { useTranslation } from '../../i18n';
 import { C, FONT, SP, SCALE } from '../../styles/tokens';
-import { win, winThin, btn, btnThin, sunken, hudBar, pixelText, pixelBold, focusRing } from '../../styles/pixel';
+import { win, winThin, btn, btnThin, sunken, pixelText, pixelBold, focusRing } from '../../styles/pixel';
 import { AchievementsPanel } from '../modals/Achievements';
 import { HallOfFame } from '../modals/HallOfFame';
 import { Rankings } from '../modals/Rankings';
 import { showToast } from '../shared/Toast';
-import { MapPicker, DIFF_META, useMapLabel, useDiffLabel } from './MapPicker';
+import { MapPicker, useMapLabel } from './MapPicker';
+import { DiffBadge } from '../shared/DiffBadge';
 import { NamePlate } from '../shared/NamePlate';
 import { sanitizeLook } from '../../services/CosmeticsService';
 
@@ -45,6 +47,9 @@ export const MultiplayerLobby = ({ onBack, onStartGame }: MultiplayerLobbyProps)
   const [roomsLoading, setRoomsLoading] = useState(false);
   const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
   const [kickConfirm, setKickConfirm] = useState<{ open: boolean; player: import('../../types/multiplayer').RoomPlayer | null }>({ open: false, player: null });
+  // 확인 창은 ESC 로 '아니오'(닫기) — 맨 위 모달만.
+  useModalEscape(() => setLeaveConfirmOpen(false), leaveConfirmOpen);
+  useModalEscape(() => setKickConfirm({ open: false, player: null }), kickConfirm.open);
   const startingRef = useRef(false);
   /** 내가 스스로 나가는 중 — 그때 방이 사라지는 것은 '방이 닫혔다'고 알릴 일이 아니다. */
   const leavingRef = useRef(false);
@@ -237,7 +242,6 @@ export const MultiplayerLobby = ({ onBack, onStartGame }: MultiplayerLobbyProps)
   };
 
   const mapLabel = useMapLabel();
-  const diffLabel = useDiffLabel();
 
   // 방 목록의 맵 이름은 **방 id가 아니라 방이 쓰는 맵 id**로 찾아야 한다.
   //   mapLabel(room)을 그대로 부르면 `mapData.<방id>.name`을 조회해 늘 빗나가고,
@@ -274,7 +278,7 @@ export const MultiplayerLobby = ({ onBack, onStartGame }: MultiplayerLobbyProps)
     <>
       <Root $map="medium_merge">
         <PageHeader>
-          <BackBtn onClick={onBack}>←<span className="back-text"> {t('lobby.back')}</span></BackBtn>
+          <ScreenBack onClick={onBack} label={t('lobby.back')} />
           <PageTitle>{t('lobby.title')}</PageTitle>
           <HeaderActions>
             <ActionBtn onClick={() => setShowAchievements(true)}><Emoji glyph="🏅" size={16} /></ActionBtn>
@@ -349,7 +353,7 @@ export const MultiplayerLobby = ({ onBack, onStartGame }: MultiplayerLobbyProps)
     <>
       <Root $map="medium_merge">
         <PageHeader>
-          <BackBtn onClick={() => setView('list')}>←<span className="back-text"> {t('lobby.back')}</span></BackBtn>
+          <ScreenBack onClick={() => setView('list')} label={t('lobby.back')} />
           <PageTitle>{t('lobby.createTitle')}</PageTitle>
           <HeaderActions>
             <ActionBtn onClick={() => setShowAchievements(true)}><Emoji glyph="🏅" size={16} /></ActionBtn>
@@ -381,13 +385,12 @@ export const MultiplayerLobby = ({ onBack, onStartGame }: MultiplayerLobbyProps)
     const humanCount = currentRoom.players.filter(p => !p.isAI).length;
     const canStart = allReady && humanCount >= 2;
     const mapInfo = MAPS.find(m => m.id === currentRoom.mapId);
-    const mapMeta = DIFF_META[mapInfo?.difficulty ?? ''] ?? { label: '', color: '#fff' };
 
     return (
       <>
         <Root $map="medium_merge">
           <PageHeader>
-            <BackBtn onClick={() => setLeaveConfirmOpen(true)}>←<span className="back-text"> {t('lobby.leave')}</span></BackBtn>
+            <ScreenBack onClick={() => setLeaveConfirmOpen(true)} label={t('lobby.leave')} />
             <PageTitle>{currentRoom.name}</PageTitle>
             <HeaderActions>
               <ActionBtn onClick={() => setShowAchievements(true)}><Emoji glyph="🏅" size={16} /></ActionBtn>
@@ -402,7 +405,7 @@ export const MultiplayerLobby = ({ onBack, onStartGame }: MultiplayerLobbyProps)
               <RoomMapPanel>
                 <RoomMapBig src={mapThumbnailById(currentRoom.mapId)} alt="" />
                 <RoomMapDetails>
-                  <RoomMapBadge $color={mapMeta.color}>{mapInfo ? diffLabel(mapInfo.difficulty) : ''}</RoomMapBadge>
+                  {mapInfo && <RoomMapBadge difficulty={mapInfo.difficulty} />}
                   <RoomMapTitle>
                     {t(`mapData.${currentRoom.mapId}.name`) !== `mapData.${currentRoom.mapId}.name`
                       ? t(`mapData.${currentRoom.mapId}.name`) : currentRoom.mapName}
@@ -545,21 +548,10 @@ const LoadingScreen = styled.div`
   min-height: 100vh;
 `;
 
-const PageHeader = styled.header`
-  ${hudBar}
-  display: flex; align-items: center; justify-content: space-between;
-  gap: ${SP.md};
-  padding: 0 ${SP.lg}; height: 60px;
-  flex-shrink: 0;
-  ${media.mobile}   { padding: 0 ${SP.md}; height: 52px; }
-  ${lMedia.phoneSm} { height: 44px; padding: 0 ${SP.sm}; }
-`;
-
-
-const PageTitle = styled.h1`
-  ${pixelBold}
-  font-size: ${FONT.sm}; color: ${C.gold}; margin: 0;
-`;
+/* 상단 바·제목은 공용 껍데기(screen.tsx)를 쓴다 — 예전엔 이 화면만 12px 제목·고정 60px 바라
+   /multi(16px 제목)에서 넘어올 때 제목 크기가 바뀌었다. */
+const PageHeader = ScreenTopBar;
+const PageTitle = ScreenTitle;
 
 const HeaderActions = styled.div`display: flex; align-items: center; gap: ${SP.sm};`;
 
@@ -731,12 +723,9 @@ const RoomMapBig = styled.img`
 
 const RoomMapDetails = styled.div`padding: ${SP.md}; ${media.tablet}{ flex: 1; padding: ${SP.sm}; }`;
 
-const RoomMapBadge = styled.div<{ $color: string }>`
-  ${pixelBold}
-  display: inline-block; padding: 0 ${SP.xs};
-  background: ${C.panelSunk};
-  border: 2px solid ${C.ink};
-  color: ${p => p.$color}; font-size: ${FONT.sm}; line-height: 1.4;
+/* 난이도 배지는 맵 선택·AI 대전과 같은 공용 배지(shared/DiffBadge). */
+const RoomMapBadge = styled(DiffBadge)`
+  align-self: flex-start;
   margin-bottom: ${SP.sm};
 `;
 

@@ -9,6 +9,7 @@
 
 import { css, keyframes } from 'styled-components';
 import { C, SCALE, SP, FONT_STACK } from './tokens';
+import { mapBackgroundById } from '../data/maps';
 
 /** 창틀 PNG의 나인슬라이스 모서리 크기(art px). 생성기의 NORMAL/THIN과 맞춘다. */
 const SLICE = 4;
@@ -40,6 +41,7 @@ const PAD_THIN = css`padding: ${SP.xs} ${SP.sm};`;     //  4 /  8
 
 export const win = (color: WinColor = 'plain') => css`
   border: ${FRAME_W}px solid transparent;
+  --frame-w: ${FRAME_W}px;
   border-image-source: url('/images/ui/win-${color}.png');
   border-image-slice: ${SLICE} fill;
   border-image-repeat: stretch;
@@ -81,6 +83,7 @@ export const focusRing = css`
  */
 export const btn = (color: BtnColor = 'plain') => css`
   border: ${FRAME_W}px solid transparent;
+  --frame-w: ${FRAME_W}px;
   border-image-source: url('/images/ui/btn-${color}.png');
   border-image-slice: ${SLICE} fill;
   border-image-repeat: stretch;
@@ -116,6 +119,7 @@ export const btn = (color: BtnColor = 'plain') => css`
  */
 export const btnThin = (color: BtnColor = 'plain') => css`
   border: ${FRAME_W_THIN}px solid transparent;
+  --frame-w: ${FRAME_W_THIN}px;
   border-image-source: url('/images/ui/btn-${color}-thin.png');
   border-image-slice: ${SLICE_THIN} fill;
   border-image-repeat: stretch;
@@ -141,6 +145,7 @@ export const btnThin = (color: BtnColor = 'plain') => css`
 /** 얇은 창 — 배지, 작은 정보 칸용. */
 export const winThin = (color: WinColor = 'plain') => css`
   border: ${FRAME_W_THIN}px solid transparent;
+  --frame-w: ${FRAME_W_THIN}px;
   border-image-source: url('/images/ui/win-${color}-thin.png');
   border-image-slice: ${SLICE_THIN} fill;
   border-image-repeat: stretch;
@@ -157,8 +162,9 @@ export type BackdropTone = 'scene' | 'quiet';
 const VEIL: Record<BackdropTone, number> = { scene: 52, quiet: 74 };
 
 /** 원본 맵의 크기(px). 배경은 이 그림을 1배로 깐다. */
-const MAP_W = 1920;
-const MAP_H = 1280;
+// 맵 배경 원본 크기(v2 = 1536×1024). 1배로 깔아야 도트가 고르게 보인다 — 아래 backdrop 머리말.
+const MAP_W = 1536;
+const MAP_H = 1024;
 /** 카메라가 한쪽으로 움직이는 거리(px). */
 const PAN = 48;
 
@@ -168,18 +174,31 @@ export interface BackdropFocus { x: string; y: string; mobileX?: string; mobileY
 /**
  * 어느 화면에나 기본으로 까는 장면 — 야자수 해변.
  * 맵 여덟 장 가운데 한 화면에 물·모래·풀이 다 들어오는 유일한 그림이고, 남색 창틀과 물색이 한 계열이다.
- * 아래쪽 모래사장을 비춘다: 랜딩에서 화면 밑으로 지나가는 야생 포켓몬 행렬이 그 모래 위를 걷게 된다.
- * 좁은 화면은 가운데가 물뿐이라 왼쪽 야자수 쪽으로 당긴다.
+ * 아래쪽 풀밭을 비춘다: 랜딩에서 화면 밑으로 지나가는 야생 포켓몬 행렬이 그 풀 위를 걷게 된다.
  *
  * 랜딩과 나머지 화면이 **같은 그림·같은 자리**를 쓴다. 화면을 넘겨도 장면은 그대로 있고 스크림만
  * 짙어진다 — 다른 곳으로 옮겨 간 게 아니라 같은 세계 안에서 창을 하나 더 연 것으로 읽힌다.
  * 파일도 하나만 받는다.
  */
 export const LANDING_MAP = 'extreme_aggro_shortcut';
+
+/**
+ * 메뉴 뒤에 까는 맵은 **길을 지운 풍경판**을 따로 쓴다(assets-src/backdrops — 맵 그림에서 길만 지워 만든 것).
+ * v2 맵은 길이 그림에 박혀 있고 가장자리 윤곽선이 굵어서, 메뉴 뒤에 2배로 깔면 길 테두리가 카드 뒤를
+ * 가로지르는 UI 구분선처럼 읽혔다. 여기 없는 맵은 게임 배경을 그대로 쓴다.
+ * 경로는 조립하지 말고 통째로 적는다(빌드가 못 찾는 404를 SPA 폴백이 숨긴다).
+ */
+const BACKDROP_SCENERY: Record<string, string> = {
+  extreme_aggro_shortcut: '/images/backdrops/extreme_aggro_shortcut.webp',
+  medium_merge: '/images/backdrops/medium_merge.webp',
+  medium_multi_s: '/images/backdrops/medium_multi_s.webp',
+};
+const backdropImage = (map: string) => BACKDROP_SCENERY[map] ?? mapBackgroundById(map);
 export const LANDING_FOCUS: BackdropFocus = { x: '50%', y: '100%', mobileX: '36%', mobileY: '100%' };
 
 /**
- * 카메라가 맵 위를 천천히 훑는다. 부드럽게 미끄러지지 않고 도트 단위로 딱딱 옮겨 간다.
+ * 카메라가 맵 위를 천천히 훑는다. 부드럽게 미끄러진다 — 도트 단위로 딱딱 끊어 옮기던 때(steps)는
+ * 화면이 1.5초마다 툭툭 튀어서 오히려 렉처럼 보였다. 양 끝에서는 천천히 멈췄다 돌아선다.
  * 기준 위치는 변수(--bx, --by)로 받는다 — 화면마다·폭마다 맵의 어디를 비출지가 다르다.
  */
 const backdropPan = keyframes`
@@ -192,12 +211,12 @@ const backdropPan = keyframes`
  *
  * 장식용 파티클(별똥별) 대신 실제 게임 자산을 쓴다. 포케로그도 메뉴 뒤에 게임 화면을 보여준다.
  *
- * 그림은 **원본 맵(1920×1280)을 1배 그대로** 깐다(아주 큰 화면만 2배).
+ * 그림은 **원본 맵(1536×1024)을 1배 그대로** 깐다(아주 큰 화면만 2배).
  *  · `cover` 로 깔면 2.67배, 3.3배 같은 어중간한 배율이 되어 도트가 칸마다 다른 굵기로 뭉개진다.
  *  · 썸네일(480px)을 정수 배율로 키우는 것도 해 봤다. 썸네일은 원본을 4분의 1로 줄인 그림이라
  *    도트가 이미 뭉개져 있어서, 키우면 나무·풀이 번진 얼룩으로 남는다 — 저해상도 사진처럼 보였고
  *    그게 "대충 만든 배경"으로 읽혔다.
- *  · 원본은 게임 화면이 쓰는 바로 그 그림이라 도트가 또렷하고, 판을 시작하면 어차피 받는 파일이다.
+ *  · 원본 해상도 그림이라 도트가 또렷하다. 길 없는 풍경판(BACKDROP_SCENERY)이 있으면 그걸 깐다.
  *
  * 화면 Root에 붙여 쓴다. `focus` 를 안 주면 기본 장면은 LANDING_FOCUS, 다른 맵은 한가운데.
  */
@@ -221,12 +240,12 @@ export const backdrop = (map = LANDING_MAP, tone: BackdropTone = 'quiet', focus?
       --bx: ${f.mobileX ?? f.x};
       --by: ${f.mobileY ?? f.y};
     }
-    background: ${C.bg} url('/images/maps/${map}.webp') var(--bx) var(--by) no-repeat;
+    background: ${C.bg} url('${backdropImage(map)}') var(--bx) var(--by) no-repeat;
     background-size: ${MAP_W}px auto;
     @media (min-width: ${MAP_W - PAN * 2 + 1}px), (min-height: ${MAP_H + 1}px) { background-size: ${MAP_W * 2}px auto; }
     image-rendering: pixelated;
     @media (prefers-reduced-motion: no-preference) {
-      animation: ${backdropPan} 64s steps(${(PAN * 2) / SCALE}, end) infinite alternate;
+      animation: ${backdropPan} 64s ease-in-out infinite alternate;
     }
   }
   /* 스크림 — 맵이 UI를 이기지 않게 눌러준다. 바탕색을 섞은 한 겹(색 리터럴 없이 토큰에서). */
@@ -318,6 +337,7 @@ export const hudBar = css`
 export const sunken = (fill: string = C.panelSunk) => css`
   background: ${fill};
   border: ${SCALE}px solid ${C.ink};
+  --frame-w: ${SCALE}px;
   box-shadow: inset 0 ${SCALE}px 0 rgba(0, 0, 0, 0.28);
   ${PAD_THIN}
 `;
@@ -370,36 +390,22 @@ export const crisp = css`
 `;
 
 /**
- * 선택 커서 — 포켓몬 메뉴의 ▶ 포인터. hover 글로우 대신 이걸 쓴다.
+ * 선택 표시 — 고르는 중인 칸의 창틀 바로 안쪽에 금색 한 겹. hover 글로우 대신 이걸 쓴다.
  *
- * 커서는 창 '안쪽' 왼편에 놓는다. 바깥에 두면 커서 자리만큼 목록 전체가
- * 오른쪽으로 밀려 위아래 다른 창들과 좌변이 어긋난다. 호출부는 내용에
- * CURSOR_GUTTER 만큼 padding-left 를 줘서 자리를 비운다.
+ * 예전에는 포켓몬 메뉴의 ▶ 포인터였는데, 커서 자리(24px)를 칸 왼쪽에 늘 비워 둬야 해서
+ * 칸 안이 왼쪽만 넓고 좁은 화면에서 글자 자리를 잃었다(2026-12-03, 개발자 지적).
+ * 금색 한 겹은 자리를 먹지 않는다 — 호출부는 좌우 여백을 같게 두면 된다.
+ * outline 이라 맨 위에 그려진다(inset 그림자는 창틀 PNG 의 fill 에 덮여 안 보였다).
+ * 창틀 헬퍼(win·btn·…·sunken)가 --frame-w 에 창틀 두께를 적어 두고, 여기서 그만큼 들여 창틀 바로 안쪽에 긋는다.
  */
-export const CURSOR_GUTTER = 24;
-
 export const cursorMark = css`
   position: relative;
-  &::before {
-    content: '';
-    position: absolute;
-    left: 2px;
-    top: 50%;
-    width: 0;
-    height: 0;
-    /* 짝수 크기라야 꼭짓점이 픽셀 경계에 맞는다 */
-    border-left: 12px solid ${C.gold};
-    border-top: 8px solid transparent;
-    border-bottom: 8px solid transparent;
-    transform: translateY(-50%);
-    filter: drop-shadow(${SCALE}px ${SCALE}px 0 ${C.textShadow});
-    opacity: 0;
-  }
 `;
 
-/** 위 커서를 드러내는 상태. 부모에서 &:hover, &[data-on] 등으로 조합한다. */
+/** 위 표시를 드러내는 상태. 부모에서 &:hover, &:focus-visible, &[data-on] 등으로 조합한다. */
 export const cursorOn = css`
-  &::before { opacity: 1; }
+  outline: ${SCALE}px solid ${C.gold};
+  outline-offset: calc(-1 * var(--frame-w, 0px) - ${SCALE}px);
 `;
 
 

@@ -7,6 +7,7 @@ import { authService } from '../../services/AuthService';
 import { Settings } from '../modals/Settings';
 import { useTranslation } from '../../i18n';
 import { Emoji } from '../shared/Emoji';
+import { ChevronLeft, WifiOff } from 'lucide-react';
 import { C, FONT, SP, SCALE, ICON } from '../../styles/tokens';
 import { win, winThin, btn, btnThin, sunken, backdrop, LANDING_MAP, pixelText, pixelBold, shadowLg, focusRing } from '../../styles/pixel';
 
@@ -97,7 +98,7 @@ export const LoginScreen = () => {
                   </GoogleBtn>
                   <OrRow><OrLine /><OrText>{t('login.or')}</OrText><OrLine /></OrRow>
                   <GhostBtn onClick={() => { setGuestMode(true); setError(''); }} disabled={loading}>
-                    <GhostIcon><Emoji glyph="👤" size={16} /></GhostIcon>
+                    <BtnIcon><Emoji glyph="👤" size={16} /></BtnIcon>
                     <span>{t('login.guestBtn')}</span>
                   </GhostBtn>
                 </>
@@ -116,8 +117,8 @@ export const LoginScreen = () => {
                   <ConfirmBtn onClick={handleGuestLogin} disabled={loading}>
                     {loading ? t('login.guestEntering') : t('login.guestEnter')}
                   </ConfirmBtn>
-                  <CancelLink onClick={() => { setGuestMode(false); setError(''); setNickname(''); }}>
-                    ← {t('login.cancel')}
+                  <CancelLink type="button" onClick={() => { setGuestMode(false); setError(''); setNickname(''); }}>
+                    <ChevronLeft size={ICON.sm} aria-hidden />{t('login.cancel')}
                   </CancelLink>
                 </GuestForm>
               )}
@@ -133,7 +134,8 @@ export const LoginScreen = () => {
               )}
 
               <OfflineBtn onClick={handleOfflinePlay} disabled={loading} $highlight={serverLimited}>
-                ▶ {t('login.offlinePlay')}
+                <BtnIcon><WifiOff size={16} aria-hidden /></BtnIcon>
+                <span>{t('login.offlinePlay')}</span>
               </OfflineBtn>
 
               <Notice>{serverLimited ? t('login.offlineHint') : guestMode ? t('login.noticeGuest') : t('login.noticeDefault')}</Notice>
@@ -288,7 +290,12 @@ const GhostBtn = styled(GoogleBtn)`
   margin-bottom: 0;
 `;
 
-const GhostIcon = styled.div`font-size: ${ICON.lg}px; width: 24px; text-align: center; flex-shrink: 0; line-height: 1;`;
+/** 버튼 왼쪽 아이콘 자리 — Google 「G」 칸과 같은 24×24. 세 버튼(구글·게스트·오프라인)의 높이·글자 시작점이 같아진다. */
+const BtnIcon = styled.span`
+  width: 24px; height: 24px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: ${ICON.lg}px; line-height: 1;
+`;
 
 const GuestForm = styled.div`display: flex; flex-direction: column; gap: ${SP.xs};`;
 
@@ -314,16 +321,21 @@ const ConfirmBtn = styled.button`
   ${focusRing}
 `;
 
-const CancelLink = styled.span`
-  display: block; text-align: center; margin-top: ${SP.sm};
+/** 글자 링크 모양의 버튼 — 예전엔 span 이라 키보드로 닿지 않았고, 화살표는 '←' 글자였다. */
+const CancelLink = styled.button`
+  display: flex; align-items: center; justify-content: center; gap: ${SP.xs};
+  margin: ${SP.sm} auto 0; padding: ${SP.xs} ${SP.sm};
+  background: none; border: 0; font: inherit;
   font-size: ${FONT.sm}; color: ${C.textDim}; cursor: pointer;
   @media (hover: hover) { &:hover { color: ${C.text}; } }
+  ${focusRing}
 `;
 
 const ErrorBox = styled.div`
   ${winThin('red')}
   margin-top: ${SP.md}; padding: ${SP.sm};
-  color: ${C.red}; font-size: ${FONT.sm};
+  /* 빨강 글자는 어느 면 위에서도 4.5:1 미만 — 위험 표시는 빨간 창틀이 진다(DESIGN.md '대비') */
+  color: ${C.text}; font-size: ${FONT.sm};
   text-shadow: 1px 1px 0 ${C.textShadow};
 `;
 
@@ -342,11 +354,12 @@ const LimitDesc = styled.div`
   font-size: ${FONT.sm}; color: ${C.textSub};
 `;
 
-/* [FREE-TIER] 오프라인 플레이 버튼 ($highlight: 서버 한계 시 강조) */
+/* [FREE-TIER] 오프라인 플레이 버튼 ($highlight: 서버 한계 시 강조) — 위 두 버튼과 같은 틀(아이콘 칸 + 왼쪽 정렬) */
 const OfflineBtn = styled.button<{ $highlight?: boolean }>`
   ${p => btn(p.$highlight ? 'gold' : 'plain')}
   ${pixelBold}
   width: 100%; margin-top: ${SP.md}; padding: ${SP.sm} ${SP.md};
+  display: flex; align-items: center; gap: ${SP.md}; text-align: left;
   font-size: ${FONT.sm};
   color: ${p => (p.$highlight ? C.gold : C.text)};
   ${focusRing}

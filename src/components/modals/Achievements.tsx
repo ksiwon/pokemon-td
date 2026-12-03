@@ -1,5 +1,6 @@
 // src/components/modals/Achievements.tsx
 import React, { useState, useEffect } from 'react';
+import { useModalEscape } from '../../hooks/useModalEscape';
 import styled, { css } from 'styled-components';
 import { Emoji } from '../shared/Emoji';
 import { lMedia, media } from '../../utils/responsive.utils';
@@ -32,6 +33,7 @@ const TIER_ORDER: AchievementTier[] = ['legendary', 'diamond', 'gold', 'silver',
 
 // ─── 메인 패널 ───────────────────────────────────────────────────────────────
 export const AchievementsPanel: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+  useModalEscape(onClose); // ESC 로 닫기(맨 위 모달만)
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<TabKey>('all');
   const [showHidden, setShowHidden] = useState(false);
@@ -162,7 +164,7 @@ export const AchievementsPanel: React.FC<{ onClose: () => void }> = ({ onClose }
                 const catLabel = t(catKey) !== catKey ? t(catKey) : label;
                 return (
                   <CatTab key={cat} $active={activeTab === cat} onClick={() => setActiveTab(cat)}>
-                    {icon} {catLabel} <TabBadge>{done}/{total}</TabBadge>
+                    <Emoji glyph={icon} size={ICON.md} /> {catLabel} <TabBadge>{done}/{total}</TabBadge>
                   </CatTab>
                 );
               })}
@@ -177,10 +179,15 @@ export const AchievementsPanel: React.FC<{ onClose: () => void }> = ({ onClose }
               ) : (
                 groupedByTier.map(({ tier, achs }) => {
                   const meta = TIER_META[tier];
+                  const tierKey = `achievementsPanel.tier.${tier}`;
+                  const tierLabel = t(tierKey) !== tierKey ? t(tierKey) : meta.label;
                   return (
                     <TierSection key={tier}>
                       <TierHeader $color={meta.color}>
-                        <TierLabel>{meta.label}</TierLabel>
+                        <TierLabel>
+                          <Emoji glyph={meta.icon} size={ICON.md} color={meta.color} />
+                          {tierLabel}
+                        </TierLabel>
                         <TierPts>
                           {t('achievementsPanel.apPerCompletion', { pts: TIER_POINTS[tier as AchievementTier] })}
                         </TierPts>
@@ -199,8 +206,7 @@ export const AchievementsPanel: React.FC<{ onClose: () => void }> = ({ onClose }
                               key={ach.id}
                               $unlocked={isUnlocked}
                               $tier={tier}
-                              $borderColor={meta.border}
-                              $bgColor={meta.bg}
+                              $borderColor={meta.color}
                             >
                               <CardIcon $unlocked={isUnlocked} $tier={tier} $color={meta.color}>
                                 <Emoji glyph={ach.icon} size={22} />
@@ -366,6 +372,7 @@ const TierHeader = styled.div<{ $color: string }>`
 `;
 const TierLabel = styled.span`
   ${pixelBold}
+  display: inline-flex; align-items: center; gap: ${SP.xs};
   font-size: ${FONT.sm}; color: ${C.text};
 `;
 const TierPts = styled.span`font-size: ${FONT.sm}; color: ${C.textDim};`;
@@ -394,7 +401,6 @@ const AchCard = styled.div<{
   $unlocked: boolean;
   $tier: string;
   $borderColor: string;
-  $bgColor: string;
 }>`
   ${sunken()}
   display: flex; gap: ${SP.sm}; padding: ${SP.sm};
@@ -408,7 +414,7 @@ const CardIcon = styled.div<{ $unlocked: boolean; $tier: string; $color: string 
   width: 44px; height: 44px; font-size: ${ICON.xl}px;
   display: flex; align-items: center; justify-content: center;
   background: ${C.panel};
-  border: 2px solid ${C.ink};
+  border: ${SCALE}px solid ${C.ink};
   filter: ${p => (p.$unlocked ? 'none' : 'grayscale(70%)')};
 
   ${media.mobile}   { width: 38px; height: 38px; font-size: ${ICON.lg}px; }
@@ -429,8 +435,9 @@ const CompletionBadge = styled.span<{ $color: string }>`
   font-size: ${FONT.sm}; line-height: 1.3;
   padding: ${SP.xs} ${SP.sm};
   background: ${C.panel};
-  border: 2px solid ${C.ink};
-  color: ${p => p.$color};
+  border: ${SCALE}px solid ${C.ink};
+  /* 창 바탕(panel) 위 티어 색 글자는 브론즈 4.3:1 — 흰 글자로 두고 색은 카드 띠가 진다 */
+  color: ${C.text};
 `;
 
 const UnlockedMark = styled.span<{ $color: string }>`
@@ -445,13 +452,12 @@ const CardDesc = styled.div`
 
 const CardBottom = styled.div`display: flex; align-items: center; gap: ${SP.sm}; margin-top: ${SP.xs};`;
 
+/** 카드 폭을 끝까지 쓴다 — 예전 140px 상한은 카드 오른쪽에 빈 자리를 남겨 좌우가 어긋나 보였다. */
 const MiniBar = styled.div`
-  flex: 1; max-width: 140px; height: 8px;
+  flex: 1; min-width: 0; height: 8px;
   background: ${C.panel};
   border: 2px solid ${C.ink};
   overflow: hidden;
-
-  ${media.mobile} { max-width: 100px; }
 `;
 const MiniFill = styled.div<{ $pct: number; $color: string }>`
   height: 100%; width: ${p => p.$pct}%;

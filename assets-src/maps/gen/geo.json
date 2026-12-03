@@ -1,0 +1,10 @@
+{
+ "easiest_straight": "horizontal road y=410..512 from x=0 to x=1536",
+ "easy_loop": "horizontal road y=102..205 from x=0 to x=1434; horizontal road y=307..410 from x=0 to x=205; horizontal road y=819..922 from x=102 to x=1434; vertical road x=102..205 from y=307 to y=922; vertical road x=1331..1434 from y=102 to y=922",
+ "extreme_aggro_shortcut": "horizontal road y=102..205 from x=0 to x=205; horizontal road y=102..205 from x=1229 to x=1536; horizontal road y=819..922 from x=102 to x=1331; vertical road x=102..205 from y=102 to y=922; vertical road x=1229..1331 from y=102 to y=922",
+ "medium_multi_s": "horizontal road y=102..205 from x=0 to x=1331; horizontal road y=307..410 from x=205 to x=1331; horizontal road y=512..614 from x=205 to x=1331; horizontal road y=819..922 from x=1229 to x=1536; vertical road x=1229..1331 from y=102 to y=410; vertical road x=1229..1331 from y=512 to y=922; vertical road x=205..307 from y=307 to y=614",
+ "medium_merge": "horizontal road y=205..307 from x=0 to x=819; horizontal road y=410..512 from x=717 to x=1536; horizontal road y=717..819 from x=0 to x=819; vertical road x=717..819 from y=205 to y=512; vertical road x=717..819 from y=410 to y=819",
+ "hard_straight_wide": "horizontal road y=307..410 from x=0 to x=1536; horizontal road y=410..512 from x=0 to x=1536; horizontal road y=512..614 from x=0 to x=1536",
+ "hard_dual_path": "horizontal road y=102..205 from x=0 to x=1536; horizontal road y=819..922 from x=0 to x=1536",
+ "extreme_central": "horizontal road y=410..512 from x=0 to x=819; horizontal road y=410..512 from x=717 to x=1536; vertical road x=717..819 from y=0 to y=512; vertical road x=717..819 from y=410 to y=1024"
+}

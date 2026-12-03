@@ -1,7 +1,7 @@
 // src/store/gameStore.ts
 import { create } from 'zustand';
 import {
-  GameState, GamePokemon, Enemy, Projectile, DamageNumber,
+  GameState, GamePokemon, Enemy, Projectile,
   Difficulty, Item, GameMove, Synergy, ClerkOrScoutPrompt, Position
 } from '../types/game';
 import {
@@ -46,8 +46,6 @@ interface GameStore extends GameState {
   removeEnemy: (id: string) => void;
   addProjectile: (projectile: Projectile) => void;
   removeProjectile: (id: string) => void;
-  addDamageNumber: (dmg: DamageNumber) => void;
-  removeDamageNumber: (id: string) => void;
   addMoney: (amount: number) => void;
   spendMoney: (amount: number) => boolean;
   addLives: (amount: number) => void;
@@ -110,7 +108,6 @@ export const useGameStore = create<GameStore>((set, get) => ({
   towers: [],
   enemies: [],
   projectiles: [],
-  damageNumbers: [],
   isWaveActive: false,
   isPaused: false,
   gameOver: false,
@@ -207,14 +204,11 @@ export const useGameStore = create<GameStore>((set, get) => ({
   removeEnemy: (id) =>
     set(state => ({ enemies: state.enemies.filter(e => e.id !== id) })),
 
-  // ─── 투사체 / 데미지 숫자 ─────────────────────────────────────────
+  // ─── 투사체 ───────────────────────────────────────────────────────
+  // (데미지 숫자는 store 를 거치지 않고 combatFx 캔버스가 직접 그린다)
   addProjectile: (p) => set(state => ({ projectiles: [...state.projectiles, p] })),
   removeProjectile: (id) =>
     set(state => ({ projectiles: state.projectiles.filter(p => p.id !== id) })),
-  addDamageNumber: (dmg) =>
-    set(state => ({ damageNumbers: [...state.damageNumbers, dmg] })),
-  removeDamageNumber: (id) =>
-    set(state => ({ damageNumbers: state.damageNumbers.filter(d => d.id !== id) })),
 
   // ─── 골드 ─────────────────────────────────────────────────────────
   addMoney: (amount) => set(state => ({ money: state.money + amount })),
@@ -285,7 +279,6 @@ export const useGameStore = create<GameStore>((set, get) => ({
       towers: [],
       enemies: [],
       projectiles: [],
-      damageNumbers: [],
       isWaveActive: false,
       isPaused: false,
       gameOver: false,

@@ -14,7 +14,7 @@
     "back": "뒤로 가기",
     "level": "레벨",
     "levelShort": "Lv",
-    "money": "원",
+    "money": "G",
     "physical": "물리",
     "special": "특수",
     "male": "♂",
@@ -27,14 +27,14 @@
   },
   "alerts": {
     "notEnoughMoney": "돈이 부족합니다!",
-    "notEnoughMoneyWithCost": "돈이 부족합니다! (필요: {cost}원)",
-    "notEnoughMoneyPicker": "돈이 부족합니다! (입장료: 20원)",
-    "notEnoughMoneyPokemon": "돈이 부족합니다! (포켓몬: {cost}원)",
-    "notEnoughMoneyReroll": "돈이 부족합니다! (리롤: {cost}원)",
-    "notEnoughMoneyRevive": "돈이 부족합니다! (필요: {cost}원)",
-    "notEnoughMoneyCandy": "돈이 부족합니다! (필요: {cost}원)",
-    "notEnoughMoneyExpCandy": "돈이 부족합니다! (필요: {cost}원)",
-    "notEnoughMoneyFusion": "돈이 부족합니다! (필요: {cost}원)",
+    "notEnoughMoneyWithCost": "돈이 부족합니다! (필요: {cost}G)",
+    "notEnoughMoneyPicker": "돈이 부족합니다! (입장료: 20G)",
+    "notEnoughMoneyPokemon": "돈이 부족합니다! (포켓몬: {cost}G)",
+    "notEnoughMoneyReroll": "돈이 부족합니다! (리롤: {cost}G)",
+    "notEnoughMoneyRevive": "돈이 부족합니다! (필요: {cost}G)",
+    "notEnoughMoneyCandy": "돈이 부족합니다! (필요: {cost}G)",
+    "notEnoughMoneyExpCandy": "돈이 부족합니다! (필요: {cost}G)",
+    "notEnoughMoneyFusion": "돈이 부족합니다! (필요: {cost}G)",
     "cannotPlaceHere": "여기에는 배치할 수 없습니다!",
     "maxPokemon": "포켓몬은 최대 6마리까지만 배치할 수 있습니다!",
     "cannotUseItem": "해당 아이템을 사용할 수 없는 대상입니다.",
@@ -49,8 +49,8 @@
     "fusionPairInvalid": "이 두 포켓몬은 합체할 수 없습니다.",
     "fusionSuccess": "합체 성공!",
     "fusionFailed": "합체 실패!",
-    "confirmSell": "{name} (Lv.{level})을(를) {price}원에 판매하시겠습니까?",
-    "confirmFusion": "{base}와 {material}를 합체하시겠습니까?\n비용: {cost}원\n({material}는 소멸됩니다)",
+    "confirmSell": "{name} (Lv.{level})을(를) {price}G에 판매하시겠습니까?",
+    "confirmFusion": "{base}와 {material}를 합체하시겠습니까?\n비용: {cost}G\n({material}는 소멸됩니다)",
     "confirmReset": "정말 모든 데이터를 초기화하시겠습니까?",
     "fetchPokemonError": "포켓몬 {id} 정보 로딩 실패",
     "fetchMoveError": "기술 {name} 정보 로딩 실패",
@@ -66,7 +66,7 @@
   },
   "hud": {
     "startWave": "웨이브 시작",
-    "addPokemon": "포켓몬 (20원)",
+    "addPokemon": "포켓몬 (20G)",
     "managePokemon": "관리/판매",
     "rival": "라이벌",
     "speed": "속도",
@@ -223,9 +223,9 @@
     "speed": "스피드",
     "move": "기술",
     "total": "총합",
-    "cost": "{cost}원",
-    "currentMoney": "현재 {money}원",
-    "reroll": "리롤 (20원)",
+    "cost": "{cost}G",
+    "currentMoney": "현재 {money}G",
+    "reroll": "리롤 (20G)",
     "allPlacedTitle": "모든 대원이 배치됐어!",
     "allPlacedDesc1L1": "이번 챕터에서 등장하는 포켓몬을",
     "allPlacedDesc1L2": "전부 배치했어. 전원 전선에 나갔다고!",
@@ -234,18 +234,18 @@
   },
   "manager": {
     "title": "포켓몬 관리/판매 ({towers}/6)",
-    "currentMoney": "{money}원",
+    "currentMoney": "{money}G",
     "cancel": "취소",
     "fusion": "합체",
-    "fusionInfoBase": "합체할 베이스 포켓몬을 선택하세요 (큐레무, 네크로즈마, 버드렉스) | 비용: {cost}원",
-    "fusionInfoMaterial": "합체할 재료 포켓몬을 선택하세요 | 비용: {cost}원",
+    "fusionInfoBase": "합체할 베이스 포켓몬을 선택하세요 (큐레무, 네크로즈마, 버드렉스) | 비용: {cost}G",
+    "fusionInfoMaterial": "합체할 재료 포켓몬을 선택하세요 | 비용: {cost}G",
     "empty": "보유 중인 포켓몬이 없습니다.",
     "fainted": "기절",
     "level": "레벨",
     "hp": "HP",
     "kills": "처치",
     "skill": "기술",
-    "sell": "판매 ({price}원)",
+    "sell": "판매 ({price}G)",
     "canEvolve": "진화 가능!"
   },
   "shop": {
@@ -253,45 +253,45 @@
     "targetPotion": "상처약을 사용할 포켓몬을 선택하세요.",
     "targetPotionGood": "좋은 상처약을 사용할 포켓몬을 선택하세요.",
     "targetPotionSuper": "고급 상처약을 사용할 포켓몬을 선택하세요.",
-    "targetCandy": "이상한 사탕을 사용할 포켓몬을 선택하세요. (비용: 레벨 × 25원)",
-    "targetRevive": "기력의 조각을 사용할 기절한 포켓몬을 선택하세요. (비용: 레벨 × 10원)",
-    "targetExpCandy": "경험치 사탕을 사용할 포켓몬을 선택하세요. (비용: 2위 레벨 × 50원)",
+    "targetCandy": "이상한 사탕을 사용할 포켓몬을 선택하세요. (비용: 레벨 × 25G)",
+    "targetRevive": "기력의 조각을 사용할 기절한 포켓몬을 선택하세요. (비용: 레벨 × 10G)",
+    "targetExpCandy": "경험치 사탕을 사용할 포켓몬을 선택하세요. (비용: 2위 레벨 × 50G)",
     "targetItem": "{name}을 사용할 포켓몬을 선택하세요.",
     "fainted": "기절",
-    "cost": "{cost}원",
-    "costLevelChange": "{cost}원 (Lv.{from} → {to})",
+    "cost": "{cost}G",
+    "costLevelChange": "{cost}G (Lv.{from} → {to})",
     "canEvolve": "진화 가능!",
     "cancelRefund": "취소 (환불)",
-    "evolveFailedRefund": "진화에 실패했습니다. {cost}원을 환불했습니다.",
+    "evolveFailedRefund": "진화에 실패했습니다. {cost}G를 환불했습니다.",
     "title": "상점",
-    "currentMoney": " {money}원",
+    "currentMoney": " {money}G",
     "tabGeneral": "일반",
     "tabEvolution": "진화",
     "potionName": "상처약",
     "potionDesc": "HP 30 회복",
-    "potionCost": "20원",
+    "potionCost": "20G",
     "potionGoodName": "좋은 상처약",
     "potionGoodDesc": "HP 150 또는 10% 회복",
-    "potionGoodCost": "100원",
+    "potionGoodCost": "100G",
     "potionSuperName": "고급 상처약",
     "potionSuperDesc": "최대 HP 50% 회복",
-    "potionSuperCost": "500원",
+    "potionSuperCost": "500G",
     "reviveName": "기력의 조각",
     "reviveDesc": "기절한 포켓몬 부활",
-    "reviveCost": "레벨×10원",
+    "reviveCost": "레벨×10G",
     "candyName": "이상한 사탕",
     "candyDesc": "레벨 1 상승",
-    "candyCost": "레벨×25원",
+    "candyCost": "레벨×25G",
     "expCandyName": "경험치 사탕",
-    "expCandyPrice": "레벨×50원",
+    "expCandyPrice": "레벨×50G",
     "expCandyDesc": "제일 낮은 레벨 포켓몬의 레벨을 다음 순위 레벨에 맞춤",
-    "expCandyCost": "목표 레벨×50원",
+    "expCandyCost": "목표 레벨×50G",
     "categoryStone": "진화의 돌",
     "categoryTrade": "통신교환 아이템",
     "categoryFriendship": "친밀도 아이템",
     "categoryOthers": "기타 아이템",
     "categorySpecial": "특수 아이템",
-    "itemCost": "{cost}원",
+    "itemCost": "{cost}G",
     "badgeUsableNow": " 지금 사용 가능!",
     "usableTag": "✓ 사용 가능"
   },
@@ -396,7 +396,7 @@
     "tooltipSpDefense": "특방",
     "tooltipSpeed": "스피드",
     "miss": "MISS",
-    "cost": "{cost}원"
+    "cost": "{cost}G"
   },
   "synergy": {
     "specialDesc": "({count}) 스탯 {mult}배",
@@ -411,7 +411,10 @@
     "genDesc4": "(4) 스탯 1.2배",
     "genDesc2": "(2) 스탯 1.1배",
     "emptyHintL1": "포켓몬을 배치하면",
-    "emptyHintL2": "시너지가 활성화돼요"
+    "emptyHintL2": "시너지가 활성화돼요",
+    "barLabel": "시너지",
+    "barEmpty": "포켓몬을 놓으면 생겨요",
+    "barMore": "시너지 {n}개 더 보기"
   },
   "status": {
     "burn": "화상",
@@ -657,6 +660,13 @@
     "loading": "불러오는 중...",
     "empty": "표시할 업적이 없습니다.",
     "apPerCompletion": "{pts}AP / 달성",
+    "tier": {
+      "legendary": "전설",
+      "diamond": "다이아몬드",
+      "gold": "골드",
+      "silver": "실버",
+      "bronze": "브론즈"
+    },
     "hiddenDesc": "숨겨진 업적입니다.",
     "apEarned": " {pts} AP 획득",
     "rankingLoading": "랭킹 불러오는 중...",
@@ -741,7 +751,7 @@
     "offlineHint": "로그인 없이 싱글 플레이와 스토리 모드를 즐길 수 있어요",
     "brandTagline": "지키는 자들의 전쟁",
     "feat1": "1025종 포켓몬 타워 디펜스",
-    "feat2": "실시간 멀티플레이 배틀",
+    "feat2": "실시간 멀티 플레이 배틀",
     "feat3": "시너지 & 진화 시스템",
     "feat4": "글로벌 랭킹 리더보드",
     "signInHeading": "로그인",
@@ -890,7 +900,7 @@
     "multi": {
       "label": " 멀티 플레이",
       "slide0": {
-        "title": "멀티플레이 모드",
+        "title": "멀티 플레이 모드",
         "desc": "최대 8인이 동시에 타워 디펜스를 진행하며\n서로 경쟁하는 배틀 모드입니다!",
         "d0": "AI 대전: 혼자서 AI 봇들과 바로 시작 (오프라인 가능)",
         "d1": "유저 대전: 방을 만들거나 참가해 사람끼리 겨루기",
@@ -1013,7 +1023,7 @@
     "navRankings": "랭킹",
     "navSettings": "설정",
     "navMultiView": " 멀티뷰",
-    "navMainMenu": " 메인메뉴",
+    "navMainMenu": " 메인 메뉴",
     "loadingTitle": " 게임 준비 중...",
     "loadingDesc1": "모든 플레이어의 리소스 로딩이 완료될 때까지 기다려주세요.",
     "loadingDesc2": "완료되면 동시에 1분 타이머가 시작됩니다.",
@@ -1167,7 +1177,7 @@
       "synergy": "시너지",
       "challenge": "도전",
       "story": "스토리",
-      "multi": "멀티플레이"
+      "multi": "멀티 플레이"
     },
     "synType": {
       "name2": "{type} 듀오",
@@ -1278,15 +1288,15 @@
       },
       "money5k": {
         "name": "알뜰살뜰",
-        "desc": "한 게임에서 총 5,000원 획득"
+        "desc": "한 게임에서 총 5,000G 획득"
       },
       "money20k": {
         "name": "부자",
-        "desc": "한 게임에서 총 20,000원 획득"
+        "desc": "한 게임에서 총 20,000G 획득"
       },
       "money50k": {
         "name": "재벌",
-        "desc": "한 게임에서 총 50,000원 획득"
+        "desc": "한 게임에서 총 50,000G 획득"
       },
       "sell5": {
         "name": "거래 입문",
@@ -1503,6 +1513,18 @@
       "changed": "변경",
       "fixed": "수정"
     },
+    "v3_3": {
+      "mapArt": "맵 배경 8장을 새로 그렸습니다.",
+      "obstacles": "나무·바위·물 같은 장애물 칸에는 포켓몬을 놓을 수 없습니다.",
+      "gameLayout": "시너지·골드 등을 맵 위 한 줄로 옮겨 맵이 커졌습니다.",
+      "motion": "공격·피격 연출을 다듬었습니다.",
+      "reducedMotion": "기기의 「동작 줄이기」를 켜면 번쩍임·흔들림이 꺼집니다.",
+      "screens": "버튼·배지 모양을 통일하고 돈 단위를 G로 맞췄습니다.",
+      "escClose": "창을 ESC로 닫을 수 있습니다.",
+      "gridSetting": "「그리드 표시」 설정이 이제 작동합니다.",
+      "damageSetting": "「데미지 숫자 표시」를 꺼도 숫자가 뜨던 문제를 고쳤습니다.",
+      "teraTiles": "테라스탈 칸이 놓을 수 없는 자리에 생기던 문제를 고쳤습니다."
+    },
     "v3_2": {
       "pause": "싱글·스토리에 일시정지 버튼이 생겼습니다. 누르면 적·스폰·시계가 모두 멈춥니다.",
       "placeCancel": "타워를 놓거나 옮기는 중에 취소 버튼이나 ESC로 그만둘 수 있습니다. 이미 값을 낸 배치는 환불됩니다.",
@@ -1567,7 +1589,7 @@
     },
     "lead": {
       "single": "타워 디펜스(싱글·스토리)의 계산식과 수치입니다. 스토리 모드는 적 성장률만 다르고 나머지는 싱글과 같습니다.",
-      "multi": "멀티플레이의 진행과 배틀 정산입니다. 데미지 계산은 싱글과 같은 공식을 씁니다."
+      "multi": "멀티 플레이의 진행과 배틀 정산입니다. 데미지 계산은 싱글과 같은 공식을 씁니다."
     },
     "single": {
       "damage": "데미지 계산",
@@ -1677,7 +1699,7 @@
     }
   },
   "multiMode": {
-    "title": "멀티플레이",
+    "title": "멀티 플레이",
     "sameRule": "두 모드의 규칙은 같습니다. 웨이브를 막고, 3웨이브마다 팀 배틀을 치릅니다.",
     "pveName": "AI 대전",
     "pveDesc": "혼자서 AI 봇들과 겨룹니다.",

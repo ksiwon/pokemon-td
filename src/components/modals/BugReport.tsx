@@ -1,5 +1,6 @@
 // src/components/modals/BugReport.tsx
 import React, { useState } from 'react';
+import { useModalEscape } from '../../hooks/useModalEscape';
 import styled from 'styled-components';
 import { useTranslation } from '../../i18n';
 import { C, FONT, SP } from '../../styles/tokens';
@@ -47,6 +48,7 @@ interface BugReportProps {
 }
 
 export const BugReport: React.FC<BugReportProps> = ({ onClose }) => {
+  useModalEscape(onClose); // ESC 로 닫기(맨 위 모달만)
   const { t, language } = useTranslation();
   const [formData, setFormData] = useState({
     subject: '',

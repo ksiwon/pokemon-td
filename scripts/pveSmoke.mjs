@@ -56,7 +56,7 @@ const bodyText = () => page.evaluate(() => document.body.innerText);
 
 try {
   await page.goto(`${BASE}/login`, { waitUntil: 'domcontentloaded' });
-  await page.getByText('▶', { exact: false }).first().click();
+  await page.getByText(/오프라인으로 플레이/).first().click();
   await page.waitForURL(u => new URL(u).pathname === '/', { timeout: 15000 });
   await page.getByText('멀티 플레이', { exact: true }).first().click();
   await page.waitForURL(/\/multi$/);
@@ -71,11 +71,19 @@ try {
   check('게임 화면이 멀티로 떴다 (라운드 표시가 있고 "웨이브 시작" 버튼이 없다)',
     /\bR0\b/.test(hud) && !/웨이브 시작/.test(hud), hud.match(/골드[\s\S]{0,40}/)?.[0].replace(/\s+/g, ' '));
 
-  for (const [x, y] of [[520, 320], [640, 430], [760, 320]]) {
-    await page.locator('button', { hasText: '(20원)' }).first().click();
+  // 놓을 자리는 맵 좌표(960×640)로 적고, 화면의 실제 맵 위치로 바꿔 누른다 — 배치가 바뀌어도 같은 칸을 누르게.
+  const stageToPage = (gx, gy) => page.evaluate(([gx, gy]) => {
+    const r = window.Konva.stages[0].content.getBoundingClientRect();
+    const s = r.width / 960;
+    return [r.x + gx * s, r.y + gy * s];
+  }, [gx, gy]);
+  for (const [gx, gy] of [[352, 224], [480, 352], [608, 224]]) {
+    // 「포켓몬 (20G)」 — 예전 표기 「(20원)」도 받는다. 괄호까지 맞춰야 상점의 「20G」 칸을 안 누른다.
+    await page.locator('button', { hasText: /\(20(원|G)\)/ }).first().click();
     await sleep(2200);
     await page.getByText(/^총합/).first().click();
     await sleep(700);
+    const [x, y] = await stageToPage(gx, gy);
     await page.mouse.click(x, y);
     await sleep(700);
   }
@@ -104,7 +112,7 @@ try {
   page.on('dialog', d => { dialogs.push(d.message()); d.accept().catch(() => {}); });
   await page.locator('button', { hasText: '메뉴' }).last().click({ timeout: 8000 });
   await sleep(400);
-  await page.getByText('메인메뉴', { exact: false }).last().click({ timeout: 5000 });
+  await page.getByText(/메인 ?메뉴/).last().click({ timeout: 5000 });
   await sleep(3000);
   check('나가기 확인창이 뜨고, 수락하면 모드 고르는 화면(/multi)으로 돌아간다',
     dialogs.length === 1 && new URL(page.url()).pathname === '/multi', new URL(page.url()).pathname);

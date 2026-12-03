@@ -1,6 +1,7 @@
 // src/data/maps.ts
 
 import { MapData } from "../types/game";
+import { obstacleTileSet } from "./mapObstacles";
 
 const T = 64;
 
@@ -12,10 +13,10 @@ export const MAPS: MapData[] = [
     difficulty: "easiest",
     description: "폭이 1줄(실제 3칸)인 기본 맵입니다. 화력 집중이 용이합니다.",
     backgroundType: "grass",
-    backgroundImage: "/images/maps/easiest_straight.webp",
+    backgroundImage: "/images/maps/easiest_straight-v3.webp",
     teraTiles: [
       { type: "fire", spots: [{ x: 5, y: 3 }, { x: 9, y: 3 }, { x: 3, y: 5 }] },
-      { type: "water", spots: [{ x: 10, y: 5 }, { x: 12, y: 3 }, { x: 6, y: 5 }] },
+      { type: "water", spots: [{ x: 10, y: 5 }, { x: 11, y: 6 }, { x: 6, y: 5 }] }, // (12,3)은 출구 금지 구역이라 놓을 수 없었다
     ],
     spawns: [{ x: -T, y: 4.5 * T }],
     objectives: [{ x: 16 * T, y: 4.5 * T }],
@@ -34,7 +35,7 @@ export const MAPS: MapData[] = [
     difficulty: "easy",
     description: "맵 외곽을 순환합니다. 타워를 배치할 내부 공간이 한정됩니다.",
     backgroundType: "grass",
-    backgroundImage: "/images/maps/easy_loop.webp",
+    backgroundImage: "/images/maps/easy_loop-v3.webp",
     teraTiles: [{ type: "water", spots: [{ x: 7, y: 2 }, { x: 9, y: 2 }, { x: 4, y: 7 }] }],
     spawns: [{ x: -T, y: 1.5 * T }],
     objectives: [{ x: -T, y: 3.5 * T }], // 스폰 바로 아래가 골인
@@ -58,7 +59,7 @@ export const MAPS: MapData[] = [
     description:
       "기본 경로는 매우 깁니다. 중앙에 타워를 배치해 적의 경로를 바꾸세요.",
     backgroundType: "water",
-    backgroundImage: "/images/maps/extreme_aggro_shortcut.webp",
+    backgroundImage: "/images/maps/extreme_aggro_shortcut-v3.webp",
     teraTiles: [{ type: "electric", spots: [{ x: 6, y: 7 }, { x: 8, y: 7 }, { x: 11, y: 4 }] }],
     spawns: [{ x: -T, y: 1.5 * T }],
     objectives: [{ x: 16 * T, y: 1.5 * T }],
@@ -83,7 +84,7 @@ export const MAPS: MapData[] = [
     difficulty: "medium",
     description: "경로가 길게 굽이쳐, 타워가 공격할 수 있는 시간이 깁니다.",
     backgroundType: "cave",
-    backgroundImage: "/images/maps/medium_multi_s.webp",
+    backgroundImage: "/images/maps/medium_multi_s-v3.webp",
     teraTiles: [{ type: "ground", spots: [{ x: 7, y: 4 }, { x: 4, y: 2 }, { x: 10, y: 4 }] }],
     spawns: [{ x: -T, y: 1.5 * T }],
     objectives: [{ x: 16 * T, y: 8.5 * T }],
@@ -108,8 +109,8 @@ export const MAPS: MapData[] = [
     difficulty: "medium",
     description: "두 갈래의 길이 중앙에서 합쳐집니다. 초반 방어가 중요합니다.",
     backgroundType: "desert",
-    backgroundImage: "/images/maps/medium_merge.webp",
-    teraTiles: [{ type: "water", spots: [{ x: 9, y: 3 }, { x: 3, y: 3 }, { x: 9, y: 5 }] }],
+    backgroundImage: "/images/maps/medium_merge-v3.webp",
+    teraTiles: [{ type: "water", spots: [{ x: 9, y: 3 }, { x: 4, y: 3 }, { x: 9, y: 5 }] }], // (3,3)은 입구 금지 구역이라 놓을 수 없었다
     spawns: [
       { x: -T, y: 2.5 * T },
       { x: -T, y: 7.5 * T },
@@ -138,7 +139,7 @@ export const MAPS: MapData[] = [
     difficulty: "hard",
     description: "중앙의 넓은 통로(폭 3칸)로 적이 지나갑니다. 딜로스에 주의하세요.",
     backgroundType: "grass",
-    backgroundImage: "/images/maps/hard_straight_wide.webp",
+    backgroundImage: "/images/maps/hard_straight_wide-v3.webp",
     teraTiles: [
       { type: "fire", spots: [{ x: 8, y: 2 }, { x: 4, y: 2 }, { x: 11, y: 2 }] },
       { type: "grass", spots: [{ x: 8, y: 6 }, { x: 4, y: 6 }, { x: 11, y: 6 }] },
@@ -176,7 +177,7 @@ export const MAPS: MapData[] = [
     difficulty: "hard",
     description: "두 경로가 완전히 분리되어, 양쪽을 따로 방어해야 합니다.",
     backgroundType: "snow",
-    backgroundImage: "/images/maps/hard_dual_path.webp",
+    backgroundImage: "/images/maps/hard_dual_path-v3.webp",
     teraTiles: [
       { type: "fire", spots: [{ x: 8, y: 2 }, { x: 4, y: 2 }, { x: 11, y: 2 }] },
       { type: "ice", spots: [{ x: 8, y: 7 }, { x: 4, y: 7 }, { x: 11, y: 7 }] },
@@ -208,7 +209,7 @@ export const MAPS: MapData[] = [
     difficulty: "expert",
     description: "네 방향에서 적들이 생성되어 중앙으로 돌격합니다.",
     backgroundType: "cave",
-    backgroundImage: "/images/maps/extreme_central.webp",
+    backgroundImage: "/images/maps/extreme_central-v3.webp",
     teraTiles: [
       { type: "fighting", spots: [{ x: 5, y: 3 }, { x: 3, y: 5 }, { x: 11, y: 5 }] },
       { type: "fighting", spots: [{ x: 9, y: 5 }, { x: 11, y: 3 }, { x: 5, y: 5 }] },
@@ -272,6 +273,7 @@ const pathTilesOf = (map: MapData): Set<string> => {
 // 길에서 가장 먼 비-길 타일 n개(멀티소스 BFS, 8방향). 서로 Chebyshev≥2로 떨어지게 고른다.
 const farthestTilesFromPath = (map: MapData, n: number): { x: number; y: number }[] => {
   const path = pathTilesOf(map);
+  const blocked = obstacleTileSet(map.id);
   const dist = new Map<string, number>();
   const q: { x: number; y: number }[] = [];
   for (const k of path) { const [x, y] = k.split('-').map(Number); dist.set(k, 0); q.push({ x, y }); }
@@ -291,6 +293,7 @@ const farthestTilesFromPath = (map: MapData, n: number): { x: number; y: number 
   for (let ty = 0; ty < FAC_MAP_H; ty++) for (let tx = 0; tx < FAC_MAP_W; tx++) {
     const k = `${tx}-${ty}`;
     if (path.has(k)) continue;
+    if (blocked.has(k)) continue; // 나무·바위 위에 시설을 세우지 않는다
     cands.push({ x: tx, y: ty, d: dist.get(k) ?? Infinity });
   }
   if (cands.length === 0) return [];
@@ -331,6 +334,12 @@ export const mapThumbnail = (map?: MapData): string =>
  */
 export const mapThumbnailById = (mapId: string): string => mapThumbnail(getMapById(mapId));
 
+/**
+ * id로 맵 배경(원본 해상도) 경로 얻기 — 스토리 연출·메뉴 배경처럼 mapId만 들고 있는 곳용.
+ * 배경 파일명에 판 번호(-v2)가 붙어 있어 화면마다 경로를 조립하면 교체 때 반드시 누락된다.
+ */
+export const mapBackgroundById = (mapId: string): string => getMapById(mapId)?.backgroundImage ?? '';
+
 const _facilityCache = new Map<string, { shopTiles: { x: number; y: number }[]; contestTiles: { x: number; y: number }[] }>();
 
 /** 시설 타일 = 길에서 가장 먼 두 칸(가장 먼 칸=프렌들리숍, 그다음=콘테스트 홀). 맵별 1회 계산 캐시. */
@@ -365,12 +374,13 @@ export const activeTeraTiles = (
 };
 
 // ─── 자유 배치 가능 타일 ───────────────────────────────────────────────────────
-// 자유배치 규칙: 길 타일과 입출구 3칸 keepout만 제외하면 어디든 배치 가능
+// 자유배치 규칙: 길 타일·배경 장애물 칸(data/mapObstacles)·입출구 3칸 keepout을 제외하면 어디든 배치 가능
 // (일직선 3연속 제약은 호출부에서 별도 처리).
 // GameCanvas의 buildableTileSet과 동일 규칙을 단일 소스로 공유한다.
 export const getBuildableTiles = (map?: MapData): { x: number; y: number }[] => {
   if (!map) return [];
   const path = pathTilesOf(map);
+  const blocked = obstacleTileSet(map.id);
   const clampT = (p: { x: number; y: number }) => ({
     tx: Math.max(0, Math.min(FAC_MAP_W - 1, Math.floor(p.x / T))),
     ty: Math.max(0, Math.min(FAC_MAP_H - 1, Math.floor(p.y / T))),
@@ -383,6 +393,7 @@ export const getBuildableTiles = (map?: MapData): { x: number; y: number }[] => 
   for (let ty = 0; ty < FAC_MAP_H; ty++) {
     for (let tx = 0; tx < FAC_MAP_W; tx++) {
       if (path.has(`${tx}-${ty}`)) continue;
+      if (blocked.has(`${tx}-${ty}`)) continue; // 배경 장애물(나무·바위·물…) 칸
       if (endpoints.some(e => Math.max(Math.abs(tx - e.tx), Math.abs(ty - e.ty)) < 3)) continue;
       out.push({ x: tx, y: ty });
     }

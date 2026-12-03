@@ -16,6 +16,7 @@
 // 메뉴 버튼에 점(dot)을 띄운다. hasUnreadPatchNotes()가 그 판정을 한다.
 
 import React from 'react';
+import { useModalEscape } from '../../hooks/useModalEscape';
 import styled from 'styled-components';
 import {
   ModalOverlay, ModalBox, ModalHeader, ModalTitle, ModalCloseBtn, ModalScrollBody,
@@ -44,6 +45,21 @@ type PatchNote = {
 };
 
 export const PATCH_NOTES: PatchNote[] = [
+  {
+    id: 'v3_3', version: 'v3.3', date: '2026-12-04',
+    items: [
+      { kind: 'changed', key: 'mapArt' },
+      { kind: 'added',   key: 'obstacles' },
+      { kind: 'changed', key: 'gameLayout' },
+      { kind: 'changed', key: 'motion' },
+      { kind: 'added',   key: 'reducedMotion' },
+      { kind: 'changed', key: 'screens' },
+      { kind: 'added',   key: 'escClose' },
+      { kind: 'fixed',   key: 'gridSetting' },
+      { kind: 'fixed',   key: 'damageSetting' },
+      { kind: 'fixed',   key: 'teraTiles' },
+    ],
+  },
   {
     id: 'v3_2', version: 'v3.2', date: '2026-12-03',
     items: [
@@ -149,6 +165,7 @@ const KIND_GLYPH: Record<PatchKind, string> = {
 };
 
 export const PatchNotes: React.FC<PatchNotesProps> = ({ onClose }) => {
+  useModalEscape(onClose); // ESC 로 닫기(맨 위 모달만)
   const { t } = useTranslation();
 
   // 열자마자 읽음 처리 — 스크롤을 끝까지 안 내려도 "봤다"로 취급한다.

@@ -8,27 +8,26 @@ import { useTranslation } from "../../i18n";
 import { useGameStore } from "../../store/gameStore";
 import { SPECIAL_SYNERGY_DEFS, getSpecialSynergyName, getSynergyDescription } from "../../utils/synergyManager";
 import { Emoji } from "../shared/Emoji";
+import { TypeBadge } from "../shared/TypeBadge";
 import { C, FONT, ICON, SP, SCALE } from "../../styles/tokens";
 import { win, winThin, pixelText, pixelBold, type WinColor } from "../../styles/pixel";
 
-const TYPE_ICON_API_BASE = "https://www.serebii.net/pokedex-bw/type/";
-
-const getSynergyStyle = (
+export const getSynergyStyle = (
   id: string,
   t: (key: string, params?: { [key: string]: string | number }) => string
 ) => {
   const [type, value] = id.split(":");
   if (type === "type") {
-    return { icon: null, imageUrl: `${TYPE_ICON_API_BASE}${value}.gif`, name: t(`types.${value}`) };
+    return { icon: null, typeKey: value, name: t(`types.${value}`) };
   }
   if (type === "gen") {
-    return { icon: "G" + value, imageUrl: null, name: t("synergy.genName", { gen: value }) };
+    return { icon: "G" + value, typeKey: null, name: t("synergy.genName", { gen: value }) };
   }
   if (type === "special") {
     const def = SPECIAL_SYNERGY_DEFS.find(d => d.id === id);
-    return { icon: def?.icon ?? "⭐", imageUrl: null, name: getSpecialSynergyName(id, t, def?.name) };
+    return { icon: def?.icon ?? "⭐", typeKey: null, name: getSpecialSynergyName(id, t, def?.name) };
   }
-  return { icon: "?", imageUrl: null, name: id };
+  return { icon: "?", typeKey: null, name: id };
 };
 
 interface Props {
@@ -80,8 +79,8 @@ export const SynergyTracker: React.FC<Props> = ({ embedded = false }) => {
               $isSpecial={isSpecial}
               onMouseEnter={() => setHoveredSynergy(syn)}
             >
-              {si.imageUrl ? (
-                <SynImage src={si.imageUrl} alt={si.name} />
+              {si.typeKey ? (
+                <SynTypeSlot><TypeBadge type={si.typeKey} variant="swatch" /></SynTypeSlot>
               ) : (
                 <SynIcon $isSpecial={isSpecial}><Emoji glyph={si.icon ?? undefined} size={16} /></SynIcon>
               )}
@@ -118,8 +117,8 @@ export const SynergyTracker: React.FC<Props> = ({ embedded = false }) => {
                 $isSpecial={isSpecial}
                 onMouseEnter={() => setHoveredSynergy(syn)}
               >
-                {si.imageUrl ? (
-                  <SynImage src={si.imageUrl} alt={si.name} />
+                {si.typeKey ? (
+                  <SynTypeSlot><TypeBadge type={si.typeKey} variant="swatch" /></SynTypeSlot>
                 ) : (
                   <SynIcon $isSpecial={isSpecial}><Emoji glyph={si.icon ?? undefined} size={16} /></SynIcon>
                 )}
@@ -193,7 +192,7 @@ const EmptyHint = styled.p`
  * 조합이 있었다. 디자인 시스템 원칙 ①(채움은 고정, 테마는 테두리만)에 따라
  * 등급은 창틀 색 하나로만 표현한다.
  */
-const levelColor = (level: number, isSpecial: boolean): WinColor => {
+export const levelColor = (level: number, isSpecial: boolean): WinColor => {
   if (isSpecial) {
     if (level >= 4) return 'gold';
     if (level >= 3) return 'purple';
@@ -205,7 +204,7 @@ const levelColor = (level: number, isSpecial: boolean): WinColor => {
   return 'plain';
 };
 
-const SynItem = styled.div<{ $level: number; $isSpecial: boolean }>`
+export const SynItem = styled.div<{ $level: number; $isSpecial: boolean }>`
   ${p => winThin(levelColor(p.$level, p.$isSpecial))}
   display: flex; align-items: center; gap: ${SP.sm};
   padding: ${SP.xs} ${SP.xs} ${SP.xs} 0;
@@ -223,23 +222,24 @@ const SynIcon = styled.div<{ $isSpecial?: boolean }>`
   ${lMedia.phone} { width: 32px; }
 `;
 
-const SynImage = styled.img`
-  width: 44px; height: 14px; flex-shrink: 0;
-  object-fit: contain; align-self: center;
+/** 타입 시너지의 아이콘 칸 — 이름이 바로 옆에 있으니 색 견본만 둔다(영문 GIF 대신). */
+const SynTypeSlot = styled.div`
+  width: 44px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
   ${lMedia.phone} { width: 32px; }
 `;
 
-const SynInfo = styled.div`
+export const SynInfo = styled.div`
   display: flex; flex-direction: column; overflow: hidden; min-width: 0;
 `;
 
-const SynName = styled.div`
+export const SynName = styled.div`
   ${pixelBold}
   font-size: ${FONT.sm}; color: ${C.text};
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 `;
 
-const SynDesc = styled.div`
+export const SynDesc = styled.div`
   font-size: ${FONT.sm}; color: ${C.textDim};
   word-break: keep-all;
 `;

@@ -199,16 +199,6 @@ export interface Projectile {
   attackerId?: string;
 }
 
-export interface DamageNumber {
-  id: string;
-  value: number;
-  position: Position;
-  isCrit: boolean;
-  isMiss?: boolean;
-  effectiveness?: number;  // 타입 상성 배율 (0.1 / 0.5 / 1 / 2 / 4)
-  lifetime: number;
-}
-
 export interface Item {
   id: string;
   name: string;
@@ -310,7 +300,6 @@ export interface GameState {
   towers: GamePokemon[];
   enemies: Enemy[];
   projectiles: Projectile[];
-  damageNumbers: DamageNumber[];
   isWaveActive: boolean;
   isPaused: boolean;
   gameOver: boolean;

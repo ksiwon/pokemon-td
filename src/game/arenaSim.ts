@@ -98,6 +98,32 @@ export interface DmgResult {
   isMiss: boolean;        // 명중 실패 여부 (accuracy 판정)
   isAOE: boolean;         // 선택된 기술이 광역 기술인지
   drainPercent?: number;  // 기술의 흡혈 비율 (move.effect.drainPercent)
+  /** 연출용 — 고른 기술의 타입·분류(결과 계산엔 쓰지 않는다). */
+  moveType?: string;
+  damageClass?: 'physical' | 'special';
+}
+
+/**
+ * 연출용 공격 기록 — 화면이 공격 모션·투사체·피격을 그리는 데만 쓴다.
+ * 순수 출력이라 난수를 소비하지 않는다(결정론·양측 동기화와 무관).
+ */
+export interface ArenaAttackEvent {
+  attackerId: string;
+  targetId: string;
+  moveType: string;
+  damageClass: 'physical' | 'special';
+  isMiss: boolean;
+  isCrit: boolean;
+  isAOE: boolean;
+  effectiveness: number;
+  splashIds: string[];
+  faintedIds: string[];
+  /**
+   * 이 공격이 만든 플로트 텍스트의 범위 — 같은 틱 결과의 floats[floatStart, floatEnd).
+   * 화면이 숫자를 '그 공격이 닿는 순간'에 맞춰 띄우는 데만 쓴다.
+   */
+  floatStart: number;
+  floatEnd: number;
 }
 
 /**
@@ -161,7 +187,7 @@ export function calcDmg(a: Unit, d: Unit, rng: () => number): DmgResult {
   // r6를 항상 소비하므로 miss여도 r1~r5 계산은 완료된 뒤 판정
   const isMiss = r6 > (accuracy / 100);
   if (isMiss) {
-    return { damage: 0, isCrit: false, isStab: false, effectiveness: 1, isMiss: true, isAOE: false };
+    return { damage: 0, isCrit: false, isStab: false, effectiveness: 1, isMiss: true, isAOE: false, moveType, damageClass };
   }
 
   // 물리/특수 구분: 기술의 damageClass에 따라 공/방 스탯 선택
@@ -222,6 +248,8 @@ export function calcDmg(a: Unit, d: Unit, rng: () => number): DmgResult {
     isMiss: false,
     isAOE,
     drainPercent,
+    moveType,
+    damageClass,
   };
 }
 
@@ -398,18 +426,24 @@ export function simulateTick(
   rng: () => number,
   /** 행동 순서 tiebreak 시드 — 양쪽 클라이언트가 공유하는 battleSeed를 넘긴다. */
   seed = 0,
-): { units: Unit[]; floats: FloatTxt[]; done: boolean } {
+): {
+  units: Unit[]; floats: FloatTxt[]; done: boolean; events: ArenaAttackEvent[];
+  /** 연출용 — 이번 틱에 화상·독 지속 피해로 쓰러진 유닛(공격 기록이 없어 따로 알린다). 순수 출력. */
+  diedIds: string[];
+} {
   const next = units.map(u => ({ ...u, isAtk: false, isHit: false }));
   const alive = (u: Unit) => !u.fainted && u.hp > 0 && u.x >= 0;
   const myAlive = next.filter(u => u.team === 'my' && alive(u));
   const oppAlive = next.filter(u => u.team === 'opp' && alive(u));
 
   if (myAlive.length === 0 || oppAlive.length === 0) {
-    return { units: next, floats: [], done: true };
+    return { units: next, floats: [], done: true, events: [], diedIds: [] };
   }
 
   const canonicalOrder = buildCanonicalOrder(next, myPosition, seed);
   const floats: FloatTxt[] = [];
+  const events: ArenaAttackEvent[] = [];
+  const diedIds: string[] = [];
   let floatSeq = 0;
 
   // ── [FIX-5] 상태이상 틱 처리 (매 틱마다 적용) ──────────────────
@@ -422,7 +456,7 @@ export function simulateTick(
       // 번 1/16 HP/초, 독 1/8 HP/초 — 초당 비율은 DOT_PER_SECOND가 단일 출처(AI서비스와 공유)
       const tickDmg = Math.max(1, Math.floor(unit.maxHp * DOT_PER_SECOND[se.type]! / FPS));
       unit.hp = Math.max(0, unit.hp - tickDmg);
-      if (unit.hp <= 0) unit.fainted = true;
+      if (unit.hp <= 0) { unit.fainted = true; diedIds.push(unit.id); }
     }
 
     // 지속 시간 감소
@@ -490,6 +524,13 @@ export function simulateTick(
               damage: dmg, isCrit, effectiveness: eff, statusInflicted,
               isMiss, isAOE, drainPercent,
             } = result;
+            const ev: ArenaAttackEvent = {
+              attackerId: unit.id, targetId: t2.id,
+              moveType: result.moveType ?? 'normal', damageClass: result.damageClass ?? 'physical',
+              isMiss, isCrit, isAOE, effectiveness: eff, splashIds: [], faintedIds: [],
+              floatStart: floats.length, floatEnd: floats.length,
+            };
+            events.push(ev);
 
             // ── 명중 실패 (accuracy) ─────────────────────────────────
             if (isMiss) {
@@ -514,7 +555,8 @@ export function simulateTick(
                   if (spTarget && alive(spTarget)) {
                     spTarget.hp = Math.max(0, spTarget.hp - splashDmg);
                     spTarget.isHit = true;
-                    if (spTarget.hp <= 0) spTarget.fainted = true;
+                    ev.splashIds.push(spTarget.id);
+                    if (spTarget.hp <= 0) { spTarget.fainted = true; ev.faintedIds.push(spTarget.id); }
                     floats.push({
                       id: ++floatSeq,
                       text: `-${splashDmg}`,
@@ -529,7 +571,7 @@ export function simulateTick(
               // ── 메인 타겟 데미지 ──────────────────────────────────
               t2.hp = Math.max(0, t2.hp - dmg);
               t2.isHit = true;
-              if (t2.hp <= 0) t2.fainted = true;
+              if (t2.hp <= 0) { t2.fainted = true; ev.faintedIds.push(t2.id); }
 
               // 플로트 텍스트: 색상으로만 상성 표현 (텍스트 멘트 없음)
               // 크리티컬 + 약점 > 크리티컬 > 4배 > 2배 > 반감 > 무효 > 보통(팀 기준)
@@ -583,6 +625,7 @@ export function simulateTick(
                 });
               }
             } // end !isMiss
+            ev.floatEnd = floats.length;
           }
         } else {
           // 마비로 행동 불가
@@ -606,5 +649,5 @@ export function simulateTick(
     }
   }
 
-  return { units: next, floats, done: false };
+  return { units: next, floats, done: false, events, diedIds };
 }

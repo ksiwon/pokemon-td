@@ -1,6 +1,7 @@
 // src/data/achievements.ts
 import { Achievement, AchievementTier, TIER_POINTS } from '../types/game';
 import { SPECIAL_SYNERGY_DEFS } from '../utils/synergyManager';
+import { TIER_RAMP } from '../styles/tokens';
 
 export type AchievementCategory =
   | 'wave'
@@ -214,9 +215,9 @@ const fixedAchievements: AchievementWithCategory[] = [
 
   // ══════════════════ 💰 경제 (ECONOMY) ══════════════════
   // 골드 수급은 매판 반복 → Bronze~Silver
-  mkAch({ id: 'money5k',   name: '알뜰살뜰',    description: '한 게임에서 총 5,000원 획득',    icon: '💰', category: 'economy', condition: 'money', target: 5000,   tier: 'bronze' }),
-  mkAch({ id: 'money20k',  name: '부자',         description: '한 게임에서 총 20,000원 획득',   icon: '💎', category: 'economy', condition: 'money', target: 20000,  tier: 'silver' }),
-  mkAch({ id: 'money50k',  name: '재벌',         description: '한 게임에서 총 50,000원 획득',   icon: '🤑', category: 'economy', condition: 'money', target: 50000,  tier: 'gold',   hidden: true }),
+  mkAch({ id: 'money5k',   name: '알뜰살뜰',    description: '한 게임에서 총 5,000G 획득',    icon: '💰', category: 'economy', condition: 'money', target: 5000,   tier: 'bronze' }),
+  mkAch({ id: 'money20k',  name: '부자',         description: '한 게임에서 총 20,000G 획득',   icon: '💎', category: 'economy', condition: 'money', target: 20000,  tier: 'silver' }),
+  mkAch({ id: 'money50k',  name: '재벌',         description: '한 게임에서 총 50,000G 획득',   icon: '🤑', category: 'economy', condition: 'money', target: 50000,  tier: 'gold',   hidden: true }),
   mkAch({ id: 'sell5',     name: '거래 입문',    description: '포켓몬 5마리 판매',              icon: '🏪', category: 'economy', condition: 'sell',  target: 5,      tier: 'bronze' }),
   mkAch({ id: 'sell20',    name: '거래의 달인',  description: '포켓몬 20마리 판매',             icon: '📈', category: 'economy', condition: 'sell',  target: 20,     tier: 'silver' }),
   mkAch({ id: 'sell50',    name: '포켓몬 브로커',description: '포켓몬 50마리 판매',             icon: '🏦', category: 'economy', condition: 'sell',  target: 50,     tier: 'gold',   hidden: true }),
@@ -342,14 +343,19 @@ export const ACHIEVEMENT_CATEGORIES: Record<AchievementCategory, { label: string
   synergy:   { label: '시너지',     icon: '🔥' },
   challenge: { label: '도전',       icon: '🎯' },
   story:     { label: '스토리',     icon: '📖' },
-  multi:     { label: '멀티플레이', icon: '👥' },
+  multi:     { label: '멀티 플레이', icon: '👥' },
 };
 
 // ─── 티어 메타데이터 ──────────────────────────────────────────────────────────
-export const TIER_META: Record<string, { label: string; color: string; bg: string; border: string }> = {
-  bronze:    { label: '🥉 Bronze',    color: '#cd7f32', bg: 'rgba(205,127,50,0.10)', border: 'rgba(205,127,50,0.40)' },
-  silver:    { label: '🥈 Silver',    color: '#c0c0c0', bg: 'rgba(192,192,192,0.10)', border: 'rgba(192,192,192,0.40)' },
-  gold:      { label: '🥇 Gold',      color: '#FFD700', bg: 'rgba(255,215,0,0.10)',   border: 'rgba(255,215,0,0.45)'   },
-  diamond:   { label: '💎 Diamond',   color: '#b9f2ff', bg: 'rgba(185,242,255,0.10)', border: 'rgba(185,242,255,0.45)' },
-  legendary: { label: '👑 Legendary', color: '#ff80ff', bg: 'rgba(255,128,255,0.10)', border: 'rgba(255,128,255,0.45)' },
+//
+// 색은 tokens.ts 의 TIER_RAMP(UI 팔레트와 같은 값), 이름은 번역 `achievementsPanel.tier.<티어>`.
+// 예전엔 '👑 Legendary' 같은 영문 라벨 + 이모지 문자열과 팔레트 밖 색(#FFD700 · #ff80ff …)을
+// 여기 들고 있어, 한글 업적 창에 영문 머리글과 컬러 이모지가 그대로 찍혔다.
+// `label` 은 번역이 없을 때의 폴백, `icon` 은 <Emoji> 로 감싸 lucide 로 그린다.
+export const TIER_META: Record<string, { label: string; icon: string; color: string }> = {
+  bronze:    { label: 'Bronze',    icon: '🥉', color: TIER_RAMP.bronze },
+  silver:    { label: 'Silver',    icon: '🥈', color: TIER_RAMP.silver },
+  gold:      { label: 'Gold',      icon: '🥇', color: TIER_RAMP.gold },
+  diamond:   { label: 'Diamond',   icon: '💎', color: TIER_RAMP.diamond },
+  legendary: { label: 'Legendary', icon: '👑', color: TIER_RAMP.legendary },
 };

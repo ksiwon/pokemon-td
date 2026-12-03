@@ -6,7 +6,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import styled, { css, keyframes } from 'styled-components';
 import { useNavigate } from 'react-router-dom';
 import { AEGIS_STORY_CHAPTERS, StoryChapter } from '../../data/storyChapters';
-import { Screen, ScreenBackBtn, SectionLabel } from '../shared/screen';
+import { Screen, ScreenBack, ScreenTitle, ScreenTopBar, SectionLabel, GEAR_CLEARANCE } from '../shared/screen';
 import { SpritePortrait } from '../shared/scene';
 import {
   storyProgressService,
@@ -18,7 +18,7 @@ import { media, lMedia } from '../../utils/responsive.utils';
 import { StoryOpening } from './StoryOpening';
 import { useTranslation } from '../../i18n';
 import { C, FONT, SP, SCALE, TYPE_COLOR, ICON } from '../../styles/tokens';
-import { winThin, btn, sunken, hudBar, backdrop, pixelBold, shadowLg, focusRing } from '../../styles/pixel';
+import { winThin, btn, sunken, backdrop, pixelBold, shadowLg, focusRing } from '../../styles/pixel';
 
 export interface StoryStartData {
   mapId: string;
@@ -247,7 +247,7 @@ export const StorySelector: React.FC<StorySelectorProps> = ({ onStart }) => {
   return (
     <Root>
       <Header $visible={!showIntro}>
-        <BackBtn onClick={() => navigate('/')}>←<span className="back-text"> {t('common.back')}</span></BackBtn>
+        <ScreenBack onClick={() => navigate('/')} label={t('common.back')} />
         <HeaderCenter>
           <PageTitle>{t('storyUI.worldTitle')}</PageTitle>
           <PageSubtitle>{t('storyUI.worldSub')}</PageSubtitle>
@@ -307,7 +307,7 @@ export const StorySelector: React.FC<StorySelectorProps> = ({ onStart }) => {
                   }}
                   $unlocked={unlocked}
                 >
-                  {!unlocked && <LockIcon><Emoji glyph="🔒" size={16} /></LockIcon>}
+                  {!unlocked && <LockIcon><Emoji glyph="🔒" size={ICON.lg} color={C.textDim} /></LockIcon>}
                   {cp.cleared && <ClearedBadge>{t('storyUI.badgeClear')}</ClearedBadge>}
                   {isSuggested && !cp.cleared && (
                     <SuggestedBadge $accent={ch.theme.primary}>
@@ -319,7 +319,7 @@ export const StorySelector: React.FC<StorySelectorProps> = ({ onStart }) => {
                 {/* Card body */}
                 <CardBody>
                   <CardMeta>
-                    <ChapterNum $accent={ch.theme.primary}>
+                    <ChapterNum $accent={unlocked ? ch.theme.primary : C.textDim}>
                       {t('storyUI.chapterShort', { n: ch.chapterNumber })}
                     </ChapterNum>
                     <LocationTag>{chLoc(ch).split('·')[0].trim()}</LocationTag>
@@ -392,19 +392,12 @@ const introPulse = keyframes`
 `;
 
 /** 카드 위에 얹는 배지(클리어·추천) 공통 바탕. */
-/** 좁은 화면에서는 글자를 접고 화살표만 남긴다. */
-const BackBtn = styled(ScreenBackBtn)`
-  .back-text {
-    ${media.mobile} { display: none; }
-  }
-`;
-
 const badgeBase = css`
   ${pixelBold}
   position: absolute;
   top: ${SP.xs};
   left: ${SP.xs};
-  border: 2px solid ${C.ink};
+  border: ${SCALE}px solid ${C.ink};
   font-size: ${FONT.sm};
   line-height: 1.3;
   padding: ${SP.xs} ${SP.sm};
@@ -430,20 +423,10 @@ const Root = styled(Screen)`
   position: relative;
 `;
 
-const Header = styled.header<{ $visible: boolean }>`
-  ${hudBar}
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: ${SP.md};
-  padding: ${SP.sm} ${SP.lg};
-  position: relative;
-  z-index: 10;
+/* 상단 바는 공용 껍데기(ScreenTopBar) — 여백·반응형 단계가 다른 라우트 화면과 같다.
+   예전엔 이 화면만 따로 선언해 제목이 12px(다른 화면 16px)이었다. 인트로 동안만 숨긴다. */
+const Header = styled(ScreenTopBar)<{ $visible: boolean }>`
   opacity: ${p => (p.$visible ? 1 : 0)};
-
-  ${media.mobile}   { padding: ${SP.xs} ${SP.sm}; gap: ${SP.sm}; }
-  ${lMedia.tablet}  { padding: ${SP.xs} ${SP.md}; }
-  ${lMedia.phoneSm} { padding: ${SP.xs} ${SP.sm}; gap: ${SP.xs}; }
 `;
 
 const HeaderCenter = styled.div`
@@ -452,13 +435,7 @@ const HeaderCenter = styled.div`
   min-width: 0;
 `;
 
-const PageTitle = styled.h1`
-  ${pixelBold}
-  font-size: ${FONT.sm};
-  color: ${C.gold};
-  margin: 0;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-`;
+const PageTitle = ScreenTitle;
 
 const PageSubtitle = styled.div`
   font-size: ${FONT.sm};
@@ -474,8 +451,11 @@ const ProgressSummary = styled.div`
   flex-shrink: 0;
 `;
 
-/** 숫자와 라벨을 세로로 묶기만 하는 칸. */
-const ProgressStat = styled.div``;
+/** 「0 / 8 클리어」를 한 줄로 — 예전엔 숫자만 윗줄에 떠 있어 라벨과 끝이 어긋났다. */
+const ProgressStat = styled.div`
+  display: flex; align-items: baseline; gap: ${SP.xs};
+  white-space: nowrap;
+`;
 
 const ProgressNum = styled.div`
   ${pixelBold}
@@ -531,11 +511,13 @@ const ChapterList = styled.div`
   padding: ${SP.lg};
   ${scrollArea}
 
-  @media (max-width: 900px) { padding: ${SP.md}; overflow-y: visible; }
+  /* 한 단으로 쌓이는 화면에서는 이 목록이 화면 끝까지 내려간다 — 오른쪽 아래 떠 있는
+     설정 버튼이 마지막 카드 모서리를 덮지 않게 아래를 비운다(ScreenBody 와 같은 값). */
+  @media (max-width: 900px) { padding: ${SP.md} ${SP.md} ${GEAR_CLEARANCE}px; overflow-y: visible; }
   @media (min-width: 701px) and (max-width: 1024px) and (orientation: landscape) {
     padding: ${SP.md}; overflow-y: auto;
   }
-  ${lMedia.phoneSm} { padding: ${SP.sm}; overflow-y: visible; }
+  ${lMedia.phoneSm} { padding: ${SP.sm} ${SP.sm} ${GEAR_CLEARANCE}px; overflow-y: visible; }
 `;
 
 const ChapterCard = styled.div<{
@@ -546,9 +528,10 @@ const ChapterCard = styled.div<{
   margin-bottom: ${SP.sm};
   overflow: hidden;
   cursor: ${p => (p.$unlocked ? 'pointer' : 'not-allowed')};
-  opacity: ${p => (p.$unlocked ? 1 : 0.45)};
   position: relative;
-  background: ${C.panel};
+  /* 잠긴 챕터는 한 단 파인 면으로 물러난다. 예전엔 카드째 opacity 0.45 라 그 안의 흐린 글자가
+     2.1:1 까지 떨어져 읽히지 않았다. 지금은 면만 낮추고 글자는 textDim(파인 면 위 5.67:1). */
+  background: ${p => (p.$unlocked ? C.panel : C.panelSunk)};
   border: ${SCALE}px solid ${C.ink};
   box-shadow: inset 0 0 0 ${SCALE}px
     ${p => (p.$selected || p.$suggested ? p.$accent : C.divider)};

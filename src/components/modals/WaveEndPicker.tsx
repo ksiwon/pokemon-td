@@ -3,6 +3,7 @@
 
 import React, { useState } from 'react';
 import styled, { css } from 'styled-components';
+import { ChevronLeft } from 'lucide-react';
 import { ModalOverlay, MODAL_ACCENT, ModalPlainBox, ModalPlainHeader } from '../shared/modal.styles';
 import { Emoji } from '../shared/Emoji';
 import { media, lMedia } from '../../utils/responsive.utils';
@@ -11,7 +12,7 @@ import { useGameStore } from '../../store/gameStore';
 import { Item } from '../../types/game';
 import { multiplayerService } from '../../services/MultiplayerService';
 import { showToast } from '../shared/Toast';
-import { C, FONT, SP } from '../../styles/tokens';
+import { C, FONT, ICON, SP } from '../../styles/tokens';
 import { win, btn, pixelBold, cursorMark, cursorOn, shadowLg, focusRing } from '../../styles/pixel';
 
 // 싱글플레이에서만 isPaused:false 해제 (멀티플레이는 BattlePhaseUI가 관리)
@@ -120,12 +121,12 @@ export const WaveEndPicker: React.FC = () => {
                   <TowerName>{tower.displayName}</TowerName>
                   <TowerInfo>Lv.{tower.level}</TowerInfo>
                   <TowerInfo>HP: {Math.floor(tower.currentHp)}/{tower.maxHp}</TowerInfo>
-                  {tower.isFainted && <FaintedLabel>{t('manager.fainted')}</FaintedLabel>}
+                  {tower.isFainted && <FaintedLabel><Emoji glyph="💀" size={ICON.sm} color={C.red} /> {t('manager.fainted')}</FaintedLabel>}
                 </TowerCard>
               );
             })}
           </TowerGrid>
-          <CancelBtn onClick={handleCancelTarget}>← {t('common.back')}</CancelBtn>
+          <CancelBtn onClick={handleCancelTarget}><ChevronLeft size={ICON.md} aria-hidden /> {t('common.back')}</CancelBtn>
         </ModalPlainBox>
       </ModalOverlay>
     );
@@ -245,14 +246,15 @@ const TowerImg = styled.img`
 `;
 const TowerName = styled.h4`
   ${pixelBold}
-  font-size: ${FONT.sm}; margin: ${SP.xs} 0; color: ${C.blue};
+  font-size: ${FONT.sm}; margin: ${SP.xs} 0; color: ${C.text};
 `;
 const TowerInfo = styled.p`
   font-size: ${FONT.sm}; margin: 2px 0; color: ${C.textSub};
 `;
 const FaintedLabel = styled.p`
   ${pixelBold}
-  color: ${C.red}; font-size: ${FONT.sm}; margin-top: ${SP.xs};
+  /* 빨간 12px 글자는 창 바탕 위 2.65:1 — 빨강은 아이콘이 진다. */
+  color: ${C.textSub}; font-size: ${FONT.sm}; margin-top: ${SP.xs};
 `;
 
 const CancelBtn = styled.button`
@@ -260,6 +262,7 @@ const CancelBtn = styled.button`
   ${pixelBold}
   width: 100%; margin: ${SP.md} 0 ${SP.lg};
   padding: ${SP.sm};
+  display: flex; align-items: center; justify-content: center; gap: ${SP.xs};
   font-size: ${FONT.sm}; color: ${C.text};
   ${lMedia.phone} { width: 100%; margin: ${SP.sm} 0; }
   ${focusRing}

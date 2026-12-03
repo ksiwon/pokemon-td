@@ -17,8 +17,10 @@
 // 그래서 **여백을 컴포넌트가 소유한다.** 화면은 여백을 정하지 않고 이 껍데기를 쓴다.
 // 예외가 필요하면 `styled(ScreenBody)` 로 덧쓰되, 그건 예외라는 뜻이다.
 
+import React from 'react';
 import styled from 'styled-components';
-import { C, FONT, SP, SCALE } from '../../styles/tokens';
+import { ChevronLeft } from 'lucide-react';
+import { C, FONT, ICON, SP, SCALE } from '../../styles/tokens';
 import { hudBar, btnThin, pixelText, pixelBold, focusRing, backdrop, BackdropTone } from '../../styles/pixel';
 import { media, lMedia } from '../../utils/responsive.utils';
 
@@ -77,7 +79,11 @@ export const ScreenTitle = styled.h1`
   ${media.mobile} { font-size: ${FONT.sm}; }
 `;
 
-/** 뒤로가기. 아이콘을 넣을 수 있게 flex 로 둔다. */
+/**
+ * 뒤로가기 버튼 몸통. 보통은 아래 `ScreenBack` 을 쓴다.
+ * 좁은 화면(≤480)에서는 글자(`.back-text`)를 접고 화살표만 남긴다 — 예전엔 이 규칙이
+ * 맵 선택·스토리에만 따로 있어서, 같은 폰에서 멀티 화면만 '← 뒤로 가기' 글자를 다 보였다.
+ */
 export const ScreenBackBtn = styled.button`
   ${btnThin('plain')}
   ${pixelBold}
@@ -90,7 +96,21 @@ export const ScreenBackBtn = styled.button`
   color: ${C.text};
   white-space: nowrap;
   ${focusRing}
+  svg { flex-shrink: 0; }
+
+  ${media.mobile} { .back-text { display: none; } }
 `;
+
+/**
+ * 뒤로가기 — 방향은 lucide 화살표가, 뜻은 글자가 맡는다(DESIGN.md: 라벨에 `←` 글리프를 붙이지 않는다).
+ * 좁은 화면에서는 글자를 접으므로 `aria-label` 로 이름을 남긴다.
+ */
+export const ScreenBack: React.FC<{ onClick: () => void; label: string }> = ({ onClick, label }) => (
+  <ScreenBackBtn type="button" onClick={onClick} aria-label={label}>
+    <ChevronLeft size={ICON.md} aria-hidden />
+    <span className="back-text">{label}</span>
+  </ScreenBackBtn>
+);
 
 /**
  * 상단 바 우측을 비워 제목을 가운데로 맞추는 빈 칸.
