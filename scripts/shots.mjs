@@ -81,7 +81,8 @@ const SHOTS = {
 
   // 싱글에 처음 들어가면 가이드가 먼저 뜬다 — 닫아야 맵 선택 화면이 보인다.
   mapSelect: async page => {
-    await clickText(page, '싱글 플레이');
+    // 메뉴 이름에 U+00A0 가 섞여 있어도 Playwright 글자 매칭은 공백을 정규화해 맞춘다.
+    await clickText(page, '타워디펜스 싱글 플레이');
     await sleep(1200);
     await clickText(page, '✕');
     await sleep(1200);
@@ -92,7 +93,13 @@ const SHOTS = {
   // ── 로그인이 필요한 화면 ───────────────────────────────────────────────────
   // 방을 만들지 않는 화면만 담는다. 방을 만들면 RTDB에 남아 실유저의 방 목록을
   // 더럽히고(TD는 상한 12), 끝나고 손으로 회수해야 한다.
-  multiLobby:  { auth: true, go: async page => { await clickText(page, '멀티 플레이'); await sleep(2000); } },
+  multiLobby:  { auth: true, go: async page => { await clickText(page, '타워디펜스 X TFT PvP'); await sleep(2000); } },
+  pveSetup: async page => {
+    await clickText(page, '타워디펜스 X TFT PvE');
+    await sleep(1200);
+    await clickText(page, '✕');   // 처음 들어가면 멀티 가이드가 먼저 뜬다 — 닫으면 준비 화면으로 넘어간다
+    await sleep(1200);
+  },
   rankings:    { auth: true, go: async page => { await clickText(page, '랭킹'); await sleep(2500); } },
   hallOfFame:  { auth: true, go: async page => { await clickText(page, '전당'); await sleep(2500); } },
   achievements: async page => { await clickText(page, '업적'); await sleep(1200); },

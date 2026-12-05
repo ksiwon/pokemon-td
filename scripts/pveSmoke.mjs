@@ -9,12 +9,12 @@
 // **싱글 플레이로** 떴다. 타입 검사도, 빌드도, 시뮬도 초록이었다.
 //
 // 하는 일(오프라인 모드, 약 4분):
-//   메인 → 멀티 → AI 대전 → 준비 → 시작 → [멀티로 떴는가] → 포켓몬 3마리 배치
-//   → 3웨이브 뒤 첫 배틀 → 요약 닫기 → 다음 웨이브 → 메뉴에서 나가기 → /multi
+//   메인 → 「타워디펜스 X TFT PvE」 → 준비 → 시작 → [멀티로 떴는가] → 포켓몬 3마리 배치
+//   → 3웨이브 뒤 첫 배틀 → 요약 닫기 → 다음 웨이브 → 메뉴에서 나가기 → 메인 메뉴(/)
 // 확인하는 것:
 //   · 게임 화면이 멀티다(라운드 표시 R0, '웨이브 시작' 버튼 없음)
 //   · 첫 배틀 페이즈에 들어가고, 끝난 뒤 다음 웨이브가 이어진다
-//   · 나가기 확인창이 뜨고, 수락하면 모드 고르는 화면으로 돌아간다
+//   · 나가기 확인창이 뜨고, 수락하면 메인 메뉴로 돌아간다(멀티 두 갈래를 고르던 /multi 는 2026-12-05에 없앴다)
 //   · 처음부터 끝까지 Firebase 데이터 요청(RTDB·Firestore·Auth)이 0건이다
 //   · 페이지 오류(pageerror)가 0건이다
 //
@@ -58,9 +58,8 @@ try {
   await page.goto(`${BASE}/login`, { waitUntil: 'domcontentloaded' });
   await page.getByText(/오프라인으로 플레이/).first().click();
   await page.waitForURL(u => new URL(u).pathname === '/', { timeout: 15000 });
-  await page.getByText('멀티 플레이', { exact: true }).first().click();
-  await page.waitForURL(/\/multi$/);
-  await page.getByText('AI 대전', { exact: true }).first().click();
+  // 메뉴 이름은 「타워디펜스 X TFT PvE」 — 줄바꿈 자리를 정하려고 U+00A0 를 섞어 쓰므로 \s 로 맞춘다.
+  await page.getByRole('button', { name: /TFT\sPvE/ }).first().click();
   await page.waitForURL(/\/multi\/ai$/);
   await sleep(500);
   await page.getByText('게임 시작', { exact: true }).click();
@@ -114,8 +113,8 @@ try {
   await sleep(400);
   await page.getByText(/메인 ?메뉴/).last().click({ timeout: 5000 });
   await sleep(3000);
-  check('나가기 확인창이 뜨고, 수락하면 모드 고르는 화면(/multi)으로 돌아간다',
-    dialogs.length === 1 && new URL(page.url()).pathname === '/multi', new URL(page.url()).pathname);
+  check('나가기 확인창이 뜨고, 수락하면 메인 메뉴(/)로 돌아간다',
+    dialogs.length === 1 && new URL(page.url()).pathname === '/', new URL(page.url()).pathname);
 } catch (err) {
   check('끝까지 진행', false, String(err).slice(0, 200));
 }

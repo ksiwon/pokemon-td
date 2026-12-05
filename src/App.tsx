@@ -11,7 +11,7 @@
 //   - 5분 후 cleanupExpiredRooms가 자동으로 방 삭제
 
 import { useState, useEffect, useCallback, useRef, lazy, Suspense, type ComponentType } from "react";
-import styled from "styled-components";
+import styled from "styled-components";
 import { C, FONT, SCALE } from './styles/tokens';
 import { sunken, pixelText } from './styles/pixel';
 import { LoadingScreen } from './components/shared/scene';
@@ -34,7 +34,7 @@ const LEAVE_ROOM_NAV_TIMEOUT = 2000;
  * [FIX-AUTH-READY] 로그인 화면에서 인증되면 원래 가려던 화면으로 돌려보낸다 — 단 이 목록에 있는 곳만.
  * `/game` 은 넣지 않는다(프리로드·맵 설정 없이 들어가면 안 된다 — 아래 /game 가드 참고).
  */
-const LOGIN_RETURN_PATHS = new Set(['/', '/multi', '/multi/ai', '/lobby', '/map-select', '/story']);
+const LOGIN_RETURN_PATHS = new Set(['/', '/multi/ai', '/lobby', '/map-select', '/story']);
 
 /**
  * [FIX-AUTH-READY] 정상 입장 없이 /game 에 왔을 때 보낼 곳.
@@ -68,7 +68,6 @@ const lazyRoute = <T extends ComponentType<any>>(load: () => Promise<{ default: 
   lazy<T>(() => load().catch((err) => onChunkLoadError<{ default: T }>(err)));
 
 const MultiplayerLobby = lazyRoute(() => import("./components/multiplayer/MultiplayerLobby").then(m => ({ default: m.MultiplayerLobby })));
-const MultiModeSelect = lazyRoute(() => import("./components/multiplayer/MultiModeSelect").then(m => ({ default: m.MultiModeSelect })));
 const PveSetup = lazyRoute(() => import("./components/multiplayer/MultiModeSelect").then(m => ({ default: m.PveSetup })));
 const MapSelector = lazyRoute(() => import("./components/ui/MapSelector").then(m => ({ default: m.MapSelector })));
 const GameLayout = lazyRoute(() => import("./components/game/GameLayout").then(m => ({ default: m.GameLayout })));
@@ -231,7 +230,7 @@ function App() {
   const handleLeaveGame = useCallback(async () => {
     gameEnteredRef.current = false; // [FIX-AUTH-READY] 나가는 판으로 다시 들어오지 않게(/game 가드)
     const multiRoomId = multiplayerService.getCurrentRoomId();
-    // AI 대전에서 나가면 유저 대전 로비가 아니라 모드 고르는 화면으로 돌아간다
+    // AI 대전에서 나가면 유저 대전 로비가 아니라 메인 메뉴로 돌아간다
     // (오프라인 모드에서는 로비에 들어갈 수 없어, 로비로 보내면 튕겨 나온다).
     const wasLocal = multiplayerService.isLocalMatch();
     if (!multiRoomId) {
@@ -258,7 +257,7 @@ function App() {
     // 타임아웃/실패 경로에서도 방 상태를 남기지 않는다. AI 대전은 leaveRoom 이 이미 비웠다 —
     // 여기서 한 번 더 부르면 (저장소가 진짜로 돌아온 뒤라) 유저 대전의 재접속 기록을 지워 버린다.
     if (!wasLocal || multiplayerService.isLocalMatch()) multiplayerService.clearCurrentRoom();
-    navigate(wasLocal ? '/multi' : '/lobby');
+    navigate(wasLocal ? '/' : '/lobby');
   }, [resetGame, navigate]);
 
 
@@ -306,21 +305,14 @@ function App() {
         </ProtectedRoute>
       } />
 
-      {/* 멀티는 두 갈래 — AI 대전(/multi/ai, 이 기기 안에서만 돈다)과 유저 대전(/lobby, 서버). */}
-      <Route path="/multi" element={
-        <ProtectedRoute>
-          <MultiModeSelect
-            onBack={() => navigate('/')}
-            onPickPve={() => navigate('/multi/ai')}
-            onPickPvp={() => navigate('/lobby')}
-          />
-        </ProtectedRoute>
-      } />
+      {/* 멀티는 두 갈래 — AI 대전(/multi/ai, 이 기기 안에서만 돈다)과 유저 대전(/lobby, 서버).
+          메인 메뉴가 둘 다 바로 연다. 둘을 고르던 중간 화면(/multi)은 없앴다 — 옛 주소·방문 기록은 메뉴로. */}
+      <Route path="/multi" element={<Navigate replace to="/" />} />
 
       <Route path="/multi/ai" element={
         <ProtectedRoute>
           <PveSetup
-            onBack={() => navigate('/multi')}
+            onBack={() => navigate('/')}
             onStartGame={(_roomId, mapId) => {
               handlePreloadAndNavigate(mapId, 'multi');
             }}
@@ -331,7 +323,7 @@ function App() {
       <Route path="/lobby" element={
         <ProtectedRoute>
           <MultiplayerLobby
-            onBack={() => navigate('/multi')}
+            onBack={() => navigate('/')}
             onStartGame={(_roomId, mapId) => {
               handlePreloadAndNavigate(mapId, 'multi');
             }}

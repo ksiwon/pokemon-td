@@ -1,5 +1,6 @@
 // scripts/shotsMulti.mjs
-// 멀티 화면 점검(AI 대전 경로) — 오프라인으로 들어가 모드 선택 → AI 대전 준비 → 게임 → 결과 창까지 찍는다.
+// 멀티 화면 점검(AI 대전 경로) — 오프라인으로 들어가 메인 메뉴 → AI 대전 준비 → 게임 → 결과 창까지 찍는다.
+// (멀티 두 갈래를 고르던 /multi 화면은 2026-12-05에 없앴다 — 메뉴의 「타워디펜스 X TFT PvE」가 준비 화면을 바로 연다.)
 // AI 대전은 이 기기 안에서만 돌아 로그인도 서버도 필요 없다. 그래서 어느 포트에서든 돈다.
 //
 // 결과 창은 한 판을 끝까지 돌리면 너무 오래 걸려서, 인메모리 저장소에 직접 "AI 전원 탈락"을 써서 부른다.
@@ -17,9 +18,10 @@ const OUT = 'shots';
 const SIZES = { desktop: { width: 1280, height: 900 }, mobile: { width: 390, height: 844 }, landscape: { width: 844, height: 390 } };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const problems = [];
+// 메뉴의 모드 이름은 줄바꿈 자리를 정하려고 U+00A0 를 섞어 쓴다 — 정규식은 \s 로 맞춘다.
 const T = LANG === 'ko'
-  ? { offline: '오프라인으로 플레이', multi: /멀티/, pve: 'AI 대전', pvp: '유저 대전', start: '게임 시작', over: '게임 종료', skip: '다시 보지 않기', modeMark: '두 모드의 규칙은 같습니다' }
-  : { offline: 'Play Offline', multi: /Multi/, pve: 'vs AI', pvp: 'vs Players', start: 'Start Game', over: 'Game Over', skip: 'show again', modeMark: 'Both modes share' };
+  ? { offline: '오프라인으로 플레이', pve: /TFT\sPvE/, start: '게임 시작', over: '게임 종료', skip: '다시 보지 않기' }
+  : { offline: 'Play Offline', pve: /TFT\s—\sPvE/, start: 'Start Game', over: 'Game Over', skip: 'show again' };
 
 await mkdir(OUT, { recursive: true });
 const browser = await chromium.launch();
@@ -50,11 +52,11 @@ for (const [label, viewport] of Object.entries(SIZES)) {
   try {
     await page.goto(BASE);
     await page.getByText(T.offline, { exact: false }).first().click();
-    await page.getByRole('button', { name: T.multi }).first().waitFor({ timeout: 15000 });
+    await page.getByRole('button', { name: T.pve }).first().waitFor({ timeout: 15000 });
     await shot('menu');
 
-    await page.getByRole('button', { name: T.multi }).first().click();
-    // 처음 들어가면 멀티 가이드가 먼저 뜬다 — 한 장 찍고 닫는다.
+    await page.getByRole('button', { name: T.pve }).first().click();
+    // 처음 들어가면 멀티 가이드가 먼저 뜬다 — 한 장 찍고 닫는다(닫으면 준비 화면으로 넘어간다).
     await sleep(600);
     const skip = page.getByText(T.skip, { exact: false });
     if (await skip.count()) {
@@ -63,10 +65,6 @@ for (const [label, viewport] of Object.entries(SIZES)) {
       await page.getByRole('button', { name: '✕' }).first().click();
       await sleep(300);
     }
-    await page.getByText(T.modeMark, { exact: false }).first().waitFor({ timeout: 10000 });
-    await shot('mode-select');
-
-    await page.getByRole('button', { name: new RegExp(T.pve) }).first().click();
     await page.getByRole('button', { name: T.start, exact: true }).waitFor({ timeout: 10000 });
     await shot('pve-setup');
 
