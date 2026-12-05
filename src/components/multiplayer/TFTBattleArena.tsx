@@ -344,10 +344,11 @@ export const TFTBattleArena: React.FC<TFTBattleArenaProps> = ({
           if (u.team === 'opp') {
             const idx = parseInt(u.id.split('-')[1]);
             const recv = oppByIndex.get(idx);
-            if (!isOpponentAI && recv) {
+            // [AI-V2] AI도 진형을 낸다(AIPlayer.submitFormation) — 받았으면 사람 상대와 똑같이 쓴다.
+            if (recv) {
               return { ...u, x: recv.x, y: recv.y };
             }
-            // AI 또는 배치 미수신: 기본 위치
+            // 배치 미수신(구버전 AI·늦은 제출): 기본 위치
             const pos = oppDefaults[idx] ?? { x: myPosition === 'L' ? 4 + (idx % 2) : idx % 2, y: idx };
             return { ...u, x: pos.x, y: pos.y };
           }

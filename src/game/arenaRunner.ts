@@ -1,4 +1,4 @@
-// sim/pvp/arenaRunner.ts
+// src/game/arenaRunner.ts (원래 sim/pvp/arenaRunner.ts — AI 진형 탐색이 같이 쓰게 되어 src 로 옮겼다)
 // 헤드리스 아레나 러너 — 인간전 전투 엔진(src/game/arenaSim)을 브라우저 없이 구동.
 // TFTBattleArena 컴포넌트의 오케스트레이션을 재현:
 //   시너지 = calculateActiveSynergies(sortTeamDeterministic(team).slice(0,6) 전원 isFainted:false)
@@ -12,10 +12,10 @@
 import {
   buildUnits, simulateTick, Unit, L_POS, R_POS, FPS,
   sortTeamDeterministic, mulberry32,
-} from '../../src/game/arenaSim';
-import { calculateActiveSynergies } from '../../src/utils/synergyManager';
-import { TowerDetail } from '../../src/types/multiplayer';
-import { GamePokemon, Synergy } from '../../src/types/game';
+} from './arenaSim';
+import { calculateActiveSynergies } from '../utils/synergyManager';
+import { TowerDetail } from '../types/multiplayer';
+import { GamePokemon, Synergy } from '../types/game';
 
 export interface Placement { x: number; y: number }
 
@@ -103,7 +103,7 @@ export function runArenaBattle(
     myWon = myAlive.length > 0;
   } else {
     // 타임아웃 — 결정론 타이브레이크 (PvPBattleService 규칙 준용)
-    const ratio = (us: Unit[], team: 'my' | 'opp') => {
+    const ratio = (_us: Unit[], team: 'my' | 'opp') => {
       const mine = units.filter(u => u.team === team);
       const hp = mine.reduce((s, u) => s + Math.max(0, u.hp), 0);
       const max = mine.reduce((s, u) => s + u.maxHp, 0) || 1;

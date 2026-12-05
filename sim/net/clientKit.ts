@@ -13,6 +13,7 @@
 import { vi } from 'vitest';
 import type { SimUser } from '../support/mocks/AuthService';
 import { installRulesGuard, setClientAuth } from './rulesEngine';
+import { spawnAIEngine } from './aiEngine';
 import databaseRules from '../../database.rules.json';
 
 /**
@@ -80,6 +81,10 @@ export async function spawnClient(
   opts: SpawnOptions = {},
 ): Promise<ClientModules> {
   const G = globalThis as any;
+  // 이 브라우저의 AI 엔진(웹 워커 자리) — 별도 모듈 그래프. 클라이언트 그래프보다 **먼저** 띄운다:
+  //   테스트가 spawnClient 뒤에 import 하는 모듈(rtdbDriver 등)이 이 클라이언트의 인스턴스여야 하기 때문
+  //   (resetModules 는 그 뒤의 import 부터 새 그래프로 보낸다). SIM_AI=legacy 면 예전 AI로 돈다(비교용).
+  const engine = process.env.SIM_AI === 'legacy' ? null : await spawnAIEngine();
   vi.resetModules();
   G.__SIM_CLIENT_ID = clientId;
   G.__SIM_CLIENT_OPTS = opts;
@@ -96,7 +101,7 @@ export async function spawnClient(
     });
     setClientAuth(clientId, user.uid);
 
-    const [msMod, authMod, storeMod, pvpMod, towerMod, arenaMod, abilMod, aiHostMod, aiMod] = await Promise.all([
+    const [msMod, authMod, storeMod, pvpMod, towerMod, arenaMod, abilMod, aiHostMod, aiMod, engineClientMod] = await Promise.all([
       import('../../src/services/MultiplayerService'),
       import('../support/mocks/AuthService'),
       import('../../src/store/gameStore'),
@@ -106,7 +111,12 @@ export async function spawnClient(
       import('../../src/utils/abilities'),
       import('../../src/services/aiHost'),
       import('../../src/services/AIPlayer'),
+      import('../../src/ai/engineClient'),
     ]);
+
+    (engineClientMod as any).setAIEngineFactory(engine
+      ? () => engine
+      : () => { throw new Error('SIM_AI=legacy'); });
 
     return {
       clientId,

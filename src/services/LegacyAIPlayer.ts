@@ -1,4 +1,7 @@
-// src/services/AIPlayer.ts
+// src/services/LegacyAIPlayer.ts
+// [AI-V2] 예전 AI — 이제는 **물러설 자리**다. 새 AI(src/services/AIPlayer.ts)는 웹 워커에서 실제 게임 엔진으로
+//   웨이브를 치른다. 워커를 못 띄우는 환경(구형 브라우저·워커 스크립트 로드 실패)에서만 이 구현이 그 자리를 맡는다.
+//   웨이브를 실제로 치르지 않고 근사식(runWaveSim)으로 결과를 낸다 — 약하고 판단도 단순하다(docs/AI.md).
 // AI 플레이어 - 실제 유저와 동일한 TFT 흐름으로 동작
 // ──────────────────────────────────────────────────────────────────
 // V5 — 서버 권위 기반 재설계
@@ -170,7 +173,7 @@ function runWaveSim(towers: GamePokemon[], wave: number, difficulty: string): Wa
 }
 
 // ─── AIPlayer ────────────────────────────────────────────────
-export class AIPlayer {
+export class LegacyAIPlayer {
   private isRunning = false;
   private isShopping = false; // [BUG-1 FIX] doShoppingTurn 동시 실행 방지
   private purchaseInterval: ReturnType<typeof setInterval> | null = null;
@@ -912,38 +915,6 @@ export class AIPlayer {
       .catch(err => console.error(`[AI:${this.playerId}] forcePush failed`, err));
   }
 }
-
-// ─── AIPlayerManager ──────────────────────────────────────────
-class AIPlayerManager {
-  private players = new Map<string, AIPlayer>();
-
-  // [V5-FIX-AI-3] 중복 시작 방지 — 호스트 이전 시 안전하게 재시작 가능
-  startAI(roomId: string, playerId: string, difficulty: AIDifficulty, mapId: string) {
-    if (this.players.has(playerId)) {
-      // 이미 실행 중이면 skip (idempotent)
-      return;
-    }
-    const ai = new AIPlayer(roomId, playerId, difficulty, mapId);
-    ai.start();
-    this.players.set(playerId, ai);
-    console.log(`[AIManager] Started AI ${playerId} (${difficulty})`);
-  }
-
-  stopAI(playerId: string) {
-    this.players.get(playerId)?.stop();
-    this.players.delete(playerId);
-  }
-
-  stopAll() {
-    this.players.forEach(ai => ai.stop());
-    this.players.clear();
-  }
-}
-
-export const aiPlayerManager = new AIPlayerManager();
-
-// AI 대전을 접을 때 서비스가 AI 를 먼저 세울 수 있게 등록해 둔다(MultiplayerService.clearCurrentRoom).
-multiplayerService.registerAIStopper(() => aiPlayerManager.stopAll());
 
 function delay(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms));

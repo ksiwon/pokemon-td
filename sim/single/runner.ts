@@ -17,11 +17,9 @@ import { useGameStore } from '../../src/store/gameStore';
 import { GameManager } from '../../src/game/GameManager';
 import { WaveSystem } from '../../src/game/WaveSystem';
 import { setRngSource, mulberry32 } from '../../src/utils/rng';
-import { getMapById, activeTeraTiles } from '../../src/data/maps';
 import { Difficulty } from '../../src/types/game';
 import { BotPolicy } from './botPolicies';
 
-const T = 64;
 
 export interface WaveRecord {
   wave: number;
@@ -47,136 +45,26 @@ export interface SingleRunResult {
   finalTeam: Array<{ name: string; level: number; heldItem?: string }>;
 }
 
-export async function flushAsync(times = 12) {
-  for (let i = 0; i < times; i++) await Promise.resolve();
-}
+// 러너 본체(큐 해소·웨이브 1회 실행·테라 동기화)는 src/ai/engine/waveRunner.ts 로 옮겼다 —
+// 게임의 AI(웹 워커)가 같은 코드로 실제 웨이브를 치른다. 시뮬은 가짜 타이머를 흘리는 advance 만 주입한다.
+import {
+  flushAsync, syncTeraTypes, resolveQueues, runOneWave as runOneWaveCore,
+} from '../../src/ai/engine/waveRunner';
+export { flushAsync, syncTeraTypes, resolveQueues };
 
-/** GameCanvas 테라 동기화 이펙트 재현 */
-export function syncTeraTypes() {
-  const st = useGameStore.getState();
-  const map = getMapById(st.currentMap);
-  const active = activeTeraTiles(map, st.wave, st.isWaveActive);
-  for (const tower of st.towers) {
-    const tx = Math.floor(tower.position.x / T);
-    const ty = Math.floor(tower.position.y / T);
-    const want = active.find(t2 => t2.x === tx && t2.y === ty)?.type;
-    if (tower.teraType !== want) st.updateTower(tower.id, { teraType: want });
-  }
-}
-
-/** 봇이 처리해야 하는 모달 큐(기술/진화/알바/웨이브끝픽) 전부 해소 */
-export async function resolveQueues(policy: BotPolicy) {
-  const store = () => useGameStore.getState();
-
-  // 기술 교체 제안
-  let guard = 0;
-  while (store().skillChoiceQueue.length > 0 && guard++ < 50) {
-    const choice = store().skillChoiceQueue[0];
-    const tower = store().towers.find(t => t.id === choice.towerId);
-    // 제안 묶음에서 정책이 기술을 고른다 (SkillPicker에서 사람이 고르는 것과 동일)
-    const newMove = tower && policy.pickBestMove
-      ? policy.pickBestMove(tower, choice.newMoves)
-      : choice.newMoves[0];
-    if (tower && newMove) {
-      if (policy.acceptMove(tower, newMove)) {
-        store().updateTower(tower.id, { equippedMoves: [newMove] });
-      } else {
-        store().updateTower(tower.id, {
-          rejectedMoves: [...(tower.rejectedMoves || []), ...choice.newMoves.map(m => m.name)],
-        });
-      }
-    }
-    store().removeCurrentSkillChoice();
-  }
-
-  // 진화 확인 — 항상 첫 옵션 수락 (실플레이 기본)
-  guard = 0;
-  while (store().evolutionConfirmQueue.length > 0 && guard++ < 20) {
-    const q = store().evolutionConfirmQueue[0];
-    const opt = q.evolutionOptions[0];
-    if (opt) {
-      await store().evolvePokemon(q.towerId, undefined, opt.targetId);
-      await flushAsync();
-    } else {
-      store().removeEvolutionConfirm();
-    }
-    // evolvePokemon이 큐에서 제거함 — 실패 시 무한루프 방지
-    if (store().evolutionConfirmQueue[0]?.towerId === q.towerId) {
-      store().removeEvolutionConfirm();
-    }
-  }
-
-  // 알바 지속 프롬프트 — 항상 지속(withdraw=false)
-  guard = 0;
-  while (store().clerkOrScoutPromptQueue.length > 0 && guard++ < 20) {
-    const p = store().clerkOrScoutPromptQueue[0];
-    store().resolveClerkOrScoutPrompt(p.towerId, false);
-  }
-
-  // 웨이브끝 무료 픽
-  const pick = store().waveEndItemPick;
-  if (pick && pick.length > 0) {
-    const sel = policy.pickWaveEndItem(pick, store().towers);
-    if (sel) {
-      const t = (sel.item.type as string);
-      if (t === 'mega-stone' || t === 'max-mushroom') {
-        if (sel.towerId) {
-          await store().evolvePokemon(sel.towerId, sel.item.id);
-          await flushAsync();
-        }
-      } else if (sel.towerId) {
-        store().useRewardItem(sel.item.type, sel.towerId);
-      }
-    }
-    store().setWaveEndItemPick(null);
-  }
-}
+/** vitest 가짜 타이머를 흘린다(결정론). */
+export const viAdvance = (ms: number) => vi.advanceTimersByTimeAsync(ms).then(() => undefined);
 
 /**
  * 한 웨이브 실행 (정비 없이 전투만). 멀티 오케스트레이터와 공유.
  * 사전 조건: 스토어에 towers/money/lives/wave 세팅 완료, fake timers 활성.
  */
-export async function runOneWave(opts: {
+export function runOneWave(opts: {
   stepSec?: number;
   maxSimSecPerWave?: number;
   policy: BotPolicy;
 }): Promise<{ ended: boolean; simSec: number }> {
-  const { stepSec = 0.1, maxSimSecPerWave = 600, policy } = opts;
-  const store = () => useGameStore.getState();
-  const gm = GameManager.getInstance();
-
-  store().nextWave();
-  useGameStore.setState({ isPaused: false });
-  WaveSystem.getInstance().startWave(store().wave);
-  syncTeraTypes();
-
-  let simSec = 0;
-  let ended = false;
-  let step = 0;
-  while (simSec < maxSimSecPerWave) {
-    await vi.advanceTimersByTimeAsync(stepSec * 1000);
-    gm.update(stepSec);
-    await flushAsync(4);
-    simSec += stepSec;
-    step++;
-
-    const s = store();
-    if (s.gameOver) { ended = true; break; }
-    if (!s.isWaveActive && !s.isSpawning) {
-      await vi.advanceTimersByTimeAsync(600); // statFlush(500ms) 포함 잔여 타이머
-      await flushAsync();
-      ended = true;
-      break;
-    }
-    if (s.skillChoiceQueue.length > 0 || s.evolutionConfirmQueue.length > 0) {
-      await resolveQueues(policy);
-    }
-    // 웨이브 중 응급조치 훅 (~2초 간격) — 상처약/응급부활
-    if (policy.duringWave && step % Math.max(1, Math.round(2 / stepSec)) === 0) {
-      policy.duringWave();
-    }
-  }
-  return { ended, simSec };
+  return runOneWaveCore({ ...opts, advance: viAdvance });
 }
 
 export interface SingleRunOptions {
