@@ -255,9 +255,11 @@ class EngineAIPlayer implements Runner {
     if (oppTeam.length === 0) return;
     let seed = round * 2654435761;
     for (let i = 0; i < this.playerId.length; i++) seed = Math.imul(seed ^ this.playerId.charCodeAt(i), 16777619);
+    const t0 = Date.now();
     const placements = await this.req(this.engine.request({
       kind: 'formation', matchKey: this.roomId, seatId: this.playerId, oppTeam, mySide, seed: seed >>> 0,
     }));
+    console.debug(`[AI:${this.playerId}] R${round} formation in ${Date.now() - t0}ms`);
     if (!this.isRunning || this.currentPhase !== 'battle' || placements.length === 0) return;
     // 준비 시간이 지나 상대 화면이 이미 진형을 확정했으면 보내도 쓰이지 않는다 — 그래도 해는 없다.
     if (state.battleStartTime) {

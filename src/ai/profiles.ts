@@ -48,8 +48,8 @@ export const AI_PROFILES: Record<AIDifficulty, AIProfile> = {
     knobs: { useAlba: false },
     paceScale: 0.3,
   },
-  // 어려움 — 고수: 사람 모델 최상(1.0) + 멀티 운영(오프닝 3마리로 시작해 사탕에 몰아 캐리를 키운다 — 1:1 측정에서
-  //   기본 운영보다 +5%p) + 넓은 진형 탐색(상대 팀에 맞춘 언덕 오르기).
+  // 어려움 — 고수: 사람 모델 최상(1.0) + 멀티 운영(오프닝 3마리로 시작해 사탕에 몰아 캐리를 키운다)
+  //   + 넓은 진형 탐색(상대 팀에 맞춘 언덕 오르기). 측정값은 docs/AI.md 의 검증 표.
   hard: {
     difficulty: 'hard',
     skill: 1.0,
