@@ -10,7 +10,7 @@
 //   · 배틀 시드도 모르는 것으로 친다(시드는 라운드·ID로 계산할 수 있지만, 그걸 쓰면 사람은 못 하는
 //     '결과 미리 보기'가 된다) → 임의의 시드 여러 개로 잰다.
 //   · 상대 **팀 구성**은 쓴다 — 사람도 배틀 준비 화면에서 상대 팀을 본다(공개 정보).
-//   쉬움은 탐색하지 않고(기본 진형), 어려움일수록 후보·표본이 많다.
+//   쉬움은 일부러 서툰 진형을 고르고(clumsy), 어려움일수록 후보·표본이 많다.
 
 import type { TowerDetail } from '../types/multiplayer';
 import {
@@ -29,6 +29,11 @@ export interface FormationBudget {
   oppSamples: number;
   /** 후보 하나를 평가할 때 쓰는 전투 시드 수(상대 진형 표본마다). */
   seeds: number;
+  /**
+   * 서툰 진형(쉬움) — 후보를 점수순으로 세운 뒤 이 분위(0=최선, 1=최악)의 진형을 고르고 다듬지 않는다.
+   * 초보가 탱커를 뒤에·딜러를 앞에 세우는 실수를 흉내 낸다. 없으면 0(최선 + 언덕 오르기).
+   */
+  clumsy?: number;
 }
 
 export const NO_SEARCH: FormationBudget = { randomStarts: 0, climbSteps: 0, oppSamples: 0, seeds: 0 };
@@ -129,6 +134,9 @@ export function chooseFormation(
     place, score: evaluate(myTeam, oppTeam, mySide, place, opps, seeds),
   }));
   scored.sort((a, b) => b.score - a.score);
+  if (budget.clumsy && budget.clumsy > 0) {
+    return scored[Math.round(Math.min(1, budget.clumsy) * (scored.length - 1))].place;
+  }
   let best = scored[0];
 
   // 언덕 오르기 — 최고 후보에서 이웃을 시도해 나아지면 옮긴다(같으면 유지: 기본 진형 쪽으로 안정).

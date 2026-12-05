@@ -1713,9 +1713,9 @@
       "mixed": "Mixed"
     },
     "diffHint": {
-      "easy": "AI grows slowly. A good place to start.",
-      "medium": "The standard difficulty.",
-      "hard": "AI grows fast and goes for synergies and Mega Evolution.",
+      "easy": "AI shops and places clumsily. A good place to start.",
+      "medium": "Plays like someone who knows the game.",
+      "hard": "Thinks ahead about the next waves and sets its formation against your team.",
       "mixed": "A mix of Easy, Medium and Hard AI."
     },
     "start": "Start Game",

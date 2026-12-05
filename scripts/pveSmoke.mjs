@@ -17,6 +17,7 @@
 //   · 나가기 확인창이 뜨고, 수락하면 메인 메뉴로 돌아간다(멀티 두 갈래를 고르던 /multi 는 2026-12-05에 없앴다)
 //   · 처음부터 끝까지 Firebase 데이터 요청(RTDB·Firestore·Auth)이 0건이다
 //   · 페이지 오류(pageerror)가 0건이다
+//   · AI 엔진 웹 워커가 뜨고, 어느 AI도 예전 AI(LegacyAIPlayer)로 물러서지 않는다
 //
 // 전제: dev 서버가 떠 있어야 한다(5180 또는 5173 — scripts/shots.mjs 와 같다). UI 언어는 한국어.
 
@@ -46,6 +47,10 @@ const pageErrors = [], dataRequests = [];
 page.on('pageerror', e => pageErrors.push(String(e).slice(0, 200)));
 page.on('request', r => { if (FIREBASE_DATA.test(r.url())) dataRequests.push(`${r.method()} ${r.url().slice(0, 100)}`); });
 page.on('websocket', ws => { if (FIREBASE_DATA.test(ws.url())) dataRequests.push(`WS ${ws.url().slice(0, 100)}`); });
+// AI 엔진(웹 워커) — 떴는가, 예전 AI로 물러서지 않았는가(src/services/AIPlayer.ts).
+const workers = [], aiFallbacks = [];
+page.on('worker', w => workers.push(w.url()));
+page.on('console', m => { const t = m.text(); if (/engine failed|falling back to legacy/.test(t)) aiFallbacks.push(t.slice(0, 200)); });
 await page.addInitScript(() => {
   try { localStorage.setItem('language', 'ko'); localStorage.setItem('pokemon-td-tutorial-multi-v1', 'true'); } catch { /* ignore */ }
 });
@@ -121,6 +126,9 @@ try {
 
 check('Firebase 데이터 요청 0건 (RTDB · Firestore · Auth)', dataRequests.length === 0, dataRequests.slice(0, 3).join(' | '));
 check('페이지 오류 0건', pageErrors.length === 0, pageErrors.slice(0, 2).join(' | '));
+check('AI 엔진 워커가 떴고, 예전 AI로 물러선 자리가 없다',
+  workers.some(u => /ai-worker/.test(u)) && aiFallbacks.length === 0,
+  aiFallbacks[0] ?? (workers.find(u => /ai-worker/.test(u)) ? '' : `워커 없음: ${workers.join(', ')}`));
 
 await browser.close();
 const failed = checks.filter(c => !c.ok).length;

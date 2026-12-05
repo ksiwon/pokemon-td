@@ -821,7 +821,7 @@ async function investGold(knobs: SkillKnobs, reserveOverride?: number): Promise<
     const fb = await finalBstOf(carryNow.basePokemonId ?? carryNow.pokemonId);
     // 탈출 밸브: 리빌드가 계속 불발이면 700G 초과분은 그냥 현재 캐리에 붓는다
     // — 사람은 골드를 쥔 채 죽지 않는다.
-    if (fb < W().carryQualityBar && store().money <= 700) reserve = Math.max(reserve, 400);
+    if (fb < knobs.carryQualityBar && store().money <= 700) reserve = Math.max(reserve, 400);
   }
 
   // 1) 낙오자 캐치업 (팀 최고 레벨과 8+ 차이)

@@ -177,8 +177,10 @@ class EngineAIPlayer implements Runner {
   /** 웨이브 사이 정비 — 상점·배치·아이템. 결과 보드와 돈을 올린다. */
   private prepare(round: number) {
     if (!this.engine) return;
+    const t0 = Date.now();
     this.req(this.engine.request({ kind: 'prepare', matchKey: this.roomId, seatId: this.playerId, round }))
       .then(res => {
+        console.debug(`[AI:${this.playerId}] R${round} prepared in ${Date.now() - t0}ms (${res.towers} towers, ${res.money}G)`);
         if (!this.isRunning || !this.isAlive) return;
         this.lastDetails = res.details;
         multiplayerService.updatePlayerTowerDetails(this.roomId, this.playerId, res.details);
@@ -194,6 +196,7 @@ class EngineAIPlayer implements Runner {
     const t0 = Date.now();
     const out = await this.req(this.engine.request({ kind: 'playWave', matchKey: this.roomId, seatId: this.playerId, round }));
     if (!this.isRunning) return;
+    console.debug(`[AI:${this.playerId}] R${round} computed in ${Date.now() - t0}ms (game ${out.simSec.toFixed(0)}s, -${out.livesLost}L)`);
 
     // 사람은 이 웨이브를 게임 시간 simSec 동안 치른다(배속을 켜면 더 짧다). 결과를 그보다 일찍 알리면
     // '결과를 이미 아는' AI가 되고, 너무 늦으면 모두가 기다린다.
