@@ -21,3 +21,9 @@ interface ImportMeta {
 
 /** package.json의 버전. vite.config.ts의 define이 빌드 때 박아 넣는다. */
 declare const __APP_VERSION__: string
+
+/** AI 엔진 웹 워커 스크립트 주소 — vite.aiWorker.ts 플러그인이 만든다. */
+declare module 'virtual:ai-worker-url' {
+  const url: string;
+  export default url;
+}

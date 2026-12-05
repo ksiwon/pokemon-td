@@ -19,17 +19,20 @@
 //   · 눌리는 버튼 — 떠오르지 않고 그림자가 사라지며 내려앉는다.
 //   · 그리드 — 세로로 길게 늘어놓던 목록을 2열로 접어 가로 공간을 쓴다.
 //
-// 2026-12: 타워 디펜스만 남겼다(퀴즈 → Pokuiz 독립, 미니 포켓 삭제). 모드 칸은
-// 싱글·멀티(위) + 스토리(아래). 아래 줄은 칸 수만큼 균등 분할되는 줄이라, 꾸미기 상점
-// 버튼을 스토리 옆에 넣기만 하면 2×2가 된다(SecondaryGrid 주석 참고).
+// 2026-12: 타워 디펜스만 남겼다(퀴즈 → Pokuiz 독립, 미니 포켓 삭제).
+// 2026-12-05: 모드 칸은 「2+3」 — 위 줄 큰 버튼 둘(싱글 · TFT PvE), 아래 줄 작은 버튼 셋
+// (TFT PvP · 스토리 · 꾸미기). 멀티의 두 갈래를 고르던 중간 화면(/multi)은 없앴다 —
+// 메뉴에서 바로 AI 대전 준비(/multi/ai)나 유저 대전 로비(/lobby)로 간다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import styled, { css } from 'styled-components';
 import { Coins, Sparkles, Settings as SettingsIcon } from 'lucide-react';
 import { media, lMedia } from '../../utils/responsive.utils';
 import { Screen, ScreenBody, ScreenTopBar as TopBar } from '../shared/screen';
 import { SpriteParade, SpritePortrait } from '../shared/scene';
+import { Emoji } from '../shared/Emoji';
 import { authService } from '../../services/AuthService';
+import { multiplayerService } from '../../services/MultiplayerService';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from '../../i18n';
 import { AchievementsPanel } from '../modals/Achievements';
@@ -40,12 +43,11 @@ import { PatchNotes, hasUnreadPatchNotes } from '../modals/PatchNotes';
 import { GameDocs, DocsTab } from '../modals/GameDocs';
 import { StyleShop } from '../modals/StyleShop';
 import { Settings } from '../modals/Settings';
-import { mapThumbnailById } from '../../data/maps';
 import { NamePlate } from '../shared/NamePlate';
 import { useCosmetics } from '../../hooks/useCosmetics';
 import { showToast } from '../shared/Toast';
 import { useWallet } from '../../hooks/useWallet';
-import { C, FONT, SP, SCALE, ICON } from '../../styles/tokens';
+import { C, FONT, SP, ICON } from '../../styles/tokens';
 import { win, winThin, btn, btnThin, backdrop, LANDING_MAP, pixelBold, cursorMark, cursorOn, BtnColor, pixelText, shadowLg, focusRing } from '../../styles/pixel';
 
 export const MainMenu = () => {
@@ -84,11 +86,21 @@ export const MainMenu = () => {
     else navigate('/story');
   };
 
-  const handleMultiPlay = () => {
-    // 멀티는 두 갈래다 — AI 대전은 이 기기 안에서만 돌아 오프라인에서도 되고, 유저 대전만 서버가 필요하다.
-    // 어느 쪽이 막히는지는 고르는 화면(/multi)이 알려 준다.
-    if (!hasMultiTutorialSeen()) { setPendingNav('/multi'); setTutorial('multi'); }
-    else navigate('/multi');
+  useFoldLingeringLocalMatch();
+
+  /** 멀티 두 갈래의 공통 입구 — 처음이면 멀티 가이드를 먼저 보여 주고, 닫으면 고른 곳으로 간다. */
+  const goMulti = (dest: '/multi/ai' | '/lobby') => {
+    if (!hasMultiTutorialSeen()) { setPendingNav(dest); setTutorial('multi'); }
+    else navigate(dest);
+  };
+
+  /** TFT PvE(AI 대전) — 이 기기 안에서만 돈다. 서버가 없어 오프라인에서도 된다. */
+  const handlePvePlay = () => goMulti('/multi/ai');
+
+  /** TFT PvP(유저 대전) — 서버가 있어야 한다. 버튼을 죽여 두지 않고, 눌렀을 때 이유를 말해 준다. */
+  const handlePvpPlay = () => {
+    if (isOffline) { showToast(t('multiMode.pvpOffline')); return; }
+    goMulti('/lobby');
   };
 
   // [FREE-TIER] 오프라인 모드: 서버 의존 기능(랭킹/전당) 차단
@@ -170,26 +182,40 @@ export const MainMenu = () => {
             </HeroText>
           </Hero>
 
-          {/* 주인공은 하나 — 싱글 플레이. 크기와 금색 창틀로 한 단 올리고, 나머지 셋은 한 줄로 낮춘다.
-              넷을 같은 크기·네 가지 색으로 늘어놓으면 어느 것도 먼저 읽히지 않는다. */}
-          <PrimaryBtn $c="gold" onClick={handleSinglePlay}>
-            <SpritePortrait id={FACE.single} size="lg" />
-            <ModeText>
-              <ModeName $big>{t('mainMenu.singlePlay')}</ModeName>
-              <ModeDesc>{t('mainMenu.singlePlayDesc')}</ModeDesc>
-            </ModeText>
-            {/* 고를 수 있는 맵들 — 글로 "맵 8종"이라 적는 대신 그림을 보여 준다 */}
-            <MapStrip aria-hidden>
-              {MENU_MAPS.map(id => <MapShot key={id} src={mapThumbnailById(id)} alt="" loading="lazy" />)}
-            </MapStrip>
-          </PrimaryBtn>
+          {/* 위계는 두 단 — 위 줄(큰 버튼·금색 창틀)이 타워 디펜스의 두 주력 모드, 아래 줄(작은 버튼·파랑 창틀)이
+              나머지 셋. 색은 '어느 단인가'만 말한다 — 같은 줄 안에서 색을 갈라 쓰면 다섯이 다섯 가지 무게로 읽힌다. */}
+          <TopGrid>
+            <PrimaryBtn $c="gold" onClick={handleSinglePlay}>
+              <SpritePortrait id={FACE.single} size="lg" />
+              <ModeText>
+                <ModeName $big>{t('mainMenu.singlePlay')}</ModeName>
+                <ModeDesc>{t('mainMenu.singlePlayDesc')}</ModeDesc>
+              </ModeText>
+            </PrimaryBtn>
+            {/* AI 대전은 이 기기 안에서만 돈다 — 오프라인에서도 열린다 */}
+            <PrimaryBtn $c="gold" onClick={handlePvePlay}>
+              <SpritePortrait id={FACE.pve} size="lg" />
+              <ModeText>
+                <ModeName $big>{t('mainMenu.pvePlay')}</ModeName>
+                <ModeDesc>{t('mainMenu.pvePlayDesc')}</ModeDesc>
+              </ModeText>
+            </PrimaryBtn>
+          </TopGrid>
 
           <SecondaryGrid>
-            <ModeBtn $c="blue" onClick={handleMultiPlay}>
-              <SpritePortrait id={FACE.multi} size="md" />
+            {/* 유저 대전 — 오프라인에서는 흐리게. 누를 수는 있다(눌러야 이유가 토스트로 뜬다). */}
+            <ModeBtn $c="blue" $dim={isOffline} aria-disabled={isOffline || undefined} onClick={handlePvpPlay}>
+              <SpritePortrait id={FACE.pvp} size="md" />
               <ModeText>
-                <ModeName>{t('mainMenu.multiPlay')}</ModeName>
-                <ModeDesc>{isOffline ? t('mainMenu.multiPlayDescOffline') : t('mainMenu.multiPlayDesc')}</ModeDesc>
+                <ModeName>{t('mainMenu.pvpPlay')}</ModeName>
+                {isOffline ? (
+                  <ModeDesc data-note>
+                    <Emoji glyph="⚠️" size={ICON.sm} color={C.orange} />
+                    {t('mainMenu.pvpPlayDescOffline')}
+                  </ModeDesc>
+                ) : (
+                  <ModeDesc>{t('mainMenu.pvpPlayDesc')}</ModeDesc>
+                )}
               </ModeText>
             </ModeBtn>
             <ModeBtn $c="blue" onClick={handleStoryPlay}>
@@ -427,13 +453,38 @@ const HeroSub = styled.div`
 `;
 
 // ── 모드 선택 ────────────────────────────────────────────────────────────────
-// 주인공 하나(싱글) + 한 단 낮은 셋(멀티·스토리·상점). 버튼마다 초상 칸에 실제 스프라이트를 세운다 —
-// 글자만 든 상자 넷은 어느 게임의 메뉴인지 말해 주지 않는다.
+// 「2+3」 — 큰 버튼 둘(싱글·TFT PvE) + 한 단 낮은 셋(TFT PvP·스토리·꾸미기). 버튼마다 초상 칸에
+// 실제 스프라이트를 세운다 — 글자만 든 상자들은 어느 게임의 메뉴인지 말해 주지 않는다.
+//
+// 싱글 버튼 오른쪽에 있던 맵 그림 석 장은 뺐다. 본문 최대 폭(928px)에서 큰 버튼이 둘로 나뉘면 한 칸이
+// 460px 남짓이라, 초상(96) + 이름(24px 한 줄 약 260px) + 맵(120×3)을 다 담을 수 없다. 싱글에만 두면
+// 같은 줄 두 버튼의 생김새가 갈린다.
+
+/**
+ * 메인 메뉴에 왔다 = 게임 중이 아니다. AI 대전을 하다 브라우저 '뒤로'로 빠져나오면 게임 화면만
+ * 내려가고 판(이 기기 안의 저장소)은 켜진 채 남는다 — 여기서 접는다(AI 정지 · 예약 쓰기 폐기 ·
+ * 저장소 복귀). 멱등이라 개발 모드의 이중 마운트에도 안전하다. 예전엔 멀티 두 갈래를 고르는 화면(/multi)이
+ * 이 일을 했다 — 그 화면이 없어져 메뉴로 옮겼다. 유저 대전 로비는 들어올 때 스스로 접는다(MultiplayerLobby).
+ *
+ * ⚠ AI 대전 준비 화면(PveSetup, /multi/ai)에는 달지 않는다. 그 화면이 판을 **시작하는** 곳이라서다:
+ *   시작 → 로딩 오버레이 → 게임 화면으로 넘어가는 사이, 라우터의 위치 갱신이 한 박자 늦어 준비 화면이
+ *   잠깐 다시 마운트된다. 거기서 접으면 방금 시작한 판이 사라져 게임이 싱글로 떴다(브라우저 구동에서 실제로
+ *   났다 — scripts/pveSmoke.mjs). 준비 화면 쪽은 startLocalMatch 가 시작하면서 앞 판을 접는다.
+ *
+ * 게임에서 '메인 메뉴로' 나와 여기 올 때는 leaveRoom 이 이미 판을 접고 저장소를 진짜로 돌려놓았다 —
+ * isLocalMatch() 가 거짓이라 아무것도 하지 않는다(유저 대전의 재접속 기록을 지우지 않는다).
+ */
+function useFoldLingeringLocalMatch(): void {
+  useEffect(() => {
+    if (multiplayerService.isLocalMatch()) multiplayerService.clearCurrentRoom();
+  }, []);
+}
 
 /** 모드의 얼굴. 스프라이트는 게임 안에서 쓰는 것과 같은 그림이다. */
 const FACE = {
   single: 6,    // 리자몽 — 타워 디펜스의 '타워'
-  multi: 448,   // 루카리오 — 대전
+  pve: 137,     // 폴리곤 — 사람이 만든 인공 포켓몬(AI 대전)
+  pvp: 68,      // 괴력몬 — 사람끼리 맞대결(유저 대전)
   story: 249,   // 루기아 — 성도지방의 전설(엠블럼의 주인공)
   shop: 352,    // 켈리몬 — 가게 주인
 } as const;
@@ -445,6 +496,18 @@ const modeBase = css`
   /* hover에서 떠오르지 않는다. 금색 한 겹(cursorOn)으로만 알린다. */
   &:hover:not(:disabled)  { ${cursorOn} }
   &:focus-visible         { outline: none; ${cursorOn} }
+`;
+
+/**
+ * 위 줄 — 큰 버튼 둘을 반씩. 두 줄(위 2칸 · 아래 3칸)은 같은 폭의 같은 간격 격자라 좌우 끝선이 맞는다.
+ * 좁은 세로 화면에서는 한 줄에 하나씩 쌓고, 폰 가로는 높이가 없어 둘을 나란히 둔다.
+ */
+const TopGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: ${SP.sm};
+  ${media.tablet}   { grid-template-columns: minmax(0, 1fr); }
+  ${lMedia.phoneSm} { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 `;
 
 const PrimaryBtn = styled.button<{ $c: BtnColor }>`
@@ -461,17 +524,24 @@ const PrimaryBtn = styled.button<{ $c: BtnColor }>`
 /** 아래 줄 — 셋을 균등 분할한다. 좁아지면 한 줄에 하나씩 쌓는다. */
 const SecondaryGrid = styled.div`
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: ${SP.sm};
-  ${media.tablet}   { grid-template-columns: 1fr; }
-  ${lMedia.phoneSm} { grid-template-columns: repeat(3, 1fr); }
+  ${media.tablet}   { grid-template-columns: minmax(0, 1fr); }
+  ${lMedia.phoneSm} { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 `;
 
-const ModeBtn = styled.button<{ $c: BtnColor }>`
-  ${p => btn(p.$c)}
+/**
+ * 못 쓰는 갈래($dim — 오프라인의 유저 대전)는 창틀도 무채색이고 초상·이름만 흐리다.
+ * 이유를 적은 설명 줄(data-note)은 흐리지 않는다 — 카드째 흐리면 '왜 안 되는지'까지 같이 죽는다.
+ */
+const ModeBtn = styled.button<{ $c: BtnColor; $dim?: boolean }>`
+  ${p => btn(p.$dim ? 'plain' : p.$c)}
   ${modeBase}
   gap: ${SP.sm};
   padding: ${SP.sm};
+  ${p => p.$dim && css`
+    & > span:first-child, & > span:last-child > :not([data-note]) { opacity: 0.55; }
+  `}
   ${lMedia.phoneSm} {
     padding: ${SP.xs} ${SP.sm};
     > span:first-child { display: none; }
@@ -480,36 +550,30 @@ const ModeBtn = styled.button<{ $c: BtnColor }>`
 
 const ModeText = styled.span`display: flex; flex-direction: column; gap: 2px; min-width: 0;`;
 
-/** 싱글 플레이 버튼 오른쪽의 맵 그림 석 장. 넓은 화면에서만 — 좁으면 글자 자리를 먹는다. */
-const MENU_MAPS = ['medium_multi_s', 'medium_merge', 'hard_dual_path'] as const;
-
-const MapStrip = styled.span`
-  margin-left: auto; flex-shrink: 0;
-  display: flex; gap: ${SP.xs};
-  ${media.tablet} { display: none; }
-  ${lMedia.tablet} { display: none; }
-`;
-
-const MapShot = styled.img`
-  display: block;
-  width: 120px; height: 80px; object-fit: cover;
-  border: ${SCALE}px solid ${C.ink};
-`;
-
+/**
+ * 모드 이름. 위 줄은 24px(+굵은 그림자), 아래 줄은 16px — 크기 차이가 곧 위계다.
+ * 본문 최대 폭에서는 둘 다 한 줄에 든다(「타워디펜스 X TFT PvP」 16px ≈ 176px, 칸 안 글자 자리 184px).
+ * 칸이 좁아지면 줄이 바뀌는데, 번역문이 띄어쓰기 대신 줄바꿈 없는 공백(U+00A0)을 넣어
+ * 「타워디펜스 / X TFT PvE」처럼 정해 둔 자리에서만 꺾인다. keep-all 은 낱말 중간에서 끊지 않게 한다.
+ */
 const ModeName = styled.span<{ $big?: boolean }>`
   ${pixelBold}
   ${p => p.$big && shadowLg}
-  font-size: ${p => (p.$big ? FONT.xxl : FONT.lg)}; color: ${C.text}; line-height: 1.2;
+  font-size: ${p => (p.$big ? FONT.xl : FONT.md)}; color: ${C.text}; line-height: 1.2;
   word-break: keep-all;
-  ${media.mobile}   { font-size: ${p => (p.$big ? FONT.xl : FONT.md)}; }
   ${lMedia.phoneSm} { font-size: ${p => (p.$big ? FONT.md : FONT.sm)}; text-shadow: 1px 1px 0 ${C.ink}; }
 `;
 
+/** 설명 한 줄. 못 쓰는 이유(data-note)는 경고 아이콘을 앞에 단다 — 글자는 흰색 계열, 경고색은 아이콘이 맡는다. */
 const ModeDesc = styled.span`
   ${pixelText}
   font-size: ${FONT.sm}; color: ${C.textSub}; line-height: 1.5;
   word-break: keep-all;
-  ${lMedia.phoneSm} { display: none; }
+  &[data-note] { display: flex; align-items: center; gap: ${SP.xs}; color: ${C.text}; }
+  &[data-note] svg { flex-shrink: 0; }
+  /* 폰 가로는 설명 줄을 모두 뺀다 — 이유 줄도(data-note 의 display 가 더 구체적이라 같이 적는다).
+     흐린 창틀과 누르면 뜨는 토스트가 이유를 대신 말한다. */
+  ${lMedia.phoneSm} { &, &[data-note] { display: none; } }
 `;
 
 // ── 선반 — 내 정보 · 도움말 ──────────────────────────────────────────────────

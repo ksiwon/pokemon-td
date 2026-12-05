@@ -25,7 +25,7 @@ import { NamePlate } from '../shared/NamePlate';
 import { sanitizeLook } from '../../services/CosmeticsService';
 
 // 유저 대전(PvP) 로비 — 사람끼리만 모인다.
-//   AI 를 방에 넣는 버튼은 없다(AI 와 하려면 AI 대전으로 간다 — MultiModeSelect.tsx).
+//   AI 를 방에 넣는 버튼은 없다(AI 와 하려면 AI 대전으로 간다 — 메인 메뉴 → /multi/ai, MultiModeSelect.tsx 의 PveSetup).
 //   게임 중에 누가 나가면 그 자리만 AI 가 이어받는다(MultiplayerService.handOverToAI).
 
 interface MultiplayerLobbyProps {

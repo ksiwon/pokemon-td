@@ -23,6 +23,8 @@ export default defineConfig({
       { find: /^firebase\/database$/, replacement: r('src/services/rtdb/memoryRtdb.ts') },
       { find: /^.*[/\\]AuthService$/, replacement: r('sim/support/mocks/AuthService.ts') },
       { find: /^.*[/\\]DatabaseService$/, replacement: r('sim/support/mocks/DatabaseService.ts') },
+      // AI 엔진 워커 주소(vite.aiWorker.ts 의 가상 모듈). 시뮬은 워커 대신 sim/net/aiEngine.ts 를 쓴다.
+      { find: /^virtual:ai-worker-url$/, replacement: r('sim/support/mocks/aiWorkerUrl.ts') },
     ],
   },
   test: {

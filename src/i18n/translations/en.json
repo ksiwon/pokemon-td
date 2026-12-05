@@ -935,10 +935,13 @@
     "selectGameMode": "Select Game Mode",
     "storyPlay": "Story Mode",
     "storyPlayDesc": "Johto, Where People Vanished",
-    "singlePlay": "Single Player",
-    "singlePlayDesc": "Solo tower defense experience",
-    "multiPlay": "Multiplayer",
-    "multiPlayDesc": "vs AI · vs Players",
+    "singlePlay": "Tower\u00a0Defense —\u00a0Single",
+    "singlePlayDesc": "Pick a map and hold off the waves solo",
+    "pvePlay": "Tower\u00a0Defense ×\u00a0TFT\u00a0—\u00a0PvE",
+    "pvePlayDesc": "Play AI bots on this device — works offline",
+    "pvpPlay": "Tower\u00a0Defense ×\u00a0TFT\u00a0—\u00a0PvP",
+    "pvpPlayDesc": "Real players only · rated",
+    "pvpPlayDescOffline": "Requires login",
     "walletCoins": "Coins",
     "walletShards": "Star shards",
     "myInfo": "My Info",
@@ -960,8 +963,7 @@
     "offlineBannerDesc": "PvP and rankings are temporarily unavailable due to free-server limits. Single Player, Story Mode and vs AI work normally.",
     "offlineMultiBlocked": "PvP is not available in offline mode.\nvs AI still works offline.",
     "offlineRankingBlocked": "Rankings / Hall of Fame are not available in offline mode.",
-    "multiPlayDescOffline": "vs AI works offline",
-    "shop": "Style Shop",
+    "shop": "Cosmetics",
     "shopDesc": "Titles and nameplate frames"
   },
   "multiGameOver": {
@@ -1513,6 +1515,12 @@
       "changed": "Changed",
       "fixed": "Fixed"
     },
+    "v3_4": {
+      "menu": "The main menu now shows five modes: Single, TFT PvE, TFT PvP, Story and Cosmetics.",
+      "aiEngine": "AI players now play real waves and use the shop, placement and items by the same rules as you.",
+      "aiFormation": "Medium and Hard AI now set their arena formation against your team.",
+      "aiDifficulty": "Easy, Medium and Hard AI now differ more clearly in skill."
+    },
     "v3_3": {
       "mapArt": "All eight map backgrounds are redrawn.",
       "obstacles": "Pokémon can't be placed on obstacles such as trees, rocks and water.",
@@ -1699,20 +1707,7 @@
     }
   },
   "multiMode": {
-    "title": "Multiplayer",
-    "sameRule": "Both modes share the same rules: defend the waves, then fight a team battle every 3 waves.",
-    "pveName": "vs AI",
-    "pveDesc": "Play alone against AI bots.",
-    "pveFact1": "Starts right away, no waiting",
-    "pveFact2": "Works offline",
-    "pveFact3": "No rating change · {pct}% rewards",
-    "pvpName": "vs Players",
-    "pvpDesc": "Create or join a room and battle other players.",
-    "pvpFact1": "Starts with 2 or more players",
-    "pvpFact2": "Your rating goes up or down",
-    "pvpFact3": "An AI takes over for anyone who leaves",
     "pvpOffline": "PvP is not available in offline mode.\nvs AI still works offline.",
-    "pvpOfflineShort": "Unavailable in offline mode",
     "pveSetupTitle": "vs AI Setup",
     "aiCount": "Number of AI",
     "aiCountHint": "{n} players including you.",
@@ -1724,9 +1719,9 @@
       "mixed": "Mixed"
     },
     "diffHint": {
-      "easy": "AI grows slowly. A good place to start.",
-      "medium": "The standard difficulty.",
-      "hard": "AI grows fast and goes for synergies and Mega Evolution.",
+      "easy": "AI shops and places clumsily. A good place to start.",
+      "medium": "Plays like someone who knows the game.",
+      "hard": "Focuses on growing a carry and sets its formation against your team.",
       "mixed": "A mix of Easy, Medium and Hard AI."
     },
     "start": "Start Game",
