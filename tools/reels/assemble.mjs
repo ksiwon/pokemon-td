@@ -124,18 +124,23 @@ function pictureGraph(e) {
     const g = [`[0:v]split=${n + 1}${['[s0]', ...boxes.map((_, i) => `[t${i}]`)].join('')}`];
     g.push(`[s0]scale=${W}:${H}:force_original_aspect_ratio=increase:flags=lanczos,crop=${W}:${H},boxblur=36:3,eq=brightness=-0.3:saturation=1.1[bg]`);
     let last = '[bg]', y = (H - (hb * n + gap * (n - 1))) / 2 + (e.shift ?? 0); // shift: the stack moved down (px), clear of a label above it
+    // e.band = [top, bottom, side] (canvas px): one scale for every box (the pieces of one screen keep their relative size), at most
+    // W − 2·side wide, laid one under the other inside [top, H − bottom] and set on its bottom edge — so a table that keeps its size
+    // keeps its place from cut to cut while the piece above it grows (the standings under three or four pairings)
+    const band = e.band, kk = band && Math.min((W - 2 * band[2]) / Math.max(...boxes.map((b) => b[2])), (H - band[0] - band[1] - gap * (n - 1)) / boxes.reduce((s, b) => s + b[3], 0));
+    if (band) y = H - band[1] - (boxes.reduce((s, b) => s + Math.round((b[3] * kk) / 2) * 2, 0) + gap * (n - 1));
     boxes.forEach(([bx, by, bw, bh], i) => {
-      const k = Math.min(W / bw, hb / bh), w2 = Math.round((bw * k) / 2) * 2, h2 = Math.round((bh * k) / 2) * 2;
+      const k = band ? kk : Math.min(W / bw, hb / bh), w2 = Math.round((bw * k) / 2) * 2, h2 = Math.round((bh * k) / 2) * 2, slot = band ? h2 : hb;
       g.push(`[t${i}]crop=${Math.round(bw * K)}:${Math.round(bh * K)}:${Math.round(bx * K)}:${Math.round(by * K)},scale=${w2}:${h2}:flags=lanczos[u${i}]`);
-      g.push(`${last}[u${i}]overlay=${Math.round((W - w2) / 2)}:${Math.round(y + (hb - h2) / 2)}[o${i}]`);
+      g.push(`${last}[u${i}]overlay=${Math.round((W - w2) / 2)}:${Math.round(y + (slot - h2) / 2)}[o${i}]`);
       last = `[o${i}]`;
-      // e.mark (box 0, the box's own units): an outline round one row of it — the standings' first place
-      if (i === 0 && e.mark) {
+      // e.mark (box e.markBox, default 0, in the frame's units): an outline round one row of it — the standings' first place
+      if (i === (e.markBox ?? 0) && e.mark) {
         const [mx, my, mw, mh] = e.mark, t = 6;
-        g.push(`${last}drawbox=x=${Math.round((W - w2) / 2 + (mx - bx) * k) - t}:y=${Math.round(y + (hb - h2) / 2 + (my - by) * k) - t}:w=${Math.round(mw * k) + 2 * t}:h=${Math.round(mh * k) + 2 * t}:color=0xffd34d:t=${t}[m${i}]`);
+        g.push(`${last}drawbox=x=${Math.round((W - w2) / 2 + (mx - bx) * k) - t}:y=${Math.round(y + (slot - h2) / 2 + (my - by) * k) - t}:w=${Math.round(mw * k) + 2 * t}:h=${Math.round(mh * k) + 2 * t}:color=0xffd34d:t=${t}[m${i}]`);
         last = `[m${i}]`;
       }
-      y += hb + gap;
+      y += slot + gap;
     });
     g.push(`${last}${tail}[b]`);
     return g.join(';');

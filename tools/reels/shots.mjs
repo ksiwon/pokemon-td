@@ -149,7 +149,10 @@ export const SHOTS = [
       await api.boot(); await api.single(MAPS.grass.map);
       await placeAll(api, TEAM.a, [[3, 3], [5, 3], [7, 3], [3, 5], [5, 5], [7, 5]]); // (2, 3) is inside the spawn keepout
       console.log('  o-open towers', await levelAll(api, 35)); // Lv 36: 리자몽·개굴닌자 36, 모크나이퍼 34
-      await setWave(api, 14);
+      // gold the HUD can really show at wave 15 (the vertical cut pastes the HUD): single play pays only kills — 10 G an enemy, 50 G a
+      // boss (WaveSystem: floor(5 + 1.5·wave) enemies, a boss every third wave) — so waves 1–14 bring 2,240 + 200 G on top of the 500 G
+      // start, and six towers cost at least 6 × 20 G. 1,180 G is a player who also rerolled and bought potions.
+      await setWave(api, 14, 1180);
       await startWave(api);
     },
     async pre(api) { await api.skipUntil(enemies(6), 60, 3); },
