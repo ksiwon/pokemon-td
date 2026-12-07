@@ -4,16 +4,16 @@
 // on game time while capturing. `h` / `w` / `v` override any field for 16:9 / 16:9w / 9:16 (view = viewport css px, clip = captured css rect).
 // `quiet`: queued level-up move prompts never cover the board.
 //
-// Geometry: every shot runs in a real 1920×1080 viewport (dsf 1). The 960×640 board is drawn at 1200×800 css px from (360, 143); one tile
-// is 80 css px. Trial stills: node tools/reels/capture.mjs <id…> --stills=0.5,1.5  (→ shots/reels/prep/<cue>/).
+// Geometry (re-measured 2026-12-07, v4.11): every shot runs in a real 1920×1080 viewport. The 960×640 board is drawn at 1440×960 css px
+// from (132, 72.5); one tile is 96 css px. The shop panel sits to its right (x ≥ 1704). Trial stills: node tools/reels/capture.mjs <id…> --stills=0.5,1.5  (→ shots/reels/prep/<cue>/).
 //
 // What the 2026-12-06 prep found (details in docs/promo/PREP.md): the game is a top-down 2D pixel tower defence — there is no village,
 // house or door to show; the "people are gone" story is told by the story mode's text scenes (dim map, one speaker, typed line), so cue A
 // is built from those. Boards hold at most 6 Pokémon (GameCanvas) — the roll-call therefore puts the 12 one after another on one tile.
 
-const FIELD = { x: 360, y: 143, w: 1200, h: 800 };
-/** 16:9 crop of the board (full width, 675 of 800 css px tall), y = top offset in board css px */
-const fieldH = (y = 62) => ({ x: FIELD.x, y: FIELD.y + y, w: 1200, h: 675 });
+const FIELD = { x: 132, y: 72.5, w: 1440, h: 960 };
+/** 16:9 crop of the board (full width, 810 of 960 css px tall), y = top offset in board css px (0..150) */
+const fieldH = (y = 75) => ({ x: FIELD.x, y: FIELD.y + y, w: 1440, h: 810 });
 /** 9:16 window of the wide capture is cut in assemble.mjs (layout 'crop'); these are for the old 9:16 re-shoot only */
 const BEAT = 60 / 103.99; // 0.577 s — the song's beat (shots/reels/music/aegis-open.wav)
 
@@ -27,9 +27,14 @@ const setWave = (api, wave, money = 3000) => api.store((s, S, a) => { S.set({ wa
 const startWave = (api) => api.click('웨이브 시작', { after: 300 });
 const enemies = (n) => `(() => (window.__stage?.store().enemies.length ?? 0) >= ${n})()`;
 const bossOn = `(() => !!window.__stage?.store().enemies.some((e) => e.isBoss))()`;
-const placeAll = async (api, team, spots) => { for (let i = 0; i < team.length; i++) await api.place(team[i], ...spots[i]); };
+const placeAll = async (api, team, spots) => {
+  for (let i = 0; i < team.length; i++) await api.place(team[i], ...spots[i]);
+  const n = await api.store((s) => s.towers.length);
+  if (n < team.length) console.log(`  ⚠ ${api.shot.id}: ${n} of ${team.length} placed`);
+  await api.page.evaluate(() => window.__stage.tough());
+};
 /** remaining walking distance (css px at 64/tile) of the first boss to the objective, as an in-page expression */
-const bossLeft = `(() => { const b = window.__stage?.store().enemies.find((e) => e.isBoss); if (!b) return 1e9; const p = b.path; let d = Math.hypot(b.position.x - p[b.pathIndex].x, b.position.y - p[b.pathIndex].y); for (let i = b.pathIndex; i < p.length - 1; i++) d += Math.hypot(p[i + 1].x - p[i].x, p[i + 1].y - p[i].y); return d; })()`;
+const bossLeft = `(() => { const b = window.__stage?.store().enemies.find((e) => e.isBoss); if (!b) return 1e9; const p = b.path, n = Math.min(b.pathIndex + 1, p.length - 1); let d = Math.hypot(b.position.x - p[n].x, b.position.y - p[n].y); for (let i = n; i < p.length - 1; i++) d += Math.hypot(p[i + 1].x - p[i].x, p[i + 1].y - p[i].y); return d; })()`;
 
 /** a wave in progress on `map`: team placed, levelled, wave set, the wave started, then skipped until the board is busy */
 const battle = ({ map, team, spots, wave, lv = 30, busy = 12, after = 1.5, evolve = null }) => ({
@@ -49,7 +54,7 @@ const battle = ({ map, team, spots, wave, lv = 30, busy = 12, after = 1.5, evolv
 const MAPS = {
   grass: { map: '초보자의 좁은 길', spots: [[4, 2], [7, 2], [10, 2], [4, 7], [7, 7], [10, 7]] },
   central: { map: '중앙 제단', spots: [[5, 3], [9, 3], [5, 5], [9, 5], [3, 3], [11, 5]] },
-  desert: { map: '합류 지점', spots: [[4, 3], [6, 1], [9, 3], [9, 5], [5, 6], [11, 1]] },
+  desert: { map: '합류 지점', spots: [[4, 3], [6, 1], [9, 3], [9, 5], [5, 6], [11, 6]] },
   snow: { map: '분리된 설원', spots: [[4, 2], [7, 2], [10, 2], [4, 7], [7, 7], [10, 7]] },
   cave: { map: '구불구불 동굴', spots: [[4, 2], [7, 2], [10, 2], [5, 4], [8, 4], [11, 4]] },
   water: { map: '위험한 지름길', spots: [[2, 4], [2, 6], [11, 4], [11, 6], [5, 7], [8, 7]] },
@@ -65,6 +70,8 @@ const TEAM = {
   boss: [6, 94, 448, 445, 658, 150],
 };
 /** the roll-call: twelve species over all nine generations (1·1·2·3·3·4·5·6·7·7·8·9) */
+/** the roll-call's beat k starts here in the take (s): the hand is lifted 0.2 s in, so each cut can open on it */
+export const ROLL_AT = (k) => 0.2 + k * BEAT;
 export const ROLL = [
   [6, 1], [94, 1], [248, 2], [257, 3], [384, 3], [448, 4], [635, 5], [658, 6], [724, 7], [778, 7], [887, 8], [1008, 9],
 ];
@@ -83,13 +90,13 @@ const pressSpace = (api) => api.page.keyboard.press('Space');
 export const SHOTS = [
   // ── A: the story's own opening — the dim map, one speaker, the line about the people who are gone ───────────────────────
   {
-    id: 'a-clock', cue: 'A', dur: 3.6,
+    id: 'a-clock', cue: 'A', dur: 3.8,
     // line 7: 「저 광장 시계 보세요. 4시 14분에 멈춰 있어요. 사람들이 사라진 바로 그 순간에.」
     async setup(api) { await storyTo(api, 7); },
     events: [{ at: 0.15, run: pressSpace }],
   },
   {
-    id: 'a-dust', cue: 'A', dur: 3.6,
+    id: 'a-dust', cue: 'A', dur: 3.8,
     // line 9: 「배지 케이스에 먼지가 손가락 한 마디야. 진짜 오래도 비어 있었네.」
     async setup(api) { await storyTo(api, 9); },
     events: [{ at: 0.15, run: pressSpace }],
@@ -105,31 +112,39 @@ export const SHOTS = [
   },
   // ── B: the first wave — the story's cast holds the lane, the drop lands on the volley ────────────────────────────────────
   {
-    id: 'b-first', cue: 'B', dur: 6, quiet: true,
+    id: 'b-first', cue: 'B', dur: 7.6, quiet: true,
     async setup(api) {
       await api.boot(); await api.click('스토리 모드', { after: 2500 }); await api.click('눈을 떠보니 귀뚤뚜기', { after: 1000 });
       await api.click('▶ 시작하기', { exact: false, after: 7000 }); await api.click('SKIP', { exact: false, after: 2500 });
       await api.page.getByText('웨이브 시작').first().waitFor({ timeout: 180000 });
       await api.stage();
-      await placeAll(api, TEAM.story, MAPS.grass.spots);
+      await placeAll(api, TEAM.story, [[3, 3], [6, 3], [9, 3], [4, 5], [7, 5], [10, 5]]);
       console.log('  b-first towers', await levelAll(api, 34));
       await setWave(api, 14);
       await startWave(api);
     },
-    async pre(api) { await api.skipUntil(enemies(3), 60, 3); },
-    h: { view: [1920, 1080] },
+    async pre(api) { await api.skipUntil(enemies(6), 60, 3); },
+    h: { clip: { x: 132, y: 234, w: 960, h: 540 } }, // the left two thirds of the lane: the wave coming in, the cast on both sides
+    w: {}, // the vertical cut crops the whole desktop frame (HUD pieces)
   },
   // ── C: the roll-call — 12 species, 9 generations, one tile, one beat each (hand = the cursor carrying the ghost sprite) ──
   (() => {
     const events = [], cursor = [];
+    // beat k: at ROLL_AT(k) the last one is lifted off (no sale, no gold pop-up) and the next is in hand; the hand lands 0.22 s later
     ROLL.forEach(([id], k) => {
-      events.push({ at: k * BEAT, run: async (api) => { await api.store((s, S) => { for (const t of [...S.store().towers]) S.store().removeTower(t.id); }); await api.page.evaluate((i) => window.__stage.hold(i), id); } });
-      cursor.push({ at: k * BEAT, fresh: true, from: [700, 560], to: (api) => api.tile(7, 2), dur: 0.3, click: true, hold: 60 });
+      events.push({ at: ROLL_AT(k), run: async (api) => { await api.store((s, S) => { S.set({ towers: [] }); }); await api.page.evaluate((i) => window.__stage.hold(i), id); } });
+      cursor.push({ at: ROLL_AT(k), fresh: true, from: [760, 600], to: (api) => api.tile(7, 3), dur: 0.22, click: true, hold: 60 });
     });
     return {
-      id: 'c-roll', cue: 'C', dur: ROLL.length * BEAT + 0.1, quiet: true,
-      async setup(api) { await api.boot(); await api.single(MAPS.grass.map); await api.page.evaluate((ids) => window.__stage.preload(ids), ROLL.map((r) => r[0])); await setWave(api, 8, 5000); },
-      events, cursor, cursorFrom: [700, 560],
+      id: 'c-roll', cue: 'C', dur: ROLL_AT(ROLL.length) + 0.3, quiet: true,
+      async setup(api) { await api.boot(); await api.single(MAPS.grass.map); await api.page.evaluate((ids) => window.__stage.preload(ids), ROLL.map((r) => r[0])); await api.page.evaluate(() => window.__stage.tough(40)); await setWave(api, 8, 5000); await startWave(api); },
+      // the wave is already walking through the window when the first species lands (game px: the window starts ~267 px in)
+      async pre(api) { await api.skipUntil(`(window.__stage?.store().enemies ?? []).some((e) => e.position.x > 230)`, 60, 3); },
+      events, cursor, cursorFrom: [760, 600],
+      // a 640×360 window on tile (7, 3) and the lane under it — the drop of each species reads at 3× (dsf 3)
+      h: { clip: { x: 532, y: 228, w: 640, h: 360 } },
+      // the vertical cut's window: 759×427 around the same tile (its 9:16 crop is 240 css wide), drawn at 3.8× for the 2880 px frame
+      w: { clip: { x: 472.5, y: 195, w: 759, h: 427 } },
     };
   })(),
   // ── D: three turns — evolution, mega, gigantamax (each is a click → the new form) ────────────────────────────────────────
@@ -144,7 +159,9 @@ export const SHOTS = [
       await api.sleep(1500);
     },
     cursorFrom: [1100, 640],
-    cursor: [{ at: 0.4, to: (api) => api.at('리자몽', { exact: false }), dur: 0.7, click: true, hold: 2500 }],
+    cursor: [{ at: 0.4, to: (api) => api.at('리자몽', { exact: false }), dur: 0.7, click: true, hold: 2500 }, { at: 1.45, hide: true }],
+    // the modal and Charmeleon's tile (7, 2) above it; after the click (1.1 s) the window pushes in on the new Charizard
+    h: { clip: { x: 470, y: 200, w: 1000, h: 562.5 }, pan: [{}, { x: 572, y: 155, w: 560, h: 315 }], panAt: [1.15, 3.2], dsf: 3.5 },
   },
   {
     id: 'd-mega', cue: 'D2', dur: 3.4, quiet: true,
@@ -157,7 +174,9 @@ export const SHOTS = [
       await api.sleep(1500);
     },
     cursorFrom: [1100, 700],
-    cursor: [{ at: 0.5, to: (api) => api.at('메가스톤', { exact: false }), dur: 0.8, click: true, hold: 3000 }],
+    cursor: [{ at: 0.5, to: (api) => api.at('메가스톤', { exact: false }), dur: 0.8, click: true, hold: 3000 }, { at: 1.65, hide: true }],
+    // the wave-clear modal and Charizard's tile (4, 3); after the click (1.3 s) the window pushes in on Mega Charizard X
+    h: { clip: { x: 400, y: 250, w: 1120, h: 630 }, pan: [{}, { x: 284, y: 251, w: 560, h: 315 }], panAt: [1.35, 3.4], dsf: 3.5 },
   },
   {
     id: 'd-gmax', cue: 'D3', dur: 3.4, quiet: true,
@@ -170,16 +189,18 @@ export const SHOTS = [
       await api.sleep(1500);
     },
     cursorFrom: [1100, 700],
-    cursor: [{ at: 0.5, to: (api) => api.at('다이버섯', { exact: false }), dur: 0.8, click: true, hold: 3000 }],
+    cursor: [{ at: 0.5, to: (api) => api.at('다이버섯', { exact: false }), dur: 0.8, click: true, hold: 3000 }, { at: 1.65, hide: true }],
+    // the wave-clear modal and Gengar's tile (5, 3); after the click (1.3 s) the window pushes in on Gigantamax Gengar
+    h: { clip: { x: 400, y: 250, w: 1120, h: 630 }, pan: [{}, { x: 380, y: 251, w: 560, h: 315 }], panAt: [1.35, 3.4], dsf: 3.5 },
   },
   // ── E: four maps, each at its busiest ─────────────────────────────────────────────────────────────────────────────────────
-  { id: 'e-desert', cue: 'E1', dur: 2.4, ...battle({ ...MAPS.desert, team: TEAM.desert, wave: 24, lv: 36, busy: 22, after: 2 }), h: { clip: fieldH(62) } },
-  { id: 'e-snow', cue: 'E2', dur: 2.4, ...battle({ ...MAPS.snow, team: TEAM.snow, wave: 24, lv: 36, busy: 22, after: 2 }), h: { clip: fieldH(62) } },
-  { id: 'e-cave', cue: 'E3', dur: 2.4, ...battle({ ...MAPS.cave, team: TEAM.cave, wave: 24, lv: 36, busy: 22, after: 3 }), h: { clip: fieldH(0) } },
-  { id: 'e-water', cue: 'E4', dur: 2.4, ...battle({ ...MAPS.water, team: TEAM.water, wave: 24, lv: 36, busy: 22, after: 3 }), h: { clip: fieldH(90) } },
+  { id: 'e-desert', cue: 'E1', dur: 2.4, ...battle({ ...MAPS.desert, team: TEAM.desert, wave: 24, lv: 36, busy: 22, after: 2 }), h: { clip: fieldH(75) }, w: {} },
+  { id: 'e-snow', cue: 'E2', dur: 2.4, ...battle({ ...MAPS.snow, team: TEAM.snow, wave: 24, lv: 36, busy: 22, after: 2 }), h: { clip: fieldH(75) }, w: {} },
+  { id: 'e-cave', cue: 'E3', dur: 2.4, ...battle({ ...MAPS.cave, team: TEAM.cave, wave: 24, lv: 36, busy: 22, after: 3 }), h: { clip: { x: 132, y: 72.5, w: 1200, h: 675 } }, w: {} },
+  { id: 'e-water', cue: 'E4', dur: 2.4, ...battle({ ...MAPS.water, team: TEAM.water, wave: 24, lv: 36, busy: 22, after: 3 }), h: { clip: fieldH(108) }, w: {} },
   // ── F: the AI match — the auto-battle arena (the game has no two-board screen: each side defends its own board, then the arenas meet) ──
   {
-    id: 'f-arena', cue: 'F', dur: 12, quiet: true, loadMs: 3000,
+    id: 'f-arena', cue: 'F', dur: 11, quiet: true, loadMs: 3000,
     async setup(api) {
       await api.boot(); await api.click('타워디펜스 X TFT PvE', { after: 2500 });
       await api.click('게임 시작', { after: 500 });
@@ -189,34 +210,37 @@ export const SHOTS = [
       const spots = []; for (let y = 0; y < 10; y++) for (let x = 0; x < 15; x++) if (g[y][x] === '.' && (g[y - 1]?.[x] === '#' || g[y + 1]?.[x] === '#')) spots.push([x, y]);
       const pick = [0, 3, 6, 9, 12, 15].map((i) => spots[Math.min(spots.length - 1, i * 2)]);
       await placeAll(api, TEAM.a, pick);
-      console.log('  f-arena towers', await levelAll(api, 40));
+      console.log('  f-arena towers', await levelAll(api, Number(process.env.ARENA_LV ?? 5)));
     },
     async pre(api) {
       const ok = await api.skipUntil(`document.body.innerText.includes('TFT 배틀 아레나')`, 300, 5);
       console.log('  f-arena arena reached', ok);
-      await api.skip(35.4, 3); // past the pre-battle countdown
+      await api.skip(Number(process.env.ARENA_SKIP ?? 33), 3); // the 30 s preparation (TFTBattleArena PREP_TIME) ends ~2 s into the take
     },
+    // the arena (698–1222 × 84–608) and the result card under it, at 4× (2880 px): the edit zooms into the fight
+    h: { clip: { x: 600, y: 40, w: 720, h: 405 }, dsf: 4 },
   },
   // ── G: the boss reaches the last tiles — one more hit — the wave clear card ───────────────────────────────────────────────
   {
-    id: 'g-boss', cue: 'G', dur: 8, quiet: true,
+    // the last third of the broad lane (cols 5–15, rows 1–6.6): the defence stands at its end, the boss walks into it
+    // the whole lane at 2× (2880 px): the edit zooms into its last third (cols 5–15) for the approach and opens out for the wave-clear card
+    id: 'g-boss', cue: 'G', dur: 10, quiet: true, h: { clip: fieldH(75), dsf: 2 }, w: {},
     async setup(api) {
       await api.boot(); await api.single(MAPS.meadow.map);
-      await placeAll(api, TEAM.boss, MAPS.meadow.spots);
-      console.log('  g-boss towers', await levelAll(api, 36));
+      await placeAll(api, TEAM.boss, [[7, 2], [9, 2], [10, 2], [7, 6], [9, 6], [10, 6]]); // (11, 2) · (11, 6) are facility tiles
+      console.log('  g-boss towers', await levelAll(api, Number(process.env.BOSS_LV ?? 50)));
       await setWave(api, 20);
-      await api.store((s, S) => { S.set({ lives: 3 }); });
+      await api.page.evaluate(() => window.__stage.tough(20));
+      await api.page.evaluate((n) => window.__stage.bossHold(n), Number(process.env.BOSS_LAST ?? 420));
       await startWave(api);
     },
     // the boss may not die before it is close: its HP is held at 40 % until 4 tiles from the objective, then it is left at 4 % so the next volley decides it
-    async pre(api) { await api.skipUntil(bossOn, 120, 5); await api.skipUntil(`(${bossLeft}) < 900`, 120, 4); },
-    async frame(api) {
-      await api.store((s, S, a) => {
-        const b = s.enemies.find((e) => e.isBoss); if (!b) return;
-        const p = b.path; let d = Math.hypot(b.position.x - p[b.pathIndex].x, b.position.y - p[b.pathIndex].y);
-        for (let i = b.pathIndex; i < p.length - 1; i++) d += Math.hypot(p[i + 1].x - p[i].x, p[i + 1].y - p[i].y);
-        if (d > a.last) { if (b.hp < b.maxHp * 0.4) S.store().updateEnemy(b.id, { hp: b.maxHp * 0.4 }); } else if (!S.__fin) { S.__fin = 1; S.store().updateEnemy(b.id, { hp: Math.max(1, b.maxHp * 0.04) }); }
-      }, { last: 260 });
+    async pre(api) {
+      const on = await api.skipUntil(bossOn, 120, 5);
+      const st = () => api.page.evaluate(`(() => { const s = window.__stage.store(), b = s.enemies.find((e) => e.isBoss); return { wave: s.wave, n: s.enemies.length, lives: s.lives, boss: b ? [Math.round(b.hp), Math.round(b.maxHp), Math.round(${bossLeft})] : null }; })()`);
+      console.log('  g-boss boss on', on, JSON.stringify(await st()));
+      const near = await api.skipUntil(`(${bossLeft}) < ${Number(process.env.BOSS_NEAR ?? 640)}`, 120, 4);
+      console.log('  g-boss boss near', near, JSON.stringify(await st()));
     },
   },
 ];

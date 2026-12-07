@@ -50,7 +50,8 @@ export async function launchBrowser(extra = []) {
     const dirs = readdirSync(base).filter((d) => /^chromium-\d+$/.test(d)).sort((a, b) => Number(b.split('-')[1]) - Number(a.split('-')[1]));
     for (const d of dirs) { const exe = resolve(base, d, 'chrome-win64/chrome.exe'); if (existsSync(exe)) { executablePath = exe; break; } }
   }
-  return chromium.launch({ ...(executablePath ? { executablePath } : {}), args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--mute-audio', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', ...extra] });
+  const angle = process.platform === 'win32' ? 'd3d11' : process.platform === 'darwin' ? 'metal' : 'default';
+  return chromium.launch({ ...(executablePath ? { executablePath } : {}), args: [`--use-angle=${angle}`, '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--mute-audio', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', ...extra] });
 }
 
 /** True when something answers on the capture port. */
@@ -86,7 +87,7 @@ export async function startServer(port = PORT) {
  * about:blank and may not load file://). Falls back to the jsDelivr CSS when no local copy exists.
  */
 export function pretendardCss() {
-  const dirs = [process.env.LOCALAPPDATA && resolve(process.env.LOCALAPPDATA, 'Microsoft/Windows/Fonts'), 'C:/Windows/Fonts'].filter(Boolean);
+  const dirs = [process.env.LOCALAPPDATA && resolve(process.env.LOCALAPPDATA, 'Microsoft/Windows/Fonts'), 'C:/Windows/Fonts', process.env.HOME && resolve(process.env.HOME, 'Library/Fonts'), '/Library/Fonts'].filter(Boolean);
   const faces = [];
   for (const [w, name] of [[500, 'Medium'], [600, 'SemiBold'], [700, 'Bold'], [800, 'ExtraBold'], [900, 'Black']]) {
     const file = dirs.map((d) => resolve(d, `Pretendard-${name}.otf`)).find((f) => existsSync(f));
@@ -97,7 +98,21 @@ export function pretendardCss() {
 }
 /** A TTF/OTF path ffmpeg drawtext can read (labels on review sheets), escaped for a filter argument. */
 export function labelFont() {
-  const cands = [process.env.LOCALAPPDATA && resolve(process.env.LOCALAPPDATA, 'Microsoft/Windows/Fonts/Pretendard-Bold.otf'), 'C:/Windows/Fonts/malgunbd.ttf', 'C:/Windows/Fonts/malgun.ttf', 'C:/Windows/Fonts/arial.ttf'].filter(Boolean);
+  const cands = [process.env.LOCALAPPDATA && resolve(process.env.LOCALAPPDATA, 'Microsoft/Windows/Fonts/Pretendard-Bold.otf'), '/System/Library/Fonts/AppleSDGothicNeo.ttc', 'C:/Windows/Fonts/malgunbd.ttf', 'C:/Windows/Fonts/malgun.ttf', 'C:/Windows/Fonts/arial.ttf'].filter(Boolean);
   const f = cands.find((c) => existsSync(c));
   return f ? f.replace(/\\/g, '/').replace(/:/g, '\\:') : null;
+}
+/**
+ * raw.githubusercontent.com (PokeAPI sprites, official artwork) fails its TLS handshake on some networks (seen 2026-12-07 on the Mac):
+ * every request to it is answered from the same file on jsDelivr's GitHub mirror instead. `target` = a Playwright context or page.
+ */
+export async function mirrorRaw(target) {
+  await target.route(/^https:\/\/raw\.githubusercontent\.com\//, async (route) => {
+    const m = /^https:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/([^/]+)\/(.*)$/.exec(route.request().url());
+    if (!m) return route.continue();
+    for (let i = 0; i < 3; i++) {
+      try { const response = await route.fetch({ url: `https://cdn.jsdelivr.net/gh/${m[1]}/${m[2]}@${m[3]}/${m[4]}`, timeout: 30000 }); return route.fulfill({ response, headers: { ...response.headers(), 'access-control-allow-origin': '*' } }); } catch { /* retry */ }
+    }
+    return route.abort();
+  });
 }

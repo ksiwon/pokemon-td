@@ -15,12 +15,12 @@
 //  · snapCuts moves each hard cut between two takes onto the nearest strong onset of the song under it (±0.2 s) by lengthening or
 //    shortening the earlier take; fitEdit makes a score piece with `fit: N` end on an N-bar boundary (cosmic/radiant fit).
 //  · A take that runs out of frames would freeze on its last frame: refused (no frozen heads or tails) unless --allow-freeze.
-//  · Music: song pieces at cue times, equal-power crossfades (qsin), then one gain to −14 LUFS integrated and a −1.5 dBTP limiter
+//  · Music: song pieces at cue times, equal-power crossfades (qsin), then one gain to −14 LUFS integrated and a 4×-oversampled limiter (≤ −1 dBTP)
 //    (radiant: a running loudnorm pumped the music after loud moments).
 import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync, copyFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { CARD_SECONDS, cardPage } from './cards.mjs';
-import { ENC, FPS, OUT, SIZE, aspectKey, duration, ensure, ff, flags, launchBrowser, lufs, takeDir } from './lib.mjs';
+import { ENC, FPS, OUT, SIZE, aspectKey, duration, ensure, ff, flags, launchBrowser, lufs, mirrorRaw, takeDir } from './lib.mjs';
 
 const F = flags();
 const ASPECT = F.aspect ?? '16:9';
@@ -54,7 +54,7 @@ SCORE.forEach((p, i) => { if (p.from === 'continue') { p.cont = true; p.from = S
 for (const p of SCORE) if (typeof p.from === 'string') { const [kind, t] = p.from.split(':'); const b = bars(p.src); p.from = nearest(kind === 'downbeat' ? b.downbeats : kind === 'phrase' ? b.phrases4 : b.beats, Number(t)); }
 
 // ── edit timing ──
-const takeFrames = (e) => { const d = takeDir(SRC, e.take); if (!existsSync(d)) throw new Error(`take missing: ${d} (node tools/reels/capture.mjs ${e.take}${SRC === '16:9' ? '' : ` --aspect=${SRC}`})`); return readdirSync(d).filter((f) => f.endsWith('.jpg')).length; };
+const takeFrames = (e) => { const d = takeDir(e.src ?? SRC, e.take); if (!existsSync(d)) throw new Error(`take missing: ${d} (node tools/reels/capture.mjs ${e.take}${(e.src ?? SRC) === '16:9' ? '' : ` --aspect=${e.src ?? SRC}`})`); return readdirSync(d).filter((f) => f.endsWith('.jpg')).length; };
 const takeSeconds = (e) => takeFrames(e) / FPS;
 const cueLen = (e) => (e.take ? e.cut[1] : e.seconds ?? CARD_SECONDS[e.card]);
 const overlap = (e) => e.fade ?? (e.take && SOFT_CUT > 0 ? SOFT_CUT : 0);
@@ -113,7 +113,10 @@ if (F.cuelog) { for (const e of EDIT) console.log(e.cue.padEnd(5), AT[e.cue].toF
  */
 function pictureGraph(e) {
   const tail = 'tpad=stop_mode=clone:stop_duration=10';
-  if (!WIDE) return `[0:v]scale=${W}:${H}:force_original_aspect_ratio=increase:flags=lanczos,crop=${W}:${H},${tail}[b]`;
+  // e.zoom = [fx, fy, fw]: a window of the take (fractions of its width / height; the window keeps the output aspect) — one wide, sharp take
+  // (captured at a high dsf) gives a close cut and a wide one
+  const zoom = e.zoom ? `crop=w=trunc(iw*${e.zoom[2]}/2)*2:h=trunc(iw*${e.zoom[2]}*${H}/${W}/2)*2:x=iw*${e.zoom[0]}:y=ih*${e.zoom[1]},` : '';
+  if (!WIDE) return `[0:v]${zoom}scale=${W}:${H}:force_original_aspect_ratio=increase:flags=lanczos,crop=${W}:${H},${tail}[b]`;
   const hud = e.hud ?? [], layout = e.layout ?? 'crop', cx = e.cx ?? 0.5;
   if (layout === 'stack') {
     const boxes = e.stack, K = 1.5, gap = e.gap ?? 28, n = boxes.length, hb = (H - gap * (n - 1) - 2 * (e.margin ?? 120)) / n;
@@ -144,6 +147,8 @@ function pictureGraph(e) {
     g.push('[bg][fg]overlay=0:(H-h)/2[k0]');
   }
   let last = '[k0]';
+  // e.mask: [[x, y, w, h, colour]] solid boxes on the canvas (px) under the HUD pieces — e.g. the cropped top bar's stray fragments
+  if (e.mask?.length) { g.push(`[k0]${e.mask.map(([x, y, w, h, c]) => `drawbox=x=${x}:y=${y}:w=${w}:h=${h}:color=${c ?? '0x161b29'}:t=fill`).join(',')}[km]`); last = '[km]'; }
   const first = layout === 'crop' ? 1 : 2;
   for (const [i, h] of hud.entries()) {
     const [x, y, w, hh] = h.from, sc = h.scale ?? 1, K = 1.5;
@@ -155,7 +160,7 @@ function pictureGraph(e) {
   return g.join(';');
 }
 async function takeClip(page, e, file) {
-  const dir = takeDir(SRC, e.take), first = Math.round(e.cut[0] * FPS), n = Math.round((cueLen(e) + overlap(e)) * FPS), have = takeFrames(e) - first;
+  const dir = takeDir(e.src ?? SRC, e.take), first = Math.round(e.cut[0] * FPS), n = Math.round((cueLen(e) + overlap(e)) * FPS), have = takeFrames(e) - first;
   if (have < n) { const msg = `${e.cue} ${e.take}: ${have} frames left, ${n} needed — the clip would end on a frozen frame`; if (!F['allow-freeze']) throw new Error(msg); console.log(`  ⚠ ${msg}`); }
   const ins = ['-framerate', String(FPS), '-start_number', String(first), '-i', resolve(dir, '%05d.jpg')];
   let pic = pictureGraph(e);
@@ -195,6 +200,7 @@ const clips = [];
 {
   const needCards = EDIT.some((e) => e.card || e.over?.length);
   const browser = needCards ? await launchBrowser() : null, page = browser ? await browser.newPage({ viewport: { width: W, height: H } }) : null;
+  if (page) await mirrorRaw(page);
   try {
     for (const [i, e] of EDIT.entries()) {
       const file = resolve(WORK, `${String(i).padStart(2, '0')}-${e.cue}.mp4`);
@@ -251,10 +257,16 @@ if (SCORE.length) {
   const wav = resolve(WORK, 'mix.wav');
   ff([...ins, '-filter_complex', g.join(';'), '-map', '[a]', '-c:a', 'pcm_f32le', wav]);
   // one gain to −14 LUFS, then a limiter for the peaks (measured on the faded-in film, including the silent disclaimer)
-  const gain = -14 - lufs(wav).i;
+  // The limiter runs 4× oversampled (a 48 kHz limiter let inter-sample peaks and the AAC encode through: +1.1 dBTP on the
+  // 2026-12-07 cut); limiting pulls the loudness down a little, so the gain is corrected once from the measured file.
   const final = `${base}.mp4`;
-  ff(['-i', video, '-i', wav, '-filter_complex', `[1:a]volume=${gain.toFixed(2)}dB,alimiter=limit=0.84:level=false,aresample=48000[a]`, '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '320k', '-movflags', '+faststart', '-shortest', final]);
-  const m = lufs(final);
+  let gain = -14 - lufs(wav).i, m;
+  for (let pass = 0; pass < 2; pass++) {
+    ff(['-i', video, '-i', wav, '-filter_complex', `[1:a]volume=${gain.toFixed(2)}dB,aresample=192000,alimiter=limit=0.75:level=false:attack=2:release=60,aresample=48000[a]`, '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '320k', '-movflags', '+faststart', '-shortest', final]);
+    m = lufs(final);
+    if (Math.abs(m.i + 14) < 0.3) break;
+    gain += -14 - m.i;
+  }
   console.log(`  loudness ${m.i} LUFS (target −14), true peak ${m.truePeak} dBFS, gain ${gain >= 0 ? '+' : ''}${gain.toFixed(1)} dB`);
   console.log(`→ ${final}\n→ ${base}-nomusic.mp4`);
 } else console.log(`→ ${base}-nomusic.mp4`);

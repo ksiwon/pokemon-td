@@ -15,9 +15,9 @@
 // sees what was pressed) and staged through its own modules (tools/reels/stage.js: the zustand store, the PokeAPI client, the
 // tower factory — imported from the capture server, so no game source changes). A shot's `setup` runs in real time before the
 // lock (menus, staging); `events` run between captured frames on game time.
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { FPS, PORT, ROOT, flags, launchBrowser, startServer, takeDir } from './lib.mjs';
+import { FPS, PORT, ROOT, flags, launchBrowser, mirrorRaw, startServer, takeDir } from './lib.mjs';
 import { SHOTS } from './shots.mjs';
 
 const F = flags();
@@ -112,9 +112,10 @@ async function shoot(shot, cur) {
   const view = A.view ?? shot.view ?? (ASPECT === '9:16' ? [1280, 720] : [1920, 1080]);
   const clip = F.noclip || STILLS ? null : (A.clip ?? shot.clip ?? null); // css px {x, y, w, h}; output is always OUTSIZE
   // device scale so the captured region renders at the output size — sharp, never upscaled
-  const dsf = F.dsf ? Number(F.dsf) : clip ? OUTSIZE[0] / clip.w : OUTSIZE[0] / view[0];
+  const dsf = F.dsf ? Number(F.dsf) : (A.dsf ?? shot.dsf) ?? (clip ? OUTSIZE[0] / clip.w : OUTSIZE[0] / view[0]);
   const browser = (cur.browser = await launchBrowser());
   const context = await browser.newContext({ viewport: { width: view[0], height: view[1] }, deviceScaleFactor: dsf, locale: 'ko-KR', serviceWorkers: 'block' });
+  await mirrorRaw(context);
   const page = await context.newPage();
   const errs = [];
   page.on('pageerror', (e) => errs.push(e.message.slice(0, 200)));
@@ -140,7 +141,9 @@ async function shoot(shot, cur) {
   // cursor moves: { at, to: [x, y] | async (api) => [x, y], dur, click }
   const moves = [...(shot.cursor ?? []), ...(A.cursor ?? [])].map((m) => ({ dur: 0.45, ...m, f: Math.round(m.at * FPS) }));
   let cpos = A.cursorFrom ?? shot.cursorFrom ?? null, mv = null;
-  const pan = A.pan ?? shot.pan ?? null; // [{x, y} at t=0, {x, y} at t=dur] for the clip (slow move across the field)
+  // [{x, y[, w, h]} at panAt[0] s, {x, y[, w, h]} at panAt[1] s] for the clip — a slow move across the field, or a push-in (w, h shrink;
+  // give the shot a `dsf` high enough for the smallest window). Eased; before panAt[0] the first window, after panAt[1] the last.
+  const pan = A.pan ?? shot.pan ?? null, panAt = A.panAt ?? shot.panAt ?? [0, (frames - 1) / FPS];
   const log = [];
   const c0 = Date.now();
   for (let f = 0; f < frames; f++) {
@@ -151,7 +154,8 @@ async function shoot(shot, cur) {
       if (e.realMs) await sleep(e.realMs);
     }
     const m0 = moves.find((x) => x.f === f);
-    if (m0) {
+    if (m0?.hide) { cpos = null; mv = null; await page.evaluate(() => window.__reels.cursor(null)); }
+    else if (m0) {
       const to = typeof m0.to === 'function' ? await m0.to(api) : m0.to;
       mv = { from: m0.fresh ? m0.from : cpos ?? m0.from ?? [to[0] + 160, to[1] + 120], to, f0: f, n: Math.max(1, Math.round(m0.dur * FPS)), click: m0.click, done: false, hold: m0.hold };
     }
@@ -172,12 +176,20 @@ async function shoot(shot, cur) {
     await api.advance(2, shot.stride ?? 2);
     await page.evaluate(() => window.__reels.settle());
     let c = clip;
-    if (pan && clip) { const k = ease(f / Math.max(1, frames - 1)); c = { ...clip, x: pan[0].x + (pan[1].x - pan[0].x) * k, y: pan[0].y + (pan[1].y - pan[0].y) * k }; }
+    if (pan && clip) {
+      const k = ease((f / FPS - panAt[0]) / Math.max(1e-6, panAt[1] - panAt[0])), lerp = (key) => (pan[0][key] ?? clip[key]) + ((pan[1][key] ?? clip[key]) - (pan[0][key] ?? clip[key])) * k;
+      c = { x: lerp('x'), y: lerp('y'), w: lerp('w'), h: lerp('h') };
+    }
     if (stillAt && !stillAt.has(f)) continue;
     // Playwright's screenshot (CDP Page.captureScreenshot underneath) — it maps a css clip correctly under device-scale emulation
     const buf = await page.screenshot({ type: 'jpeg', quality: 92, scale: 'device', animations: 'allow', caret: 'initial', ...(c ? { clip: { x: c.x, y: c.y, width: c.w, height: c.h } } : {}) });
     writeFileSync(stillAt ? `${out}/${shot.id}-${(f / FPS).toFixed(1)}s.jpg` : `${out}/${String(f).padStart(5, '0')}.jpg`, buf);
     log.push({ f, bytes: buf.length });
+  }
+  // a push-in changes the window size: every frame is scaled back to the output size (lanczos) so the take is one size throughout
+  if (!STILLS && pan && clip && (pan[0].w || pan[1].w)) {
+    const { execFileSync } = await import('node:child_process');
+    for (const { f } of log) { const file = `${out}/${String(f).padStart(5, '0')}.jpg`; execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', file, '-vf', `scale=${OUTSIZE[0]}:${OUTSIZE[1]}:flags=lanczos`, '-q:v', '2', `${file}.tmp.jpg`]); renameSync(`${file}.tmp.jpg`, file); }
   }
   const capSec = (Date.now() - c0) / 1000;
   await browser.close(); cur.browser = null;

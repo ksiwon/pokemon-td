@@ -73,3 +73,36 @@ window.__stage.boardRect = () => {
   }
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0, canvas: { x: r.left, y: r.top, w: r.width, h: r.height } };
 };
+// Defenders never faint on camera (the plan keeps losing moments out): any tower under half HP is topped up the moment the store changes.
+// `lives`: also keep the base's lives at least this high (a leak never ends the take on GAME OVER).
+window.__stage.tough = (lives = 0) => {
+  const S = window.__stage;
+  S.minLives = lives;
+  if (S.untough) return true;
+  S.untough = S.m.store.useGameStore.subscribe((s) => {
+    const low = s.towers.filter((t) => t.isFainted || (t.maxHp && t.currentHp < t.maxHp * 0.5));
+    for (const t of low) s.updateTower(t.id, { isFainted: false, currentHp: t.maxHp });
+    if (S.minLives && typeof s.lives === 'number' && s.lives < S.minLives) S.set({ lives: S.minLives });
+  });
+  return true;
+};
+// The boss wave as the plan wants it (cue G): the boss may not fall before it is `last` game px (64 per tile) from the objective — its HP is
+// held at 40 % — and from there it is left at 4 % once, so the next volley decides it on camera. A store subscription, so it also holds
+// through the fast skip before the capture.
+window.__stage.bossHold = (last, bulk = 8) => {
+  const S = window.__stage;
+  if (S.unboss) S.unboss();
+  S.bossFin = false;
+  // pathIndex = the waypoint last passed: what is left is the way to the next one, then the rest of the path
+  const left = (b) => { const p = b.path, n = Math.min(b.pathIndex + 1, p.length - 1); let d = Math.hypot(b.position.x - p[n].x, b.position.y - p[n].y); for (let i = n; i < p.length - 1; i++) d += Math.hypot(p[i + 1].x - p[i].x, p[i + 1].y - p[i].y); return d; };
+  S.unboss = S.m.store.useGameStore.subscribe((s) => {
+    const b = s.enemies.find((e) => e.isBoss); if (!b || !b.path) return;
+    // one volley can take more than its whole HP: the boss is made `bulk` times tougher the moment it appears
+    if (S.bossId !== b.id) { S.bossId = b.id; s.updateEnemy(b.id, { maxHp: b.maxHp * bulk, hp: b.maxHp * bulk }); return; }
+    // its HP may fall only as fast as it walks: a floor that runs from 100 % at 1100 px out down to 6 % at `last`
+    const k = Math.min(1, Math.max(0, (left(b) - last) / (1100 - last))), floor = b.maxHp * (0.06 + 0.94 * k);
+    if (left(b) > last) { if (b.hp < floor) s.updateEnemy(b.id, { hp: floor }); }
+    else if (!S.bossFin) { S.bossFin = true; s.updateEnemy(b.id, { hp: Math.max(1, b.maxHp * 0.03) }); }
+  });
+  return true;
+};

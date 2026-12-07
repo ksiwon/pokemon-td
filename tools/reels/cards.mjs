@@ -15,7 +15,7 @@
 // siwon-atelier shows on /games); a missing image leaves a plain dark tile.
 import { existsSync, readFileSync } from 'node:fs';
 import { extname, resolve } from 'node:path';
-import { CLIENT, OUT, SIZE, aspectKey, ensure, flags, launchBrowser, pretendardCss } from './lib.mjs';
+import { CLIENT, OUT, SIZE, aspectKey, ensure, flags, launchBrowser, mirrorRaw, pretendardCss } from './lib.mjs';
 
 /** Default card length (s) — assemble.mjs stretches with `seconds`. Disclaimer: 0.3 s in, 2.0 s held, 0.3 s out. */
 export const CARD_SECONDS = { disclaimer: 2.6, note: 2.6, line: 1.8, one: 2.31, burst: 4.62, big: 2.31, tag: 0.577, word: 1.73, logo: 2.0, white: 0.3, black: 0.5, wordmark: 4.0, promo: 4.0 };
@@ -154,6 +154,7 @@ ${js(`const D=${D},ids=['h','w0','w1','w2'].map((i)=>document.getElementById(i))
 async function preview() {
   const F = flags(), aspect = F.aspect ?? '16:9', [W, H] = SIZE[aspect], dir = ensure(resolve(OUT, 'cards', aspectKey(aspect)));
   const browser = await launchBrowser(), page = await browser.newPage({ viewport: { width: W, height: H } });
+  await mirrorRaw(page);
   for (const [kind, opts] of [['disclaimer', {}], ['note', {}], ['line', { text: '1025마리 포켓몬이, 길목을 지킨다' }], ['one', { text: '사람들이 사라졌다' }], ['word', { text: '배치', art: 25 }], ['logo', {}], ['burst', { text: '사람이 사라진 성도,|길목을 지키는 건|포켓몬뿐' }], ['big', { text: '1. 1세대부터 9세대까지' }], ['tag', { text: '3세대' }], ['wordmark', {}], ['promo', {}]]) {
     await page.setContent(cardPage(kind, W, H, opts), { waitUntil: 'load' });
     await page.evaluate(() => document.fonts.ready);
