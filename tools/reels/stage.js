@@ -1,0 +1,75 @@
+// Page-side staging helpers for the promo capture (evaluated in the page; no game source change). The game's own modules are
+// imported from the dev server (same URLs as the app → the same live instances): the zustand store, the PokeAPI client and the
+// tower factory. window.__stage:
+//   await S.init()                       → modules loaded
+//   S.store()                            → useGameStore.getState()
+//   await S.hold(id)                     → species `id` put in hand exactly as the picker does (cost already paid)
+//   S.tileXY(tx, ty)                     → page coordinates of a map tile's centre (for page.mouse.click)
+//   await S.preload([ids])               → PokeAPI data + sprites cached
+//   S.forceRoll([ids])                   → the next picker rolls show these species (overrides getRandomPokemonIdWithRarity)
+(() => {
+  const S = (window.__stage = window.__stage || {});
+  S.init = async () => {
+    if (S.m) return true;
+    const [store, api, tf] = await Promise.all([import('/src/store/gameStore.ts'), import('/src/api/pokeapi.ts'), import('/src/game/towerFactory.ts')]);
+    S.m = { store, api, tf };
+    return true;
+  };
+  S.store = () => S.m.store.useGameStore.getState();
+  S.set = (patch) => S.m.store.useGameStore.setState(patch);
+  S.hold = async (id) => {
+    const { api, tf } = S.m;
+    const poke = await api.pokeAPI.getPokemon(id);
+    const mv = await tf.pickUsableMove(poke, '몸통박치기');
+    S.store().setPokemonToPlace({ ...poke, equippedMoves: [tf.toEquippedMove(mv)], ability: tf.pickRandomAbility(poke), cost: 0, originalCost: tf.computePokemonCost(tf.statTotalOf(poke)), gender: 'male' });
+    return poke.displayName ?? poke.name;
+  };
+  // species data + sprite images warmed up before the lock, so a placed tower never draws one blank frame
+  S.preload = async (ids) => {
+    const api = S.m.api.pokeAPI;
+    await Promise.all(ids.map(async (id) => { const p = await api.getPokemon(id); await new Promise((r) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = im.onerror = r; im.src = p.sprite; }); }));
+    return ids.length;
+  };
+  S.canvasRect = () => {
+    const cs = [...document.querySelectorAll('canvas')].filter((c) => c.getBoundingClientRect().width > 300);
+    const r = cs[0].getBoundingClientRect();
+    return { x: r.x, y: r.y, w: r.width, h: r.height };
+  };
+  S.tileXY = (tx, ty) => { const r = S.canvasRect(); const k = r.w / 960; return [r.x + (tx + 0.5) * 64 * k, r.y + (ty + 0.5) * 64 * k]; };
+  S.forceRoll = (ids) => {
+    const q = [...ids, ...ids]; // dev StrictMode mounts the picker twice: both rolls get the same three
+    const api = S.m.api.pokeAPI;
+    if (!S.origRoll) S.origRoll = api.getRandomPokemonIdWithRarity.bind(api);
+    api.getRandomPokemonIdWithRarity = async (...a) => (q.length ? q.shift() : S.origRoll(...a));
+  };
+  S.towers = () => S.store().towers.map((t) => ({ id: t.id, name: t.displayName ?? t.name, pid: t.pokemonId, lv: t.level, x: t.position.x / 64 - 0.5, y: t.position.y / 64 - 0.5 }));
+})();
+// Buildable-tile grid for the current map (same rule as GameCanvas: not path, not within 3 tiles of a spawn / objective).
+// Returns rows of chars: '#' path, 'x' keepout, 'F' facility tile, '.' buildable.
+window.__stage.grid = async () => {
+  const { getMapById, getFacilityTiles } = await import('/src/data/maps.ts');
+  const map = getMapById(window.__stage.store().currentMap);
+  const T = 64, W = 15, H = 10, path = new Set();
+  for (let ty = 0; ty < H; ty++) for (let tx = 0; tx < W; tx++) {
+    const cx = tx * T + T / 2, cy = ty * T + T / 2;
+    for (const p of map.paths) { let hit = false; for (let i = 0; i < p.length - 1; i++) { const s = p[i], e = p[i + 1]; if (cx >= Math.min(s.x, e.x) - T / 2 && cx <= Math.max(s.x, e.x) + T / 2 && cy >= Math.min(s.y, e.y) - T / 2 && cy <= Math.max(s.y, e.y) + T / 2) { hit = true; break; } } if (hit) { path.add(`${tx}-${ty}`); break; } }
+  }
+  const clamp = (p) => ({ tx: Math.max(0, Math.min(W - 1, Math.floor(p.x / T))), ty: Math.max(0, Math.min(H - 1, Math.floor(p.y / T))) });
+  const ends = [...(map.spawns ?? []).map(clamp), ...(map.objectiveKeepout === false ? [] : (map.objectives ?? []).map(clamp))];
+  let fac = new Set();
+  try { const f = getFacilityTiles(map); for (const k of Object.values(f ?? {})) for (const t of k ?? []) fac.add(`${t.x}-${t.y}`); } catch {}
+  const rows = [];
+  for (let ty = 0; ty < H; ty++) { let s = ''; for (let tx = 0; tx < W; tx++) { const k = `${tx}-${ty}`; s += path.has(k) ? '#' : ends.some((e) => Math.max(Math.abs(tx - e.tx), Math.abs(ty - e.ty)) < 3) ? 'x' : fac.has(k) ? 'F' : '.'; } rows.push(s); }
+  return { id: map.id, rows };
+};
+// Visible board rect (css px): the Konva canvas intersected with every clipping ancestor (the board can be wider than its box).
+window.__stage.boardRect = () => {
+  const cs = [...document.querySelectorAll('.konvajs-content canvas')];
+  const cv = cs.sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width)[0];
+  let r = cv.getBoundingClientRect(); let x0 = r.left, y0 = r.top, x1 = r.right, y1 = r.bottom;
+  for (let e = cv.parentElement; e; e = e.parentElement) {
+    const st = getComputedStyle(e);
+    if (st.overflow !== 'visible' || st.overflowX !== 'visible' || st.overflowY !== 'visible') { const q = e.getBoundingClientRect(); x0 = Math.max(x0, q.left); y0 = Math.max(y0, q.top); x1 = Math.min(x1, q.right); y1 = Math.min(y1, q.bottom); }
+  }
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0, canvas: { x: r.left, y: r.top, w: r.width, h: r.height } };
+};
