@@ -112,17 +112,18 @@ if (F.cuelog) { for (const e of EDIT) console.log(e.cue.padEnd(5), AT[e.cue].toF
  *   fit: the whole desktop screen at the full canvas width on a blurred, darkened copy of itself (garage, lobby, results).
  */
 function pictureGraph(e) {
-  const tail = 'tpad=stop_mode=clone:stop_duration=10';
+  // e.dim (0..1): the footage darkened (and e.blur softened) under an overlay that has to read — the tagline, the logo, the end card
+  const tail = `${e.blur ? `gblur=sigma=${e.blur},` : ''}${e.dim ? `eq=brightness=${(-e.dim * 0.5).toFixed(3)}:contrast=${(1 - e.dim * 0.35).toFixed(3)}:saturation=${(1 - e.dim * 0.4).toFixed(3)},` : ''}tpad=stop_mode=clone:stop_duration=10`;
   // e.zoom = [fx, fy, fw]: a window of the take (fractions of its width / height; the window keeps the output aspect) — one wide, sharp take
   // (captured at a high dsf) gives a close cut and a wide one
   const zoom = e.zoom ? `crop=w=trunc(iw*${e.zoom[2]}/2)*2:h=trunc(iw*${e.zoom[2]}*${H}/${W}/2)*2:x=iw*${e.zoom[0]}:y=ih*${e.zoom[1]},` : '';
   if (!WIDE) return `[0:v]${zoom}scale=${W}:${H}:force_original_aspect_ratio=increase:flags=lanczos,crop=${W}:${H},${tail}[b]`;
   const hud = e.hud ?? [], layout = e.layout ?? 'crop', cx = e.cx ?? 0.5;
   if (layout === 'stack') {
-    const boxes = e.stack, K = 1.5, gap = e.gap ?? 28, n = boxes.length, hb = (H - gap * (n - 1) - 2 * (e.margin ?? 120)) / n;
+    const boxes = e.stack, K = e.K ?? 1.5, gap = e.gap ?? 28, n = boxes.length, hb = (H - gap * (n - 1) - 2 * (e.margin ?? 120)) / n;
     const g = [`[0:v]split=${n + 1}${['[s0]', ...boxes.map((_, i) => `[t${i}]`)].join('')}`];
     g.push(`[s0]scale=${W}:${H}:force_original_aspect_ratio=increase:flags=lanczos,crop=${W}:${H},boxblur=36:3,eq=brightness=-0.3:saturation=1.1[bg]`);
-    let last = '[bg]', y = (H - (hb * n + gap * (n - 1))) / 2;
+    let last = '[bg]', y = (H - (hb * n + gap * (n - 1))) / 2 + (e.shift ?? 0); // shift: the stack moved down (px), clear of a label above it
     boxes.forEach(([bx, by, bw, bh], i) => {
       const k = Math.min(W / bw, hb / bh), w2 = Math.round((bw * k) / 2) * 2, h2 = Math.round((bh * k) / 2) * 2;
       g.push(`[t${i}]crop=${Math.round(bw * K)}:${Math.round(bh * K)}:${Math.round(bx * K)}:${Math.round(by * K)},scale=${w2}:${h2}:flags=lanczos[u${i}]`);
@@ -134,7 +135,8 @@ function pictureGraph(e) {
   }
   const pieces = hud.length + (layout === 'crop' ? 1 : 2); // c (+ bg) + one per HUD piece
   const outs = Array.from({ length: pieces }, (_, i) => `[s${i}]`);
-  const g = [`[0:v]split=${pieces}${outs.join('')}`];
+  // e.zoom on the vertical cut: a 9:16 window of the take (same fractions as above) before the layout — a close, full-screen cut
+  const g = [`[0:v]${zoom}split=${pieces}${outs.join('')}`];
   if (layout === 'crop') {
     const cw = 'trunc(ih*9/16/2)*2';
     g.push(`[s0]crop=w=${cw}:h=ih:x=(iw-${cw})*${cx}:y=0,scale=${W}:${H}:flags=lanczos[k0]`);
@@ -172,7 +174,7 @@ async function takeClip(page, e, file) {
   const g = [pic, '[b]format=rgba[v0]'];
   for (const [k, o] of e.over.entries()) {
     const odir = resolve(WORK, `over-${e.cue}-${k}`), on = Math.round((o.seconds ?? CARD_SECONDS[o.card] ?? 2) * FPS);
-    await renderCard(page, { card: o.card, text: o.text, sub: o.sub, pos: o.pos, beat: o.beat, art: o.art }, o.seconds ?? CARD_SECONDS[o.card] ?? 2, on, odir, true);
+    await renderCard(page, { card: o.card, text: o.text, sub: o.sub, pos: o.pos, beat: o.beat, art: o.art, enter: o.enter }, o.seconds ?? CARD_SECONDS[o.card] ?? 2, on, odir, true);
     ins.push('-framerate', String(FPS), '-i', resolve(odir, 'c-%04d.png'));
     g.push(`[${k + 1}:v]format=rgba,setpts=PTS+${(o.at ?? 0).toFixed(3)}/TB[o${k}]`, `[v${k}][o${k}]overlay=0:0:eof_action=pass[v${k + 1}]`);
   }
@@ -182,7 +184,7 @@ async function takeClip(page, e, file) {
 /** Card frames (PNG, transparent when `clear`) → dir/c-0000.png … */
 async function renderCard(page, e, cue, n, dir, clear = false) {
   rmSync(dir, { recursive: true, force: true }); ensure(dir);
-  await page.setContent(cardPage(e.card, W, H, { text: e.text, sub: e.sub, seconds: cue, pos: e.pos, beat: e.beat, art: e.art }), { waitUntil: 'load' });
+  await page.setContent(cardPage(e.card, W, H, { text: e.text, sub: e.sub, seconds: cue, pos: e.pos, beat: e.beat, art: e.art, clear, enter: e.enter ?? true }), { waitUntil: 'load' });
   await page.evaluate(() => document.fonts.ready);
   for (let i = 0; i < n; i++) {
     await page.evaluate((t) => new Promise((done) => { window.draw(t); requestAnimationFrame(() => requestAnimationFrame(done)); }), Math.min(i / FPS, cue - 1e-3));
@@ -223,7 +225,7 @@ const video = resolve(WORK, 'video.mp4');
   }
   let k = clips.length;
   for (const e of EDIT.filter((x) => x.flash)) {
-    const peak = AT[e.cue], up = Math.min(0.08, peak), down = 0.35, a = peak - up;
+    const peak = AT[e.cue], up = Math.min(0.08, peak), down = typeof e.flash === 'number' ? e.flash : 0.35, a = peak - up;
     ins.push('-f', 'lavfi', '-t', (peak + down + 0.1).toFixed(3), '-i', `color=white:s=${W}x${H}:r=${FPS}`);
     g.push(`[${k}:v]format=rgba,fade=t=in:st=${a.toFixed(3)}:d=${Math.max(up, 1 / FPS).toFixed(3)}:alpha=1,fade=t=out:st=${peak.toFixed(3)}:d=${down}:alpha=1[w${k}]`);
     g.push(`${last}[w${k}]overlay=0:0:eof_action=pass:enable='between(t,${a.toFixed(3)},${(peak + down).toFixed(3)})'[f${k}]`);

@@ -69,6 +69,15 @@ const TEAM = {
   water: [130, 382, 658, 260, 186, 25],
   boss: [6, 94, 448, 445, 658, 150],
 };
+/** the TFT shop shot: three fire types on the board (+ two others) → the reroll turns up Arcanine, the fourth fire type */
+const SHOP = {
+  team: [6, 157, 392, 445, 448], // 리자몽 · 블레이범 · 초염몽 (불꽃 3) · 한카리아스 · 루카리오
+  spots: [[3, 2], [6, 2], [10, 6], [4, 6], [8, 6]],
+  first: [129, 263, 399], // 잉어킹 · 지그제구리 · 비버니 (the roll nobody wants)
+  second: [94, 59, 131], // 팬텀 · 윈디 · 라프라스
+  pickName: '윈디',
+  drop: [6, 6],
+};
 /** the roll-call: twelve species over all nine generations (1·1·2·3·3·4·5·6·7·7·8·9) */
 /** the roll-call's beat k starts here in the take (s): the hand is lifted 0.2 s in, so each cut can open on it */
 export const ROLL_AT = (k) => 0.2 + k * BEAT;
@@ -126,6 +135,90 @@ export const SHOTS = [
     async pre(api) { await api.skipUntil(enemies(6), 60, 3); },
     h: { clip: { x: 132, y: 234, w: 960, h: 540 } }, // the left two thirds of the lane: the wave coming in, the cast on both sides
     w: {}, // the vertical cut crops the whole desktop frame (HUD pieces)
+  },
+  // ── O: the opening (2026-12-07 re-cut: tower defence first) — single play, six defenders on both sides of the straight lane, a wave
+  // walking into them; the drop lands on their volley. The left two thirds of the lane, like b-first (which is the story's chapter-1 map).
+  {
+    id: 'o-open', cue: 'O', dur: 12.5, quiet: true,
+    async setup(api) {
+      await api.boot(); await api.single(MAPS.grass.map);
+      await placeAll(api, TEAM.a, [[3, 3], [5, 3], [7, 3], [3, 5], [5, 5], [7, 5]]); // (2, 3) is inside the spawn keepout
+      console.log('  o-open towers', await levelAll(api, 34));
+      await setWave(api, 14);
+      await startWave(api);
+    },
+    async pre(api) { await api.skipUntil(enemies(6), 60, 3); },
+    h: { clip: { x: 132, y: 234, w: 960, h: 540 } },
+    w: {}, // the vertical cut crops the whole desktop frame (HUD pieces)
+  },
+  // ── S: the TFT shop — open the three-card picker, reroll, take the fourth fire type, put it down: 불꽃 (3) → 불꽃 (4) lights up
+  // (type synergies step at 2 · 4 · 6). TFT PvE mode (its own bar: R0 · 라이벌). The whole screen at 1.5× so the edit can zoom.
+  {
+    id: 's-shop', cue: 'S', dur: 6.2, quiet: true, loadMs: 3500,
+    async setup(api) {
+      await api.boot(); await api.click('타워디펜스 X TFT PvE', { after: 2500 });
+      await api.click('게임 시작', { after: 500 });
+      await api.page.waitForURL(/\/game$/, { timeout: 180000 }); await api.sleep(3000);
+      await api.stage();
+      await api.page.evaluate((ids) => window.__stage.preload(ids), SHOP.first.concat(SHOP.second));
+      await placeAll(api, SHOP.team, SHOP.spots);
+      await api.store((s, S) => { S.set({ money: 480 }); });
+      console.log('  s-shop towers', await levelAll(api, 9));
+      await api.page.evaluate((ids) => window.__stage.forceRoll(ids), SHOP.first);
+    },
+    cursorFrom: [1500, 700],
+    events: [{ at: 1.3, run: (api) => api.page.evaluate((ids) => window.__stage.forceRoll(ids), SHOP.second) }],
+    cursor: [
+      { at: 0.3, to: (api) => api.at('포켓몬 (20G)', { exact: false }), dur: 0.45, click: true, hold: 1200 },
+      { at: 1.45, to: (api) => api.at('리롤', { exact: false }), dur: 0.4, click: true, hold: 1200 },
+      { at: 2.55, to: (api) => api.at(SHOP.pickName, { exact: true }), dur: 0.4, click: true, hold: 900 },
+      { at: 3.3, to: (api) => api.tile(...SHOP.drop), dur: 0.45, click: true, hold: 400 },
+      { at: 4.4, to: (api) => api.at('불꽃 (4)', { exact: false }), dur: 0.4, click: true, hold: 600 },
+    ],
+    h: { dsf: 1.5 },
+  },
+  // ── F': eight trainers — the battle summary after the first arena round (TFT PvE, seven AIs): four pairings and the standings of all
+  // eight (lives already apart). Held still on screen; the clip is the card's lower half (pairings + standings) at 2×.
+  {
+    id: 'f-rank', cue: 'F', dur: 2.6, quiet: true, loadMs: 3000,
+    async setup(api) {
+      await api.boot(); await api.click('타워디펜스 X TFT PvE', { after: 2500 });
+      await api.click('7', { after: 400 }); await api.click('게임 시작', { after: 500 });
+      await api.page.waitForURL(/\/game$/, { timeout: 180000 }); await api.sleep(3000);
+      await api.stage();
+      const g = (await api.page.evaluate(() => window.__stage.grid())).rows;
+      const spots = []; for (let y = 0; y < 10; y++) for (let x = 0; x < 15; x++) if (g[y][x] === '.' && (g[y - 1]?.[x] === '#' || g[y + 1]?.[x] === '#')) spots.push([x, y]);
+      await placeAll(api, TEAM.a, [0, 3, 6, 9, 12, 15].map((i) => spots[Math.min(spots.length - 1, i * 2)]));
+      console.log('  f-rank towers', await levelAll(api, 12));
+    },
+    async pre(api) {
+      const a = await api.skipUntil(`document.body.innerText.includes('TFT 배틀 아레나')`, 300, 5);
+      const b = await api.skipUntil(`document.body.innerText.includes('현재 순위')`, 200, 5);
+      await api.skip(1, 3);
+      console.log('  f-rank arena', a, 'summary', b);
+    },
+    h: { clip: { x: 480, y: 336, w: 960, h: 540 } },
+  },
+  // ── F: the standings change — the same run's first summary, then (one jump inside the take at 1.5 s) the next arena's summary.
+  // The summary only closes on 「다음 라운드로」; the AI rivals play in web workers in real time, so the wait gives real time between steps.
+  {
+    id: 'f-rank2', cue: 'F', dur: 3.4, quiet: true, loadMs: 3000,
+    setup: (api) => SHOTS.find((s) => s.id === 'f-rank').setup(api),
+    pre: (api) => SHOTS.find((s) => s.id === 'f-rank').pre(api),
+    events: [{
+      at: 1.5,
+      run: async (api) => {
+        const round = () => api.page.evaluate(`(document.body.innerText.match(/Round\\s*(\\d+)\\s*전투 결과/) || [])[1] ?? null`);
+        const first = await round();
+        await api.page.getByText('다음 라운드로').first().click({ timeout: 10000 });
+        let next = null;
+        for (let i = 0; i < 2400 && !(next && next !== first); i++) { next = await round(); if (!(next && next !== first)) { await api.advance(30, 5); await api.sleep(120); } }
+        console.log('  f-rank2 summary', first, '→', next);
+        if (!next || next === first) throw new Error('f-rank2: the next summary never opened');
+        await api.skip(1, 3);
+      },
+    }],
+    h: { clip: { x: 480, y: 336, w: 960, h: 540 } },
   },
   // ── C: the roll-call — 12 species, 9 generations, one tile, one beat each (hand = the cursor carrying the ghost sprite) ──
   (() => {
@@ -213,8 +306,12 @@ export const SHOTS = [
       console.log('  f-arena towers', await levelAll(api, Number(process.env.ARENA_LV ?? 5)));
     },
     async pre(api) {
-      const ok = await api.skipUntil(`document.body.innerText.includes('TFT 배틀 아레나')`, 300, 5);
+      // the AI rivals play their waves in web workers on real time: give them real time between the fast skips, or the round can stall
+      // on 「웨이브 3 클리어!」 waiting for them (seen 2026-12-07 on a busy machine) — and never record a take that missed the arena
+      let ok = false;
+      for (let i = 0; i < 600 && !ok; i++) { ok = await api.page.evaluate(`document.body.innerText.includes('TFT 배틀 아레나')`); if (!ok) { await api.advance(30, 5); await api.sleep(150); } }
       console.log('  f-arena arena reached', ok);
+      if (!ok) throw new Error('f-arena: the arena never opened');
       await api.skip(Number(process.env.ARENA_SKIP ?? 33), 3); // the 30 s preparation (TFTBattleArena PREP_TIME) ends ~2 s into the take
     },
     // the arena (698–1222 × 84–608) and the result card under it, at 4× (2880 px): the edit zooms into the fight

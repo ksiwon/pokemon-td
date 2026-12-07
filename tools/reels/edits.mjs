@@ -1,4 +1,4 @@
-// Edit lists and scores for the Pokemon Aegis promo (assemble.mjs) — docs/promo/REELS-PLAN.md (cue sheet, the 2026-12-07 cut).
+// Edit lists and scores for the Pokemon Aegis promo (assemble.mjs) — docs/promo/REELS-PLAN.md (cue sheet, the 2026-12-07 re-cut).
 // take: capture id, cut: [start s in the take, length s]; card: cards.mjs kind (+ text, art, seconds); flash: white flash on this cue's head;
 // over: transparent cards on the take; freeze: [t, frames] holds the frame at t s into the cut (the catch on a transformation);
 // zoom: [fx, fy, fw] a window of a wide take (assemble.mjs); src: read the take of another aspect ('16:9' takes in the vertical cut).
@@ -11,7 +11,7 @@ import { ROLL_AT } from './shots.mjs';
 
 const BEAT = 60 / 103.99, B = (n) => n * BEAT;
 const DROP = 536.34 - 516; // seconds into aegis-open.wav where the kick comes in
-const PRE = 28; // beats of quiet before the drop in the wide cut (7 bars)
+const PRE = 12; // beats of quiet before the drop in the wide cut (3 bars)
 
 // ── the vertical cut's HUD (css px of the 1920×1080 desktop frame → canvas px of 1080×1920) ─────────────────────────────────────────
 // A 9:16 window of the full frame puts the board at canvas y 129–1836; the strip above it would show random pieces of the top bar, so it is
@@ -20,75 +20,124 @@ const TOP_MASK = [[0, 0, 1080, 126]];
 const HUD_TOP = [{ from: [1096, 4, 350, 46], to: [85, 10], scale: 2.6 }];
 const game = (cx) => ({ src: '16:9w', cx, mask: TOP_MASK, hud: HUD_TOP });
 
-// ── the roll-call: 12 species, one beat each, a generation pill under each ─────────────────────────────────────────────────────
-const GENS = [1, 1, 2, 3, 3, 4, 5, 6, 7, 7, 8, 9];
-const roll = (n = 12, from = 0, extra = {}) => GENS.slice(from, from + n).map((g, i) => ({ cue: `C${from + i + 1}`, take: 'c-roll', cut: [ROLL_AT(from + i) + 0.08, B(1)], over: [{ card: 'tag', text: `${g}세대`, at: 0, seconds: B(1) }], ...extra }));
+// ── the roll-call: one species per generation, one beat each, a generation pill under each ────────────────────────────────────────
+const GENS = [1, 1, 2, 3, 3, 4, 5, 6, 7, 7, 8, 9]; // ROLL of shots.mjs, in take order
+const roll = (picks, extra = {}) => picks.map((k, i) => ({ cue: `C${i + 1}`, take: 'c-roll', cut: [ROLL_AT(k) + 0.08, B(1)], over: [{ card: 'tag', text: `${GENS[k]}세대`, at: 0, seconds: B(1) }], ...extra }));
+const NINE = [0, 2, 3, 5, 6, 7, 8, 10, 11]; // 1세대 → 9세대
+const FIVE = [0, 3, 6, 8, 11]; // 1 · 3 · 5 · 7 · 9세대
 
-// cut points inside the takes that were set by looking at them (frame sheets, 2026-12-07 takes)
+// cut points inside the takes that were set by looking at them (frame sheets)
 const T = {
-  evo: { at: 0.75, freeze: 0.35 }, // d-evo: the click lands at 1.1 s of the take (frame 33 is the new form)
-  mega: { at: 0.95, freeze: 0.35 }, // d-mega / d-gmax: the click lands at 1.3 s (frame 39)
-  gmax: { at: 0.95, freeze: 0.35 },
-  arena: { fight: 2.0, last: 160 / 30, card: 7.6 }, // f-arena: the fight runs 1.7 s → the last blow at frame 212; frame 213 is the board, the result card is up from 7.5 s
-  boss: { near: 0.0, hit: 3.9, death: 6.83 }, // g-boss: the boss falls at 6.83 s, the wave-clear card is up from 6.97 s
+  open: 0.3, // o-open: the wave is in the window from the first frame
+  shop: { open: 0.4, roll: 1.15, place: 3.55 }, // s-shop: picker up 0.75 s, reroll click 1.85 s, 윈디 taken 2.95 s, put down 3.75 s, synergy list 4.8 s
+  rank: 0.1, // f-rank: the battle summary is up from the first frame
+  // the choice window stays on screen ~0.7 s before the click, so it can be read; the 4-frame catch lands on the new form
+  evo: { at: 0.35, freeze: 0.75 }, // d-evo: the click lands at 1.1 s of the take (frame 33 is the new form)
+  mega: { at: 0.6, freeze: 0.7 }, // d-mega / d-gmax: the click lands at 1.3 s (frame 39)
+  gmax: { at: 0.6, freeze: 0.7 },
+  arena: { fight: 2.0, last: 165 / 30 - B(3), close: [0.27, 0.16, 0.48], tall: [0.38, 0.1, 0.24] },
+  rank2: { first: 0.1, next: 1.57 }, // f-rank2 jumps to the next arena's summary at 1.5 s (frame 45) // f-arena: the fight opens at 2.0 s (frame 60), the last blow lands at frame 239, frame 242 is the board again
+  boss: { near: 0.0, hit: 2.9, death: 5.83, deathW: 6.19 }, // g-boss (grid-free retake): the wave-clear card is up from 5.97 s (16:9) · 6.33 s (16:9w)
 };
+// plain facts in the game's own words (user 12-07: no slogan parallelism, no comma-cut slogans)
+const TAGLINE = '포켓몬 1025마리 타워 디펜스|TFT 모드 · 8인 대전';
+// Kingdom Rush 5's enemy roll call names the threat on the footage itself (bottom centre, ~1.3 s): the boss cut gets the same caption
+const BOSS = (seconds) => [{ card: 'big', text: '보스 웨이브', pos: 'bottom', at: 0.3, seconds }];
+// the standings change: which round's table this is (the card's own round line is outside the clip) — above the table on the wide cut,
+// between the chapter label and the stacked table on the vertical one, so no standings row is covered
+const RANK = (text, seconds, pos = 0.015) => [{ card: 'big', text, pos, at: 0, seconds }];
+// f-rank2's take (the clip at 2×): the pairings, the eight-trainer table — round 3 shows three pairings, round 6 four
+const RANK3 = [[432, 80, 1056, 345], [432, 452, 1056, 560]], RANK6 = [[432, 20, 1056, 465], [432, 512, 1056, 560]];
+const STORY = (seconds) => [{ card: 'big', text: '스토리 모드', at: 0, seconds }];
+/**
+ * A chapter: its cuts carry the chapter's label on the footage (cards.mjs 'label'), wiped in on the first cut and held on the rest — the
+ * user's rule for non-story games (2026-12-07): no black caption screens, captions sit on the game itself. The label runs a second past
+ * the written cut, so beat-snapping and the vertical cut's dissolve never leave the outgoing clip without it (a one-frame dip, 12-07).
+ */
+const chapter = (word, cues) => cues.map((e, i) => ({ ...e, over: [...(e.over ?? []), { card: 'label', text: word, at: 0, enter: i === 0, seconds: e.cut[1] + 1 }] }));
 
+// User 2026-12-07: the story mode is a side mode — tower defence and TFT lead, the story comes last and short; and black caption screens
+// are for story games — Aegis puts every caption on the footage. So: one single-play wave carries the opening (plain → the tagline over it
+// → the drop → the logo over it), then 배치 → 시너지 → 대전 (the TFT half) → 진화 → 방어, one story scene, and the end card over the lane.
 export const EDITS = {
   main: {
-    // 가로 본편 (~61 s, 106 beats)
+    // 가로 본편 (~53 s, 92 beats)
     '16:9': [
-      // pre-drop: 28 beats of pads — the story's two lines about the day the people vanished, the tagline, the first wave coming
-      { cue: 'A1', take: 'a-clock', cut: [0.1, B(6)], over: [{ card: 'note', pos: 'corner', at: 0, seconds: B(6) }] },
-      { cue: 'A2', take: 'a-dust', cut: [0.1, B(6)] },
-      { cue: 'T', card: 'burst', text: '사람이 사라진 성도,|길목을 지키는 건|포켓몬뿐', beat: B(2), seconds: B(8) },
-      { cue: 'B1', take: 'b-first', cut: [0.3, B(8)] },
-      // the drop (kick at 20.34 s of the wav = 28 beats in): white flash on the volley, then the logo once (UNITE puts its logo at ~4 s)
-      { cue: 'B2', take: 'b-first', cut: [0.3 + B(8), B(4)], flash: true },
-      { cue: 'L', card: 'logo', seconds: B(4) },
-      { cue: 'W1', card: 'word', text: '배치', art: 25, seconds: B(3) },
-      ...roll(12),
-      { cue: 'W2', card: 'word', text: '진화', art: 6, seconds: B(3) },
-      { cue: 'D1', take: 'd-evo', cut: [T.evo.at, B(4)], freeze: [T.evo.freeze, 4] },
-      { cue: 'D2', take: 'd-mega', cut: [T.mega.at, B(4)], freeze: [T.mega.freeze, 4] },
-      { cue: 'D3', take: 'd-gmax', cut: [T.gmax.at, B(4)], freeze: [T.gmax.freeze, 4] },
-      { cue: 'E1', take: 'e-desert', cut: [0.2, B(2)] },
-      { cue: 'E2', take: 'e-snow', cut: [0.2, B(2)] },
-      { cue: 'E3', take: 'e-cave', cut: [0.2, B(2)] },
-      { cue: 'E4', take: 'e-water', cut: [0.2, B(2)] },
-      { cue: 'W3', card: 'word', text: '대전', art: 448, seconds: B(3) },
-      { cue: 'F1', take: 'f-arena', cut: [T.arena.fight, B(4)], zoom: [0.125, 0.05, 0.75] },
-      { cue: 'F2', take: 'f-arena', cut: [T.arena.last, B(3)] }, // ends on the last blow
-      { cue: 'F3', take: 'f-arena', cut: [T.arena.card, B(2)], zoom: [0.25, 0.5, 0.5] }, // 배틀 요약 · 승리!
-      { cue: 'W4', card: 'word', text: '방어', art: 9, seconds: B(3) },
-      { cue: 'G1', take: 'g-boss', cut: [T.boss.near, B(4)], zoom: [1 / 3, 0.026, 2 / 3] },
-      { cue: 'G2', take: 'g-boss', cut: [T.boss.hit, B(3)], zoom: [0.42, 0.1, 0.5] },
-      { cue: 'G3', take: 'g-boss', cut: [T.boss.death - 0.35, B(3)] }, // the last blow and the wave-clear card, the whole lane
-      // outro: white flash, 0.2 s of silence (the score has a gap), logo + address on one screen
-      { cue: 'H', card: 'wordmark', seconds: B(7), flash: true },
+      // pre-drop: 12 beats of pads — the wave walks into six defenders; the tagline comes up over the same lane
+      { cue: 'O1', take: 'o-open', cut: [T.open, B(6)], over: [{ card: 'note', pos: 'corner', at: 0, seconds: B(6) }] },
+      { cue: 'T', take: 'o-open', cut: [T.open + B(6), B(6)], dim: 0.45, over: [{ card: 'burst', text: TAGLINE, beat: B(2), at: 0, seconds: B(6) }] },
+      // the drop (kick at 20.34 s of the wav = 12 beats in): white flash on the volley, then the logo over the fight
+      { cue: 'O2', take: 'o-open', cut: [T.open + B(12), B(4)], flash: true },
+      { cue: 'L', take: 'o-open', cut: [T.open + B(16), B(4)], dim: 0.5, blur: 3, over: [{ card: 'logo', at: 0, seconds: B(4) }] },
+      ...chapter('배치', roll(NINE)),
+      // TFT: three cards and a reroll → the fourth fire type → 불꽃 (4) lights up and its list opens
+      ...chapter('시너지', [
+        { cue: 'P1', take: 's-shop', cut: [T.shop.open, B(4)], zoom: [0.2, 0.2, 0.6] }, // the picker, the reroll, 윈디 picked
+        { cue: 'P2', take: 's-shop', cut: [T.shop.place - 0.25, B(5)], zoom: [0, 0, 0.68] },
+      ]),
+      // TFT: the arena fight, the last blow, eight trainers' standings
+      ...chapter('8인 대전', [
+        // the window starts at the top so the 「당신 VS AI 3」 title stays whole (main-session review 12-07: it was cut in half)
+        { cue: 'F1', take: 'f-arena', cut: [T.arena.fight, B(3)], zoom: [0.11, 0, 0.78] },
+        { cue: 'F2', take: 'f-arena', cut: [T.arena.last, B(3)], zoom: T.arena.close }, // close on the melee, ends on the last blow
+        // 배틀 요약 of one run: round 3's standings, then the next arena's (f-rank2 jumps inside the take) — the standings move
+        { cue: 'F3', take: 'f-rank2', cut: [T.rank2.first, B(2)], over: RANK('3라운드 순위', B(2)) },
+        { cue: 'F5', take: 'f-rank2', cut: [T.rank2.next, B(3)], over: RANK('6라운드 순위', B(3)) },
+      ]),
+      ...chapter('진화', [
+        { cue: 'D1', take: 'd-evo', cut: [T.evo.at, B(4)], freeze: [T.evo.freeze, 4] },
+        { cue: 'D2', take: 'd-mega', cut: [T.mega.at, B(4)], freeze: [T.mega.freeze, 4] },
+        { cue: 'D3', take: 'd-gmax', cut: [T.gmax.at, B(4)], freeze: [T.gmax.freeze, 4] },
+      ]),
+      ...chapter('웨이브', [
+        { cue: 'E1', take: 'e-desert', cut: [0.2, B(2)] },
+        { cue: 'E2', take: 'e-snow', cut: [0.2, B(2)] },
+        { cue: 'E3', take: 'e-cave', cut: [0.2, B(2)] },
+        { cue: 'E4', take: 'e-water', cut: [0.2, B(2)] },
+        { cue: 'G1', take: 'g-boss', cut: [T.boss.near, B(5)], zoom: [1 / 3, 0.026, 2 / 3], over: BOSS(B(5) - 0.3) },
+        { cue: 'G2', take: 'g-boss', cut: [T.boss.hit, B(3)], zoom: [0.42, 0.1, 0.5] },
+        { cue: 'G3', take: 'g-boss', cut: [T.boss.death - 0.35, B(3)] }, // the last blow and the wave-clear card, the whole lane
+      ]),
+      // the story mode, once and short: the stopped clock of the empty town
+      { cue: 'Y', take: 'a-clock', cut: [0.1, B(5)], over: STORY(B(5)) },
+      // outro: white flash, 0.2 s of silence (the score has a gap), logo + address over the opening lane, darkened and soft
+      { cue: 'H', take: 'o-open', cut: [T.open + B(2), B(7)], dim: 0.6, blur: 6, flash: true, over: [{ card: 'wordmark', at: 0, seconds: B(7) }] },
     ],
-    // 세로 쇼츠 (~40 s): the drop lands at 2.31 s (one bar of pads, then the kick); cuts join as 3-frame dissolves (assemble: SOFT_CUT 0.1 for 9:16*)
+    // 세로 쇼츠 (~36 s, 62 beats): the drop lands at 2.31 s (one bar of pads, then the kick); cuts join as 3-frame dissolves (assemble: SOFT_CUT 0.1 for 9:16*)
     '9:16c': [
-      { cue: 'S1', take: 'b-first', ...game(0.22), cut: [0.3 + B(4), B(4)], over: [{ card: 'note', pos: 'cornerSafe', at: 0, seconds: B(4) }] },
-      { cue: 'S2', take: 'b-first', ...game(0.26), cut: [0.3 + B(8), B(4)], flash: true },
-      { cue: 'A', take: 'a-dust', src: '16:9', cut: [0.1, B(4)], layout: 'mid', wf: 0.5, cx: 0.5 },
-      { cue: 'T1', card: 'one', text: '사람들이 사라졌다', seconds: B(4) },
-      { cue: 'W1', card: 'word', text: '배치', art: 25, seconds: B(3) },
-      ...roll(6, 6, { src: '16:9w', cx: 0.5 }),
-      { cue: 'W2', card: 'word', text: '진화', art: 6, seconds: B(3) },
-      { cue: 'D1', take: 'd-evo', src: '16:9', cut: [T.evo.at, B(3)], freeze: [T.evo.freeze, 4], layout: 'mid', wf: 0.75 },
-      { cue: 'D2', take: 'd-mega', src: '16:9', cut: [T.mega.at, B(3)], freeze: [T.mega.freeze, 4], layout: 'mid', wf: 0.75 },
-      { cue: 'D3', take: 'd-gmax', src: '16:9', cut: [T.gmax.at, B(3)], freeze: [T.gmax.freeze, 4], layout: 'mid', wf: 0.75 },
-      { cue: 'E1', take: 'e-desert', ...game(0.3), cut: [0.2, B(2)] },
-      { cue: 'E2', take: 'e-snow', ...game(0.5), cut: [0.2, B(2)] },
-      { cue: 'E3', take: 'e-cave', ...game(0.45), cut: [0.2, B(2)] },
-      { cue: 'W3', card: 'word', text: '대전', art: 448, seconds: B(3) },
-      { cue: 'F1', take: 'f-arena', src: '16:9', cut: [T.arena.fight, B(4)], layout: 'mid', wf: 0.74, cx: 0.5 },
-      { cue: 'F2', take: 'f-arena', src: '16:9', cut: [T.arena.last, B(3)], layout: 'mid', wf: 0.74, cx: 0.5 },
-      { cue: 'W4', card: 'word', text: '방어', art: 9, seconds: B(3) },
-      { cue: 'G1', take: 'g-boss', ...game(0.55), cut: [T.boss.near, B(4)] },
-      // the wave-clear card is wider than a 9:16 window, so the short cuts away on the last blow (into the white flash of H)
-      { cue: 'G3', take: 'g-boss', ...game(0.58), cut: [T.boss.death + 0.1 - B(3), B(3)] },
-      { cue: 'H', card: 'wordmark', seconds: B(7), flash: true },
+      // Instagram cut (REELS-INSTAGRAM.md, 12-07): the tagline is on the screen inside the first second, over the opening wave itself;
+      // nothing in the top 10 %, the bottom 20 % or the right 12 % (account name, caption, buttons); every cut fills the 9:16 frame
+      { cue: 'S1', take: 'o-open', ...game(0.3), cut: [T.open + B(2), B(4)], dim: 0.3, over: [{ card: 'burst', text: TAGLINE, beat: B(1), at: 0.1, seconds: B(4) - 0.1 }, { card: 'note', pos: 'leftSafe', at: B(1), seconds: B(3) }] },
+      { cue: 'S2', take: 'o-open', ...game(0.3), cut: [T.open + B(6), B(4)], flash: 0.15 },
+      ...chapter('배치', roll(FIVE, { src: '16:9w', cx: 0.5 })),
+      ...chapter('시너지', [
+        // a 9:16 window on the picker: the middle card (윈디 after the reroll) and the reroll button under the cursor
+        { cue: 'P1', take: 's-shop', src: '16:9', cut: [T.shop.open, B(4)], cx: 0.5 },
+        // re-laid for 9:16: the synergy bar and its list on top, the placing row of the board under it
+        { cue: 'P2', take: 's-shop', src: '16:9', cut: [T.shop.place - 0.25, B(4)], layout: 'stack', stack: [[0, 0, 515, 380], [400, 230, 960, 540]], margin: 300, shift: 60 },
+      ]),
+      ...chapter('8인 대전', [
+        { cue: 'F1', take: 'f-arena', src: '16:9', cut: [T.arena.fight, B(3)], cx: 0.5 },
+        { cue: 'F2', take: 'f-arena', src: '16:9', cut: [T.arena.last, B(3)], zoom: T.arena.tall }, // close on the melee, ends on the last blow
+        // the standings of one run, round 3 then the next arena: pairings on top, the eight-trainer table under them
+        { cue: 'F3', take: 'f-rank2', src: '16:9', cut: [T.rank2.first, B(2)], layout: 'stack', K: 1, stack: RANK3, margin: 420, over: RANK('3라운드 순위', B(2), 0.175) },
+        { cue: 'F5', take: 'f-rank2', src: '16:9', cut: [T.rank2.next, B(3)], layout: 'stack', K: 1, stack: RANK6, margin: 420, over: RANK('6라운드 순위', B(3), 0.175) },
+      ]),
+      ...chapter('진화', [
+        // the choice window is wider than a 9:16 window, so the short keeps the end of each take: the camera pushing in on the new form,
+        // the window on it (css x ~500~900 while it pushes)
+        { cue: 'D1', take: 'd-evo', src: '16:9', cut: [96 / 30 - B(3) - 0.14, B(3)], cx: 0.33 },
+        { cue: 'D2', take: 'd-mega', src: '16:9', cut: [102 / 30 - B(3) - 0.14, B(3)], cx: 0.27 },
+        { cue: 'D3', take: 'd-gmax', src: '16:9', cut: [102 / 30 - B(3) - 0.14, B(3)], cx: 0.3 },
+      ]),
+      ...chapter('웨이브', [
+        { cue: 'E1', take: 'e-desert', ...game(0.3), cut: [0.2, B(2)] },
+        { cue: 'G1', take: 'g-boss', ...game(0.55), cut: [T.boss.near, B(4)], over: BOSS(B(4) - 0.3) },
+        // the wave-clear card is wider than a 9:16 window, so the short cuts away on the last blow
+        { cue: 'G3', take: 'g-boss', ...game(0.58), cut: [T.boss.deathW + 0.1 - B(3), B(3)] },
+      ]),
+      { cue: 'Y', take: 'a-clock', src: '16:9', cut: [0.1, B(3)], cx: 0.87, over: STORY(B(3) + 0.1) },
+      { cue: 'H', take: 'o-open', ...game(0.3), cut: [T.open + B(2), B(7)], dim: 0.6, blur: 8, flash: 0.15, over: [{ card: 'wordmark', at: 0, seconds: B(7) }] },
     ],
   },
 };
@@ -100,7 +149,7 @@ for (const e of Object.values(EDITS.main).flat()) if (e.take) e.snap = false;
 export const SCORES = {
   main: {
     '16:9': [
-      { src: 'aegis-open', cue: 'A1', from: DROP - B(PRE), until: 'H', fadeIn: 0.3, fadeOut: 0.06 },
+      { src: 'aegis-open', cue: 'O1', from: DROP - B(PRE), until: 'H', fadeIn: 0.3, fadeOut: 0.06 },
       { src: 'aegis-open', cue: 'H', at: 0.2, from: 'continue', until: 'end', fadeIn: 0.04, fadeOut: 1.8 },
     ],
     '9:16c': [
