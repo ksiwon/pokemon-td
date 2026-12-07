@@ -274,6 +274,8 @@ export interface SaveData {
   settings: GameSettings;
   highScores: HighScore[];
   totalAP: number;           // 누적 Achievement Points
+  /** 설정 기본값을 바꾼 일회성 이주를 어디까지 거쳤나(SaveService.SETTINGS_REV). 없으면 0. */
+  settingsRev?: number;
 }
 
 export interface GameSettings {

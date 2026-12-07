@@ -23,7 +23,7 @@ export const Settings: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const saved = saveService.load().settings;
   const [musicVolume, setMusicVolume] = useState(saved.musicVolume);
   const [showDamage, setShowDamage]   = useState(saved.showDamageNumbers);
-  const [showGrid, setShowGrid]       = useState(saved.showGrid);
+  const [showGrid, setShowGrid]       = useState(saved.showGrid === true);
   const [showBugReport, setShowBugReport] = useState(false);
 
   const handleMusicVolume = (v: number) => {

@@ -11,6 +11,14 @@ const SAVE_KEY = 'pokemon-td-save';
  */
 export const SETTINGS_CHANGED_EVENT = 'aegis:settings-changed';
 
+/**
+ * 설정 이주 판. 1 = 「그리드 표시」 기본값을 끔으로(2026-12-07, 사용자 지시 「Grid는 꺼져 있는 게 기본값이어야 한다」).
+ * 예전 세이브의 showGrid: true는 대부분 고른 값이 아니라 옛 기본값이다 — 기본 세이브 객체가 통째로 캐시되어
+ * 첫 save()(통계·업적 갱신) 때 settings까지 함께 내려가기 때문에, 설정 창을 한 번도 안 연 사람도 true가 적혀 있다.
+ * 직접 켠 사람과 가를 길이 없으므로 한 번만 끄고 판을 올린다. 다시 켜면 그 값은 그대로 남는다.
+ */
+const SETTINGS_REV = 1;
+
 class SaveService {
   private static instance: SaveService;
 
@@ -86,6 +94,11 @@ class SaveService {
         if (parsed.totalAP === undefined) parsed.totalAP = 0;
 
         let changed = false;
+        if ((parsed.settingsRev ?? 0) < SETTINGS_REV) {
+          if (parsed.settings) parsed.settings.showGrid = false;
+          parsed.settingsRev = SETTINGS_REV;
+          changed = true;
+        }
         if (parsed.achievements && Array.isArray(parsed.achievements)) {
           let recalculatedAP = 0;
           parsed.achievements.forEach((a: any) => {
@@ -141,12 +154,13 @@ class SaveService {
         musicVolume: 0.2,
         gameSpeed: 1,
         showDamageNumbers: true,
-        showGrid: true,
+        showGrid: false,
         autoSave: true,
         language: 'ko',
       },
       highScores: [],
       totalAP: 0,
+      settingsRev: SETTINGS_REV,
     };
   }
 

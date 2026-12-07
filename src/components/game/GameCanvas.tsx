@@ -461,9 +461,9 @@ export const GameCanvas: React.FC = () => {
   const [touchStartPos, setTouchStartPos] = useState<{ x: number; y: number } | null>(null);
   const [mapBgImage, setMapBgImage] = useState<HTMLImageElement | null>(null);
   // 「그리드 표시」 설정 — 판 도중 설정 모달에서 바꾸면 SETTINGS_CHANGED_EVENT 로 바로 반영한다.
-  const [showGrid, setShowGrid] = useState(() => saveService.load().settings?.showGrid !== false);
+  const [showGrid, setShowGrid] = useState(() => saveService.load().settings?.showGrid === true);
   useEffect(() => {
-    const onChange = () => setShowGrid(saveService.load().settings?.showGrid !== false);
+    const onChange = () => setShowGrid(saveService.load().settings?.showGrid === true);
     window.addEventListener(SETTINGS_CHANGED_EVENT, onChange);
     return () => window.removeEventListener(SETTINGS_CHANGED_EVENT, onChange);
   }, []);
