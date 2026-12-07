@@ -128,7 +128,14 @@ function pictureGraph(e) {
       const k = Math.min(W / bw, hb / bh), w2 = Math.round((bw * k) / 2) * 2, h2 = Math.round((bh * k) / 2) * 2;
       g.push(`[t${i}]crop=${Math.round(bw * K)}:${Math.round(bh * K)}:${Math.round(bx * K)}:${Math.round(by * K)},scale=${w2}:${h2}:flags=lanczos[u${i}]`);
       g.push(`${last}[u${i}]overlay=${Math.round((W - w2) / 2)}:${Math.round(y + (hb - h2) / 2)}[o${i}]`);
-      last = `[o${i}]`; y += hb + gap;
+      last = `[o${i}]`;
+      // e.mark (box 0, the box's own units): an outline round one row of it — the standings' first place
+      if (i === 0 && e.mark) {
+        const [mx, my, mw, mh] = e.mark, t = 6;
+        g.push(`${last}drawbox=x=${Math.round((W - w2) / 2 + (mx - bx) * k) - t}:y=${Math.round(y + (hb - h2) / 2 + (my - by) * k) - t}:w=${Math.round(mw * k) + 2 * t}:h=${Math.round(mh * k) + 2 * t}:color=0xffd34d:t=${t}[m${i}]`);
+        last = `[m${i}]`;
+      }
+      y += hb + gap;
     });
     g.push(`${last}${tail}[b]`);
     return g.join(';');

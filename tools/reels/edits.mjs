@@ -47,14 +47,15 @@ const BOSS = (seconds) => [{ card: 'big', text: '보스 웨이브', pos: 'bottom
 // between the chapter label and the stacked table on the vertical one, so no standings row is covered
 const RANK = (text, seconds, pos = 0.015) => [{ card: 'big', text, pos, at: 0, seconds }];
 // f-rank2's take (the clip at 2×): the pairings, the eight-trainer table — round 3 shows three pairings, round 6 four
-const RANK3 = [[432, 80, 1056, 345], [432, 452, 1056, 560]], RANK6 = [[432, 20, 1056, 465], [432, 512, 1056, 560]];
+// the table alone (「현재 순위」 to row 8, name to life) and its first row, for the vertical cut
+const ROWS3 = { box: [458, 492, 906, 500], first: [462, 540, 898, 50] }, ROWS6 = { box: [458, 552, 906, 500], first: [462, 600, 898, 50] };
 const STORY = (seconds) => [{ card: 'big', text: '스토리 모드', at: 0, seconds }];
 /**
  * A chapter: its cuts carry the chapter's label on the footage (cards.mjs 'label'), wiped in on the first cut and held on the rest — the
  * user's rule for non-story games (2026-12-07): no black caption screens, captions sit on the game itself. The label runs a second past
  * the written cut, so beat-snapping and the vertical cut's dissolve never leave the outgoing clip without it (a one-frame dip, 12-07).
  */
-const chapter = (word, cues) => cues.map((e, i) => ({ ...e, over: [...(e.over ?? []), { card: 'label', text: word, at: 0, enter: i === 0, seconds: e.cut[1] + 1 }] }));
+const chapter = (word, cues) => cues.map((e, i) => (e.nolabel ? e : { ...e, over: [...(e.over ?? []), { card: 'label', text: word, at: 0, enter: i === 0, seconds: e.cut[1] + 1 }] }));
 
 // User 2026-12-07: the story mode is a side mode — tower defence and TFT lead, the story comes last and short; and black caption screens
 // are for story games — Aegis puts every caption on the footage. So: one single-play wave carries the opening (plain → the tagline over it
@@ -113,15 +114,17 @@ export const EDITS = {
       ...chapter('시너지', [
         // a 9:16 window on the picker: the middle card (윈디 after the reroll) and the reroll button under the cursor
         { cue: 'P1', take: 's-shop', src: '16:9', cut: [T.shop.open, B(4)], cx: 0.5 },
-        // re-laid for 9:16: the synergy bar and its list on top, the placing row of the board under it
-        { cue: 'P2', take: 's-shop', src: '16:9', cut: [T.shop.place - 0.25, B(4)], layout: 'stack', stack: [[0, 0, 515, 380], [400, 230, 960, 540]], margin: 300, shift: 60 },
+        // a full-height 9:16 window on the left edge: the synergy chips, the 「불꽃 (4)」 list (리자몽 · 블레이범 · 초염몽 · 윈디), the board's
+        // left side. The chapter label (top-left) would sit on the list, so this cut goes without it — P1 has just shown it
+        { cue: 'P2', take: 's-shop', src: '16:9', cut: [T.shop.place - 0.25, B(4)], cx: 0.04, nolabel: true },
       ]),
       ...chapter('8인 대전', [
         { cue: 'F1', take: 'f-arena', src: '16:9', cut: [T.arena.fight, B(3)], cx: 0.5 },
         { cue: 'F2', take: 'f-arena', src: '16:9', cut: [T.arena.last, B(3)], zoom: T.arena.tall }, // close on the melee, ends on the last blow
-        // the standings of one run, round 3 then the next arena: pairings on top, the eight-trainer table under them
-        { cue: 'F3', take: 'f-rank2', src: '16:9', cut: [T.rank2.first, B(2)], layout: 'stack', K: 1, stack: RANK3, margin: 420, over: RANK('3라운드 순위', B(2), 0.175) },
-        { cue: 'F5', take: 'f-rank2', src: '16:9', cut: [T.rank2.next, B(3)], layout: 'stack', K: 1, stack: RANK6, margin: 420, over: RANK('6라운드 순위', B(3), 0.175) },
+        // the standings of one run, round 3 then the next arena: only the eight rows (name · life, the gold column left out) at the full
+        // width, first place outlined
+        { cue: 'F3', take: 'f-rank2', src: '16:9', cut: [T.rank2.first, B(2)], layout: 'stack', K: 1, stack: [ROWS3.box], mark: ROWS3.first, margin: 300, over: RANK('3라운드 순위', B(2), 0.175) },
+        { cue: 'F5', take: 'f-rank2', src: '16:9', cut: [T.rank2.next, B(3)], layout: 'stack', K: 1, stack: [ROWS6.box], mark: ROWS6.first, margin: 300, over: RANK('6라운드 순위', B(3), 0.175) },
       ]),
       ...chapter('진화', [
         // the choice window is wider than a 9:16 window, so the short keeps the end of each take: the camera pushing in on the new form,
@@ -136,7 +139,7 @@ export const EDITS = {
         // the wave-clear card is wider than a 9:16 window, so the short cuts away on the last blow
         { cue: 'G3', take: 'g-boss', ...game(0.58), cut: [T.boss.deathW + 0.1 - B(3), B(3)] },
       ]),
-      { cue: 'Y', take: 'a-clock', src: '16:9', cut: [0.1, B(3)], cx: 0.87, over: STORY(B(3) + 0.1) },
+      // no story cut on the vertical one: in a 9:16 window the dim story scene reads as an empty dark screen (main review 12-08)
       { cue: 'H', take: 'o-open', ...game(0.3), cut: [T.open + B(2), B(7)], dim: 0.6, blur: 8, flash: 0.15, over: [{ card: 'wordmark', at: 0, seconds: B(7) }] },
     ],
   },

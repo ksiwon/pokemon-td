@@ -69,7 +69,7 @@ ${js(`const D=${D},b=document.getElementById('b'),s=document.getElementById('s')
 b.style.filter='blur('+((1-ease(t/0.4))*10*U).toFixed(2)+'px)';b.style.transform='scale('+(0.975+0.03*clamp(t/D)).toFixed(4)+')';if(s)s.style.opacity=(ease((t-0.05)/0.35)*0.9).toFixed(3)}`)}`;
   }
   if (kind === 'one' || kind === 'burst') {
-    // radiant tagline3: every line the same size, white-silver, bursting from the middle of the screen out to its place while a ring of light
+    // radiant tagline3 (vertical cut: at most 74 % of the width, so 13 % stays clear each side — Instagram's buttons take the right 12 %): every line the same size, white-silver, bursting from the middle of the screen out to its place while a ring of light
     // runs out with it; a line stays when the next one comes. `beat` apart. Fades out in the last 0.25 s (no white wash — the edit flashes).
     const lines = String(text).split('|'), n = lines.length;
     const size = (n === 1 ? (portrait ? 118 : 124) : portrait ? 84 : 92) * u;
@@ -79,7 +79,7 @@ ${js(`const D=${D},BEAT=${beat},N=${n},g=document.getElementById('cv').getContex
 const ls=[...Array(N).keys()].map((i)=>document.getElementById('l'+i));
 const burst=(x)=>1-Math.pow(1-clamp(x),4);
 let ready=false,oy=[];
-function fit(){let k=1;for(const e of ls)k=Math.min(k,W*0.9/e.scrollWidth);for(const e of ls)e.style.fontSize=(parseFloat(e.style.fontSize)*k)+'px';
+function fit(){let k=1;for(const e of ls)k=Math.min(k,W*${portrait ? 0.74 : 0.9}/e.scrollWidth);for(const e of ls)e.style.fontSize=(parseFloat(e.style.fontSize)*k)+'px';
 oy=ls.map((e)=>{const r=e.getBoundingClientRect();return r.top+r.height/2-H/2});ready=true}
 window.draw=(t)=>{if(!ready)fit();
 for(let i=0;i<N;i++){const x=(t-i*BEAT)/0.55,a=burst(x);ls[i].style.opacity=clamp(x*3.5).toFixed(3);
