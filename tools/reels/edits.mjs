@@ -29,12 +29,14 @@ const FIVE = [0, 3, 6, 8, 11]; // 1 · 3 · 5 · 7 · 9세대
 // cut points inside the takes that were set by looking at them (frame sheets)
 const T = {
   open: 0.3, // o-open: the wave is in the window from the first frame
-  shop: { open: 0.4, roll: 1.15, place: 3.55 }, // s-shop: picker up 0.75 s, reroll click 1.85 s, 윈디 taken 2.95 s, put down 3.75 s, synergy list 4.8 s
+  shop: { open: 0.4, roll: 1.15, place: 3.55 }, // s-shop: picker up 0.75 s, reroll click 1.85 s, 가디 taken 2.95 s, put down 3.75 s, synergy list 4.8 s
   rank: 0.1, // f-rank: the battle summary is up from the first frame
-  // the choice window stays on screen ~0.7 s before the click, so it can be read; the 4-frame catch lands on the new form
-  evo: { at: 0.35, freeze: 0.75 }, // d-evo: the click lands at 1.1 s of the take (frame 33 is the new form)
-  mega: { at: 0.6, freeze: 0.7 }, // d-mega / d-gmax: the click lands at 1.3 s (frame 39)
-  gmax: { at: 0.6, freeze: 0.7 },
+  // the evolutions: still frames and cuts only (user 12-08: no decorative push-ins) — the choice window with the click in it, then a hard
+  // cut to a still close crop of the new form. at: the window cut; form: the close cut; click: when the click lands. Crops are [fx, fy, fw]
+  // of the take (one still window, dsf 3.5): wide = 16:9 close, tall = the vertical cut's 9:16 windows on the choice and on the new form.
+  evo: { at: 0.15, form: 1.3, click: 1.1, wide: [0.2, 0, 0.523], tallPick: [0.404, 0, 0.316], tallForm: [0.303, 0, 0.316] },
+  mega: { at: 0.3, form: 1.5, click: 1.3, wide: [0, 0.047, 0.453], tallPick: [0.577, 0, 0.316], tallForm: [0.068, 0, 0.316] },
+  gmax: { at: 0.3, form: 1.5, click: 1.3, wide: [0, 0.009, 0.491], tallPick: [0.553, 0, 0.316], tallForm: [0.088, 0, 0.316] },
   arena: { fight: 2.0, last: 165 / 30 - B(3), close: [0.27, 0.16, 0.48], tall: [0.38, 0.1, 0.24] },
   rank2: { first: 0.1, next: 1.57 }, // f-rank2 jumps to the next arena's summary at 1.5 s (frame 45) // f-arena: the fight opens at 2.0 s (frame 60), the last blow lands at frame 239, frame 242 is the board again
   boss: { near: 0.0, hit: 2.9, death: 5.83, deathW: 6.19 }, // g-boss (grid-free retake): the wave-clear card is up from 5.97 s (16:9) · 6.33 s (16:9w)
@@ -73,7 +75,7 @@ export const EDITS = {
       ...chapter('배치', roll(NINE)),
       // TFT: three cards and a reroll → the fourth fire type → 불꽃 (4) lights up and its list opens
       ...chapter('시너지', [
-        { cue: 'P1', take: 's-shop', cut: [T.shop.open, B(4)], zoom: [0.2, 0.2, 0.6] }, // the picker, the reroll, 윈디 picked
+        { cue: 'P1', take: 's-shop', cut: [T.shop.open, B(4)], zoom: [0.2, 0.2, 0.6] }, // the picker, the reroll, 가디 picked
         { cue: 'P2', take: 's-shop', cut: [T.shop.place - 0.25, B(5)], zoom: [0, 0, 0.68] },
       ]),
       // TFT: the arena fight, the last blow, eight trainers' standings
@@ -86,9 +88,12 @@ export const EDITS = {
         { cue: 'F5', take: 'f-rank2', cut: [T.rank2.next, B(3)], over: RANK('6라운드 순위', B(3)) },
       ]),
       ...chapter('진화', [
-        { cue: 'D1', take: 'd-evo', cut: [T.evo.at, B(4)], freeze: [T.evo.freeze, 4] },
-        { cue: 'D2', take: 'd-mega', cut: [T.mega.at, B(4)], freeze: [T.mega.freeze, 4] },
-        { cue: 'D3', take: 'd-gmax', cut: [T.gmax.at, B(4)], freeze: [T.gmax.freeze, 4] },
+        { cue: 'D1', take: 'd-evo', cut: [T.evo.at, B(2)] },
+        { cue: 'D1f', take: 'd-evo', cut: [T.evo.form, B(2)], zoom: T.evo.wide },
+        { cue: 'D2', take: 'd-mega', cut: [T.mega.at, B(2)] },
+        { cue: 'D2f', take: 'd-mega', cut: [T.mega.form, B(2)], zoom: T.mega.wide },
+        { cue: 'D3', take: 'd-gmax', cut: [T.gmax.at, B(2)] },
+        { cue: 'D3f', take: 'd-gmax', cut: [T.gmax.form, B(2)], zoom: T.gmax.wide },
       ]),
       ...chapter('웨이브', [
         { cue: 'E1', take: 'e-desert', cut: [0.2, B(2)] },
@@ -112,9 +117,9 @@ export const EDITS = {
       { cue: 'S2', take: 'o-open', ...game(0.3), cut: [T.open + B(6), B(4)], flash: 0.15 },
       ...chapter('배치', roll(FIVE, { src: '16:9w', cx: 0.5 })),
       ...chapter('시너지', [
-        // a 9:16 window on the picker: the middle card (윈디 after the reroll) and the reroll button under the cursor
+        // a 9:16 window on the picker: the middle card (가디 after the reroll) and the reroll button under the cursor
         { cue: 'P1', take: 's-shop', src: '16:9', cut: [T.shop.open, B(4)], cx: 0.5 },
-        // a full-height 9:16 window on the left edge: the synergy chips, the 「불꽃 (4)」 list (리자몽 · 블레이범 · 초염몽 · 윈디), the board's
+        // a full-height 9:16 window on the left edge: the synergy chips, the 「불꽃 (4)」 list (파이리 · 브케인 · 불꽃숭이 · 가디), the board's
         // left side. The chapter label (top-left) would sit on the list, so this cut goes without it — P1 has just shown it
         { cue: 'P2', take: 's-shop', src: '16:9', cut: [T.shop.place - 0.25, B(4)], cx: 0.04, nolabel: true },
       ]),
@@ -127,11 +132,13 @@ export const EDITS = {
         { cue: 'F5', take: 'f-rank2', src: '16:9', cut: [T.rank2.next, B(3)], layout: 'stack', K: 1, stack: [ROWS6.box], mark: ROWS6.first, margin: 300, over: RANK('6라운드 순위', B(3), 0.175) },
       ]),
       ...chapter('진화', [
-        // the choice window is wider than a 9:16 window, so the short keeps the end of each take: the camera pushing in on the new form,
-        // the window on it (css x ~500~900 while it pushes)
-        { cue: 'D1', take: 'd-evo', src: '16:9', cut: [96 / 30 - B(3) - 0.14, B(3)], cx: 0.33 },
-        { cue: 'D2', take: 'd-mega', src: '16:9', cut: [102 / 30 - B(3) - 0.14, B(3)], cx: 0.27 },
-        { cue: 'D3', take: 'd-gmax', src: '16:9', cut: [102 / 30 - B(3) - 0.14, B(3)], cx: 0.3 },
+        // a still 9:16 window on the choice (the card and the click, one beat), then a still 9:16 window on the new form (two beats)
+        { cue: 'D1', take: 'd-evo', src: '16:9', cut: [T.evo.click - 0.5, B(1)], zoom: T.evo.tallPick },
+        { cue: 'D1f', take: 'd-evo', src: '16:9', cut: [T.evo.form - 0.05, B(2)], zoom: T.evo.tallForm },
+        { cue: 'D2', take: 'd-mega', src: '16:9', cut: [T.mega.click - 0.5, B(1)], zoom: T.mega.tallPick },
+        { cue: 'D2f', take: 'd-mega', src: '16:9', cut: [T.mega.form - 0.05, B(2)], zoom: T.mega.tallForm },
+        { cue: 'D3', take: 'd-gmax', src: '16:9', cut: [T.gmax.click - 0.5, B(1)], zoom: T.gmax.tallPick },
+        { cue: 'D3f', take: 'd-gmax', src: '16:9', cut: [T.gmax.form - 0.05, B(2)], zoom: T.gmax.tallForm },
       ]),
       ...chapter('웨이브', [
         { cue: 'E1', take: 'e-desert', ...game(0.3), cut: [0.2, B(2)] },

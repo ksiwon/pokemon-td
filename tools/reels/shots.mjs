@@ -62,27 +62,32 @@ const MAPS = {
 };
 const TEAM = {
   story: [401, 214, 225, 127, 123, 6], //  귀뚤뚜기 · 헤라크로스 · 딜리버드 · 쁘사이저 · 스라크 · 리자몽 (the story's own cast)
-  a: [6, 94, 448, 445, 658, 150],
-  desert: [248, 445, 383, 157, 637, 330],
-  snow: [131, 473, 460, 144, 9, 478],
-  cave: [94, 197, 359, 609, 302, 491],
+  a: [6, 94, 448, 724, 658, 150], // 리자몽 · 팬텀 · 루카리오 · 모크나이퍼 · 개굴닌자 · 뮤츠 — all evolve by Lv 36 (or by item / friendship)
+  // TFT shots run in the first rounds: base forms (the shop sells nothing else), kept under their evolution levels
+  tft: [4, 92, 447, 443, 656, 1], // 파이리 · 고오스 · 리오르 · 딥상어동 · 개구마르 · 이상해씨
+  desert: [76, 450, 383, 157, 59, 324], // 딱구리 · 하마돈 · 그란돈 · 블레이범 · 윈디 · 코터스 (Lv 37 ≥ every level step)
+  snow: [131, 473, 471, 144, 9, 478], // 라프라스 · 맘모꾸리 · 글레이시아 · 프리져 · 거북왕 · 눈여아
+  cave: [94, 197, 359, 429, 302, 491], // 팬텀 · 블래키 · 앱솔 · 무우마직 · 깜까미 · 다크라이
   water: [130, 382, 658, 260, 186, 25],
   boss: [6, 94, 448, 445, 658, 150],
 };
-/** the TFT shop shot: three fire types on the board (+ two others) → the reroll turns up Arcanine, the fourth fire type */
+/** the TFT shop shot, in the 30 s before round 1 as the game really is: five base forms just bought (5 × 20 G of the 500 G start),
+ *  three of them fire types → the reroll turns up Growlithe, the fourth. The shop sells base forms only (EVOLVED_POKEMON_IDS never roll). */
 const SHOP = {
-  team: [6, 157, 392, 445, 448], // 리자몽 · 블레이범 · 초염몽 (불꽃 3) · 한카리아스 · 루카리오
+  team: [4, 155, 390, 443, 447], // 파이리 · 브케인 · 불꽃숭이 (불꽃 3) · 딥상어동 · 리오르, all Lv 1
   spots: [[3, 2], [6, 2], [10, 6], [4, 6], [8, 6]],
   first: [129, 263, 399], // 잉어킹 · 지그제구리 · 비버니 (the roll nobody wants)
-  second: [94, 59, 131], // 팬텀 · 윈디 · 라프라스
-  pickName: '윈디',
+  second: [147, 58, 131], // 미뇽 · 가디 · 라프라스
+  pickName: '가디',
   drop: [6, 6],
 };
 /** the roll-call: twelve species over all nine generations (1·1·2·3·3·4·5·6·7·7·8·9) */
 /** the roll-call's beat k starts here in the take (s): the hand is lifted 0.2 s in, so each cut can open on it */
 export const ROLL_AT = (k) => 0.2 + k * BEAT;
 export const ROLL = [
-  [6, 1], [94, 1], [248, 2], [257, 3], [384, 3], [448, 4], [635, 5], [658, 6], [724, 7], [778, 7], [887, 8], [1008, 9],
+  // a tower in hand was just bought: the shop sells base forms only — 파이리 · 고오스 · 애버라스 · 아차모 · 레쿠쟈 · 리오르 · 모노두 ·
+  // 개구마르 · 나몰빼미 · 따라큐 · 드라꼰 · 미라이돈
+  [4, 1], [92, 1], [246, 2], [255, 3], [384, 3], [447, 4], [633, 5], [656, 6], [722, 7], [778, 7], [885, 8], [1008, 9],
 ];
 
 /** story mode, chapter 1: through the title screen to the end of dialogue line `line - 1`, typed (line `line` starts on game time) */
@@ -128,7 +133,7 @@ export const SHOTS = [
       await api.page.getByText('웨이브 시작').first().waitFor({ timeout: 180000 });
       await api.stage();
       await placeAll(api, TEAM.story, [[3, 3], [6, 3], [9, 3], [4, 5], [7, 5], [10, 5]]);
-      console.log('  b-first towers', await levelAll(api, 34));
+      console.log('  b-first towers', await levelAll(api, 35)); // Lv 36: 리자몽's last step
       await setWave(api, 14);
       await startWave(api);
     },
@@ -143,7 +148,7 @@ export const SHOTS = [
     async setup(api) {
       await api.boot(); await api.single(MAPS.grass.map);
       await placeAll(api, TEAM.a, [[3, 3], [5, 3], [7, 3], [3, 5], [5, 5], [7, 5]]); // (2, 3) is inside the spawn keepout
-      console.log('  o-open towers', await levelAll(api, 34));
+      console.log('  o-open towers', await levelAll(api, 35)); // Lv 36: 리자몽·개굴닌자 36, 모크나이퍼 34
       await setWave(api, 14);
       await startWave(api);
     },
@@ -162,8 +167,8 @@ export const SHOTS = [
       await api.stage();
       await api.page.evaluate((ids) => window.__stage.preload(ids), SHOP.first.concat(SHOP.second));
       await placeAll(api, SHOP.team, SHOP.spots);
-      await api.store((s, S) => { S.set({ money: 480 }); });
-      console.log('  s-shop towers', await levelAll(api, 9));
+      await api.store((s, S) => { S.set({ money: 500 - 5 * 20 }); });
+      console.log('  s-shop towers', await api.store((s, S) => S.towers().map((t) => `${t.name}${t.lv}`).join(' ')));
       await api.page.evaluate((ids) => window.__stage.forceRoll(ids), SHOP.first);
     },
     cursorFrom: [1500, 700],
@@ -188,8 +193,8 @@ export const SHOTS = [
       await api.stage();
       const g = (await api.page.evaluate(() => window.__stage.grid())).rows;
       const spots = []; for (let y = 0; y < 10; y++) for (let x = 0; x < 15; x++) if (g[y][x] === '.' && (g[y - 1]?.[x] === '#' || g[y + 1]?.[x] === '#')) spots.push([x, y]);
-      await placeAll(api, TEAM.a, [0, 3, 6, 9, 12, 15].map((i) => spots[Math.min(spots.length - 1, i * 2)]));
-      console.log('  f-rank towers', await levelAll(api, 12));
+      await placeAll(api, TEAM.tft, [0, 3, 6, 9, 12, 15].map((i) => spots[Math.min(spots.length - 1, i * 2)]));
+      console.log('  f-rank towers', await levelAll(api, 12)); // Lv 13: under every first step (파이리·개구마르 16, 딥상어동 24, 고오스 25, 이상해씨 16)
     },
     async pre(api) {
       const a = await api.skipUntil(`document.body.innerText.includes('TFT 배틀 아레나')`, 300, 5);
@@ -212,8 +217,19 @@ export const SHOTS = [
         const first = await round();
         await api.page.getByText('다음 라운드로').first().click({ timeout: 10000 });
         let next = null;
-        for (let i = 0; i < 2400 && !(next && next !== first); i++) { next = await round(); if (!(next && next !== first)) { await api.advance(30, 5); await api.sleep(120); } }
-        console.log('  f-rank2 summary', first, '→', next);
+        // the base-form team reaches its first evolution levels on the way (파이리 Lv 16): the player takes each 「진화 확인」 as it comes,
+        // so the next summary is never covered by the modal
+        const evolveOpen = async () => {
+          let n = 0;
+          while (n < 8 && await api.page.evaluate(`document.body.innerText.includes('진화 확인')`)) {
+            await api.page.locator('button', { hasText: /Lv\.\s*\d+/ }).first().click({ timeout: 5000 }); await api.advance(10, 5); await api.sleep(150); n++;
+          }
+          return n;
+        };
+        let evolved = 0;
+        for (let i = 0; i < 2400 && !(next && next !== first); i++) { evolved += await evolveOpen(); next = await round(); if (!(next && next !== first)) { await api.advance(30, 5); await api.sleep(120); } }
+        evolved += await evolveOpen();
+        console.log('  f-rank2 summary', first, '→', next, 'evolutions taken', evolved, await api.store((s, S) => S.towers().map((t) => `${t.name}${t.lv}`).join(' ')));
         if (!next || next === first) throw new Error('f-rank2: the next summary never opened');
         await api.skip(1, 3);
       },
@@ -245,7 +261,7 @@ export const SHOTS = [
     id: 'd-evo', cue: 'D1', dur: 3.2, quiet: true,
     async setup(api) {
       await api.boot(); await api.single(MAPS.snow.map);
-      await placeAll(api, [5, 131, 473], [[7, 2], [4, 7], [10, 7]]);
+      await placeAll(api, [5, 131, 459], [[7, 2], [4, 7], [10, 7]]); // 리자드 · 라프라스 · 눈쓰개
       await setWave(api, 9);
       // Charmeleon at level 35: the modal offers Charizard
       await api.store((s, S) => { const t = S.store().towers.find((x) => x.pokemonId === 5); S.store().updateTower(t.id, { level: 35 }); S.store().addXpToTower(t.id, 100); S.set({ skillChoiceQueue: [] }); });
@@ -253,38 +269,39 @@ export const SHOTS = [
     },
     cursorFrom: [1100, 640],
     cursor: [{ at: 0.4, to: (api) => api.at('리자몽', { exact: false }), dur: 0.7, click: true, hold: 2500 }, { at: 1.45, hide: true }],
-    // the modal and Charmeleon's tile (7, 2) above it; after the click (1.1 s) the window pushes in on the new Charizard
-    h: { clip: { x: 470, y: 200, w: 1000, h: 562.5 }, pan: [{}, { x: 572, y: 155, w: 560, h: 315 }], panAt: [1.15, 3.2], dsf: 3.5 },
+    // one still window holding the modal and Charmeleon's tile (7, 2) — no push-in (user 12-08: no decorative zooms or pans): the edit
+    // cuts from the modal to a still close crop of the new Charizard (edits.mjs T.evo), sharp at dsf 3.5
+    h: { clip: { x: 358, y: 155, w: 1070, h: 602 }, dsf: 3.5 },
   },
   {
     id: 'd-mega', cue: 'D2', dur: 3.4, quiet: true,
     async setup(api) {
       await api.boot(); await api.single(MAPS.desert.map);
-      await placeAll(api, [6, 248, 445, 157], [[4, 3], [9, 3], [9, 5], [6, 1]]);
-      await levelAll(api, 28);
+      await placeAll(api, [6, 257, 260, 157], [[4, 3], [9, 3], [9, 5], [6, 1]]); // 리자몽 · 번치코 · 대짱이 · 블레이범
+      await levelAll(api, 35); // Lv 36: every one of them is past its last level step
       await setWave(api, 12);
-      await api.store((s, S) => { const ch = S.store().towers.find((t) => t.pokemonId === 6); S.store().setWaveEndItemPick([{ id: 'rare_candy', name: 'waveEnd.candyName', type: 'candy', cost: 0, effect: 'waveEnd.candyDesc' }, { id: 'mega_stone_charizardite-x', name: 'waveEnd.megaStoneName', type: 'mega-stone', cost: 0, effect: 'waveEnd.megaStoneEffect', i18nParams: { name: ch.displayName }, targetPokemonId: 6 }, { id: 'revive_shard', name: 'waveEnd.reviveName', type: 'revive', cost: 0, effect: 'waveEnd.reviveDesc' }]); });
+      await api.store((s, S) => { const ch = S.store().towers.find((t) => t.pokemonId === 6); S.store().setWaveEndItemPick([{ id: 'rare_candy', name: 'waveEnd.candyName', type: 'candy', cost: 0, effect: 'waveEnd.candyDesc' }, { id: 'revive_shard', name: 'waveEnd.reviveName', type: 'revive', cost: 0, effect: 'waveEnd.reviveDesc' }, { id: 'mega_stone_charizardite-x', name: 'waveEnd.megaStoneName', type: 'mega-stone', cost: 0, effect: 'waveEnd.megaStoneEffect', i18nParams: { name: ch.displayName }, targetPokemonId: 6 }]); });
       await api.sleep(1500);
     },
     cursorFrom: [1100, 700],
     cursor: [{ at: 0.5, to: (api) => api.at('메가스톤', { exact: false }), dur: 0.8, click: true, hold: 3000 }, { at: 1.65, hide: true }],
-    // the wave-clear modal and Charizard's tile (4, 3); after the click (1.3 s) the window pushes in on Mega Charizard X
-    h: { clip: { x: 400, y: 250, w: 1120, h: 630 }, pan: [{}, { x: 284, y: 251, w: 560, h: 315 }], panAt: [1.35, 3.4], dsf: 3.5 },
+    // one still window holding the wave-clear modal and Charizard's tile (4, 3); the edit cuts to a still close crop of Mega Charizard X
+    h: { clip: { x: 284, y: 218, w: 1236, h: 695 }, dsf: 3.5 },
   },
   {
     id: 'd-gmax', cue: 'D3', dur: 3.4, quiet: true,
     async setup(api) {
       await api.boot(); await api.single(MAPS.central.map);
-      await placeAll(api, [94, 445, 448, 658], [[5, 3], [9, 3], [5, 5], [9, 5]]);
-      await levelAll(api, 28);
+      await placeAll(api, [94, 260, 448, 658], [[5, 3], [9, 3], [5, 5], [9, 5]]); // 팬텀 · 대짱이 · 루카리오 · 개굴닌자
+      await levelAll(api, 35); // Lv 36: every one of them is past its last level step
       await setWave(api, 15);
-      await api.store((s, S) => { const g = S.store().towers.find((t) => t.pokemonId === 94); S.store().setWaveEndItemPick([{ id: 'rare_candy', name: 'waveEnd.candyName', type: 'candy', cost: 0, effect: 'waveEnd.candyDesc' }, { id: 'max_mushroom_94', name: 'waveEnd.maxMushroomName', type: 'max-mushroom', cost: 0, effect: 'waveEnd.maxMushroomEffect', i18nParams: { name: g.displayName }, targetPokemonId: 94 }, { id: 'revive_shard', name: 'waveEnd.reviveName', type: 'revive', cost: 0, effect: 'waveEnd.reviveDesc' }]); });
+      await api.store((s, S) => { const g = S.store().towers.find((t) => t.pokemonId === 94); S.store().setWaveEndItemPick([{ id: 'rare_candy', name: 'waveEnd.candyName', type: 'candy', cost: 0, effect: 'waveEnd.candyDesc' }, { id: 'revive_shard', name: 'waveEnd.reviveName', type: 'revive', cost: 0, effect: 'waveEnd.reviveDesc' }, { id: 'max_mushroom_94', name: 'waveEnd.maxMushroomName', type: 'max-mushroom', cost: 0, effect: 'waveEnd.maxMushroomEffect', i18nParams: { name: g.displayName }, targetPokemonId: 94 }]); });
       await api.sleep(1500);
     },
     cursorFrom: [1100, 700],
     cursor: [{ at: 0.5, to: (api) => api.at('다이버섯', { exact: false }), dur: 0.8, click: true, hold: 3000 }, { at: 1.65, hide: true }],
-    // the wave-clear modal and Gengar's tile (5, 3); after the click (1.3 s) the window pushes in on Gigantamax Gengar
-    h: { clip: { x: 400, y: 250, w: 1120, h: 630 }, pan: [{}, { x: 380, y: 251, w: 560, h: 315 }], panAt: [1.35, 3.4], dsf: 3.5 },
+    // one still window holding the wave-clear modal and Gengar's tile (5, 3); the edit cuts to a still close crop of Gigantamax Gengar
+    h: { clip: { x: 380, y: 245, w: 1140, h: 641 }, dsf: 3.5 },
   },
   // ── E: four maps, each at its busiest ─────────────────────────────────────────────────────────────────────────────────────
   { id: 'e-desert', cue: 'E1', dur: 2.4, ...battle({ ...MAPS.desert, team: TEAM.desert, wave: 24, lv: 36, busy: 22, after: 2 }), h: { clip: fieldH(75) }, w: {} },
@@ -302,7 +319,7 @@ export const SHOTS = [
       const g = (await api.page.evaluate(() => window.__stage.grid())).rows;
       const spots = []; for (let y = 0; y < 10; y++) for (let x = 0; x < 15; x++) if (g[y][x] === '.' && (g[y - 1]?.[x] === '#' || g[y + 1]?.[x] === '#')) spots.push([x, y]);
       const pick = [0, 3, 6, 9, 12, 15].map((i) => spots[Math.min(spots.length - 1, i * 2)]);
-      await placeAll(api, TEAM.a, pick);
+      await placeAll(api, TEAM.tft, pick);
       console.log('  f-arena towers', await levelAll(api, Number(process.env.ARENA_LV ?? 5)));
     },
     async pre(api) {
