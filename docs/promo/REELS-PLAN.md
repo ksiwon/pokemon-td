@@ -40,7 +40,7 @@
 | 세로 쇼츠(인스타 릴스) | `pokemon-aegis-main-9x16c.mp4` | 1080×1920 · 32.9초(57박) | −14.1 LUFS, 실피크 −2.4 dBFS |
 | 표지 후보 | `pokemon-aegis-cover-1.png`(태그라인) · `-2.png`(6라운드 순위) · `-3.png`(메가진화) | 1080×1920 | — |
 
-다시 만들기: `node tools/reels/capture.mjs <장면 id…> [--aspect=16:9w]` → `node tools/reels/assemble.mjs --edit=main --aspect=16:9`(`9:16c`) → `node tools/reels/review.mjs --edit=main --aspect=…`.
+다시 만들기: 새 PC에서 처음부터 돌리는 순서(준비물 · 곡 · 촬영 · 편집 · 표지 · 웹 인코딩)는 `tools/reels/README.md`.
 `pokemon-aegis-main-9x16.mp4`(12-03)는 옛 세로판이다. 쓰지 않는다.
 
 ## 가로 본편 (53.1초, 92박)
