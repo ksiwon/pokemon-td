@@ -159,7 +159,7 @@ class EngineAIPlayer implements Runner {
         this.forcePush();
         setTimeout(() => { if (this.isRunning && this.isAlive) this.forcePush(); }, 2000);
         if (round === this.lastProcessedRound) {
-          multiplayerService.markWaveCompleted(this.roomId, this.playerId).catch(() => {});
+          multiplayerService.markWaveCompleted(this.roomId, this.playerId).catch(err => console.warn(`[AI:${this.playerId}] markWaveCompleted failed:`, err));
         }
         break;
       case 'battle':
@@ -186,7 +186,7 @@ class EngineAIPlayer implements Runner {
         multiplayerService.updatePlayerTowerDetails(this.roomId, this.playerId, res.details);
         multiplayerService.updatePlayerState(this.roomId, this.playerId, {
           money: res.money, towers: res.towers,
-        }).catch(() => {});
+        }).catch(err => console.warn(`[AI:${this.playerId}] updatePlayerState failed:`, err));
       })
       .catch(() => {});
   }
@@ -212,7 +212,7 @@ class EngineAIPlayer implements Runner {
       // isAlive 는 playerDefeated 가 확정한다(순위 처리). 먼저 쓰면 'already dead' 로 건너뛴다.
       await multiplayerService.updatePlayerState(this.roomId, this.playerId, {
         wave: round, lives: 0, money: out.money, towers: out.towers,
-      }).catch(() => {});
+      }).catch(err => console.warn(`[AI:${this.playerId}] updatePlayerState(defeat) failed:`, err));
       await multiplayerService.playerDefeated(this.roomId, this.playerId);
       this.stop();
       return;

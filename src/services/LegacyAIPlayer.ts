@@ -388,7 +388,7 @@ export class LegacyAIPlayer {
 
       case 'waiting_wave':
         this.waveProcessing = false;
-        setTimeout(() => { this.doShoppingTurn().catch(() => {}); }, 500 + Math.random() * 1500);
+        setTimeout(() => { this.doShoppingTurn().catch(err => console.warn(`[AI:${this.playerId}] shopping turn failed:`, err)); }, 500 + Math.random() * 1500);
         break;
 
       case 'wave':
@@ -407,7 +407,7 @@ export class LegacyAIPlayer {
           if (this.isRunning && this.isAlive) this.forcePushTowerDetails();
         }, 2000);
         if (round === this.lastProcessedRound) {
-          multiplayerService.markWaveCompleted(this.roomId, this.playerId).catch(() => {});
+          multiplayerService.markWaveCompleted(this.roomId, this.playerId).catch(err => console.warn(`[AI:${this.playerId}] markWaveCompleted failed:`, err));
         }
         break;
 
@@ -416,7 +416,7 @@ export class LegacyAIPlayer {
         break;
 
       case 'shopping':
-        setTimeout(() => { this.doShoppingTurn().catch(() => {}); }, 1000 + Math.random() * 2000);
+        setTimeout(() => { this.doShoppingTurn().catch(err => console.warn(`[AI:${this.playerId}] shopping turn failed:`, err)); }, 1000 + Math.random() * 2000);
         break;
     }
   }
@@ -456,7 +456,7 @@ export class LegacyAIPlayer {
           lives: 0,
           money: newMoney,
           towers: this.towers.length,
-        }).catch(() => {});
+        }).catch(err => console.warn(`[AI:${this.playerId}] updatePlayerState(defeat) failed:`, err));
         await multiplayerService.playerDefeated(this.roomId, this.playerId);
         this.stop();
         return;
@@ -803,7 +803,7 @@ export class LegacyAIPlayer {
       await multiplayerService.updatePlayerState(this.roomId, this.playerId, {
         money: this.money,
         towers: this.towers.length,
-      }).catch(() => {});
+      }).catch(err => console.warn(`[AI:${this.playerId}] updatePlayerState(restore) failed:`, err));
     }
   }
 

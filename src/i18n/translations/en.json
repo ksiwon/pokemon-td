@@ -58,7 +58,8 @@
     "cannotFuseBase": "This Pokémon cannot be used as a fusion base.",
     "cannotSelectSamePokemon": "You cannot select the same Pokémon.",
     "cannotFusePokemon": "These Pokémon cannot be fused together.",
-    "skillLoadFailed": "Failed to load skill data. Please try again."
+    "skillLoadFailed": "Failed to load skill data. Please try again.",
+    "saveFailed": "Your progress isn't being saved. Browser storage may be full or blocked."
   },
   "nav": {
     "achievements": "Achievements",
@@ -396,7 +397,8 @@
     "tooltipSpDefense": "Sp. Def",
     "tooltipSpeed": "Speed",
     "miss": "MISS",
-    "cost": "{cost}G"
+    "cost": "{cost}G",
+    "loopError": "The game stopped because of an error. Please refresh the page."
   },
   "synergy": {
     "specialDesc": "({count}) Stats {mult}x",

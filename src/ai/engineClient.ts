@@ -15,6 +15,11 @@ export interface AIEngineClient {
   dispose(): void;
 }
 
+/** 쿠키·저장소를 막은 브라우저는 localStorage 를 읽기만 해도 throw — 그땐 없는 셈 치고 워커가 직접 받게 둔다. */
+function readStorage(key: string): string | null {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+
 class WorkerClient implements AIEngineClient {
   private worker: Worker;
   private seq = 0;
@@ -33,16 +38,18 @@ class WorkerClient implements AIEngineClient {
     };
     this.worker.onerror = (ev) => {
       // 스크립트를 못 받았거나(오프라인·배포 교체) 평가 중에 죽었다 — 기다리던 요청을 전부 실패시킨다.
-      this.dead = new Error(`ai-engine worker failed: ${ev.message || 'load error'}`);
-      for (const p of this.pending.values()) p.reject(this.dead);
-      this.pending.clear();
+      this.fail(new Error(`ai-engine worker failed: ${ev.message || 'load error'}`));
+    };
+    // 응답을 되살리지 못했다(구조화 복제 실패) — 어느 요청의 답인지 알 수 없으니 기다리던 요청을 전부 실패시킨다.
+    this.worker.onmessageerror = () => {
+      this.fail(new Error('ai-engine worker reply could not be deserialized'));
     };
     // 메인 스레드가 이미 받아 둔 스탯표·가중치 목록을 넘겨, 워커가 다시 받지 않게 한다.
     this.booted = this.send({
       kind: 'boot',
-      language: localStorage.getItem('language') ?? 'ko',
-      statCache: localStorage.getItem('pokeapi_stat_cache_v2'),
-      weightedList: localStorage.getItem('pokeapi_weighted_list_v3'),
+      language: readStorage('language') ?? 'ko',
+      statCache: readStorage('pokeapi_stat_cache_v2'),
+      weightedList: readStorage('pokeapi_weighted_list_v3'),
       statsUrl: new URL(pokemonStatsUrl, location.href).href,
     });
   }
@@ -52,8 +59,20 @@ class WorkerClient implements AIEngineClient {
     const id = ++this.seq;
     return new Promise((resolve, reject) => {
       this.pending.set(id, { resolve, reject });
-      this.worker.postMessage({ id, req } satisfies AIEnvelope);
+      try {
+        this.worker.postMessage({ id, req } satisfies AIEnvelope);
+      } catch (e) {
+        // 복제할 수 없는 값이 섞였다 — 이 요청만 실패시키고 대기 목록에서 뺀다(엔진은 멀쩡하다).
+        this.pending.delete(id);
+        reject(e instanceof Error ? e : new Error(String(e)));
+      }
     });
+  }
+
+  private fail(err: Error): void {
+    this.dead = err;
+    for (const p of this.pending.values()) p.reject(err);
+    this.pending.clear();
   }
 
   async request<R extends AIRequest>(req: R): Promise<AIResponse<R['kind']>> {

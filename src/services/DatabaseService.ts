@@ -735,7 +735,7 @@ class DatabaseService {
       const last = Number(localStorage.getItem(DatabaseService.LAST_BACKUP_LS_KEY) ?? 0);
       if (Date.now() - last < DatabaseService.AUTO_BACKUP_MIN_INTERVAL_MS) return;
     } catch { /* ignore */ }
-    this.backupWallet().catch(() => {});
+    this.backupWallet().catch(err => console.warn('[DB] autoBackupWallet failed:', err));
   }
 
   /** 마지막 백업 시각(로컬 기록, ms). 없으면 null. */

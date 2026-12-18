@@ -38,14 +38,16 @@ export const translateIn = (
 
 export const I18nProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [language, setLanguageState] = useState<Language>(() => {
-    const saved = localStorage.getItem('language');
+    // 쿠키·저장소를 막은 브라우저는 읽기만 해도 throw — 여기서 던지면 앱 전체가 오류 화면이 된다.
+    let saved: string | null = null;
+    try { saved = localStorage.getItem('language'); } catch { /* 브라우저 언어로 */ }
     if (saved === 'en' || saved === 'ko') return saved;
     const browserLang = navigator.language || (navigator as any).userLanguage;
     return browserLang && browserLang.toLowerCase().startsWith('ko') ? 'ko' : 'en';
   });
 
   useEffect(() => {
-    localStorage.setItem('language', language);
+    try { localStorage.setItem('language', language); } catch { /* 저장소 차단 — 이 탭에서만 유지 */ }
   }, [language]);
 
   const setLanguage = (lang: Language) => {

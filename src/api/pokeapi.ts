@@ -28,7 +28,8 @@ const LS_WEIGHTED_LIST_KEY = 'pokeapi_weighted_list_v3';
 export type LangCode = 'ko' | 'en';
 
 const getCurrentLanguage = (): LangCode => {
-  const lang = localStorage.getItem('language');
+  let lang: string | null = null;
+  try { lang = localStorage.getItem('language'); } catch { /* 저장소 차단 — 한국어 */ }
   return lang === 'en' ? 'en' : 'ko';
 };
 
@@ -168,9 +169,12 @@ class PokeAPIService {
         console.log(`[PokeAPI] 가중치 리스트 복원: ${this.weightedPokemonList.length}개`);
       }
     } catch {
-      // 파싱 실패 시 무시하고 새로 로드
-      localStorage.removeItem(LS_STAT_CACHE_KEY);
-      localStorage.removeItem(LS_WEIGHTED_LIST_KEY);
+      // 파싱 실패 시 무시하고 새로 로드. 저장소 자체가 막혀 getItem 이 던진 경우엔 removeItem 도 던지므로
+      // 한 번 더 감싼다 — 이 생성자는 모듈을 불러오는 순간 돌아서, 여기서 던지면 앱이 뜨지 않는다.
+      try {
+        localStorage.removeItem(LS_STAT_CACHE_KEY);
+        localStorage.removeItem(LS_WEIGHTED_LIST_KEY);
+      } catch { /* 저장소 차단 */ }
     }
   }
 

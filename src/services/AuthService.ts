@@ -228,7 +228,7 @@ class AuthService {
       // [SEC-PII] 과거 버전이 저장해 둔 이메일을 발견하면 지움 (레거시 문서 1회 정리)
       if (userData.email) {
         setDoc(doc(db, 'users', firebaseUser.uid), { email: '' }, { merge: true })
-          .catch(() => {});
+          .catch(err => console.warn('[Auth] legacy email cleanup failed:', err));
       }
       const resolvedDisplayName =
         (userData.displayName && userData.displayName !== 'Anonymous')
@@ -282,21 +282,22 @@ class AuthService {
     //   onAuthStateChanged가 발생하지 않으므로 수동으로 리스너에 알림.
     if (this._isOffline) {
       this.clearOfflineSession();
-      localStorage.removeItem('currentRoomId');
+      try { localStorage.removeItem('currentRoomId'); } catch { /* 저장소 차단 */ }
       this.currentUser = null;
       this.notifyListeners(null);
       return;
     }
 
     // [A3] 로그아웃 전 방 정리 — dynamic import로 순환참조 회피
-    const roomId = localStorage.getItem('currentRoomId');
+    let roomId: string | null = null;
+    try { roomId = localStorage.getItem('currentRoomId'); } catch { /* 저장소 차단 */ }
     if (roomId) {
       try {
         const { multiplayerService } = await import('./MultiplayerService');
-        await multiplayerService.leaveRoom(roomId).catch(() => {});
+        await multiplayerService.leaveRoom(roomId).catch(err => console.warn('[Auth] leaveRoom on sign-out failed:', err));
       } catch { /* ignore */ }
     }
-    localStorage.removeItem('currentRoomId');
+    try { localStorage.removeItem('currentRoomId'); } catch { /* 저장소 차단 */ }
     await signOut(auth);
     this.currentUser = null;
   }

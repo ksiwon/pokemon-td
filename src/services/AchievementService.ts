@@ -17,6 +17,17 @@
 import { saveService } from './SaveService';
 import { authService } from './AuthService';
 
+/** 계정별 누적 횟수를 1 올리고 새 값을 돌려준다. 저장소가 막혀 있으면 이 탭 메모리에서만 센다. */
+const memoryCounters = new Map<string, number>();
+function bumpCounter(key: string): number {
+  let cur: number;
+  try { cur = (parseInt(localStorage.getItem(key) || '0', 10) || 0) + 1; }
+  catch { cur = (memoryCounters.get(key) ?? 0) + 1; /* 저장소 차단 */ }
+  memoryCounters.set(key, cur);
+  try { localStorage.setItem(key, String(cur)); } catch { /* 저장소 차단 — 메모리 값만 */ }
+  return cur;
+}
+
 class AchievementService {
 
   // ─── [BUG-3 FIX] 유저별 localStorage 키 생성 ───────────────────────────
@@ -77,8 +88,7 @@ class AchievementService {
   // [BUG-3 FIX] getUserKey() 사용 → 계정별 독립 카운터
   onSell() {
     const key = this.getUserKey('ach_sell_count');
-    const cur = parseInt(localStorage.getItem(key) || '0', 10) + 1;
-    localStorage.setItem(key, String(cur));
+    const cur = bumpCounter(key);
 
     if (cur >= 5)  saveService.updateAchievement('sell5',  cur);
     if (cur >= 20) saveService.updateAchievement('sell20', cur);
@@ -103,8 +113,7 @@ class AchievementService {
 
     if (type === 'mega') {
       const key = this.getUserKey('ach_mega_count');
-      const cur = parseInt(localStorage.getItem(key) || '0', 10) + 1;
-      localStorage.setItem(key, String(cur));
+      const cur = bumpCounter(key);
       if (cur >= 1) saveService.updateAchievement('mega1', cur);
       if (cur >= 5) saveService.updateAchievement('mega5', cur);
     }
@@ -216,8 +225,7 @@ class AchievementService {
   /** 배틀 매치 1승 획득 시 호출 */
   onMultiWin(currentRating: number) {
     const key = this.getUserKey('ach_multi_wins');
-    const cur = parseInt(localStorage.getItem(key) || '0', 10) + 1;
-    localStorage.setItem(key, String(cur));
+    const cur = bumpCounter(key);
 
     if (cur >= 1)  saveService.updateAchievement('multi_first_win', cur);
     if (cur >= 5)  saveService.updateAchievement('multi_5wins', cur);

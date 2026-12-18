@@ -264,13 +264,13 @@ export const useGameStore = create<GameStore>((set, get) => ({
     // 동적 import로 순환 참조 방지 (GameManager → gameStore 역방향 의존성)
     import('../game/GameManager').then(({ GameManager }) => {
       GameManager.getInstance().resetState();
-    }).catch(() => {});
+    }).catch(err => console.warn('[gameStore] GameManager reset failed:', err));
     // [GHOST-FIX] 이전 게임의 미실행 스폰 타이머 취소 + epoch 증가.
     //   후반 웨이브는 스폰 스케줄이 최대 ~60초까지 이어지는데, 재시작 시 취소하지 않으면
     //   옛 타이머가 살아남아 '이전 맵 경로'를 가진 유령 적을 새 게임에 밀어 넣어 라이프를 깎았음.
     import('../game/WaveSystem').then(({ WaveSystem }) => {
       WaveSystem.getInstance().cancelPendingSpawns();
-    }).catch(() => {});
+    }).catch(err => console.warn('[gameStore] cancelPendingSpawns failed:', err));
 
     set({
       wave: 0,
@@ -609,7 +609,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
             if (filtered.length > 0) {
               addSkillChoice({ towerId, newMoves: filtered });
             }
-          }).catch(() => {});
+          }).catch(err => console.warn('[gameStore] learnable-move lookup failed:', err));
         });
       } catch (err) {
         console.error('Failed to load moves during multi-level up:', err);
@@ -657,7 +657,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
                   : q
               ),
             }));
-          }).catch(() => {});
+          }).catch(err => console.warn('[gameStore] evolution-options update failed:', err));
         }
       }
     }

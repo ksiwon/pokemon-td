@@ -4,6 +4,10 @@ import { databaseService } from './DatabaseService';
 import { ACHIEVEMENTS } from '../data/achievements';
 
 const SAVE_KEY = 'pokemon-td-save';
+/** [A1] 읽지 못한 세이브 원문을 기본값으로 덮기 전에 남겨 두는 곳(손으로라도 되살릴 수 있게). */
+const CORRUPT_KEY = `${SAVE_KEY}.corrupt`;
+/** [A6] 연속 저장 실패가 이만큼 쌓이면 한 번 알린다(용량 초과·저장소 차단은 다음 시도에도 거의 같다). */
+const SAVE_FAIL_NOTICE_AFTER = 3;
 
 /**
  * 설정 모달이 판 도중에 바꾼 표시 설정(그리드 등)을 이미 떠 있는 화면에 알리는 window 이벤트.
@@ -33,6 +37,9 @@ class SaveService {
   private _dirty = false;
   private _flushTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly FLUSH_DEBOUNCE_MS = 400;
+  /** [A6] 연속 저장 실패 횟수와, 이 탭에서 이미 알렸는지. */
+  private _failStreak = 0;
+  private _failNoticed = false;
 
   private constructor() {
     if (typeof window === 'undefined') return;
@@ -63,8 +70,18 @@ class SaveService {
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify(this._cache));
       this._dirty = false; // 성공한 뒤에만 내린다 — 용량 초과로 실패하면 다음 기회에 재시도
+      this._failStreak = 0;
     } catch (error) {
       console.error('Failed to save game:', error);
+      // [A6] 조용히 계속 실패하지 않게 — 몇 번 연달아 실패하면 한 번만 알린다(탭당 1회).
+      if (++this._failStreak >= SAVE_FAIL_NOTICE_AFTER && !this._failNoticed) {
+        this._failNoticed = true;
+        let lang: 'ko' | 'en' = 'ko';
+        try { if (localStorage.getItem('language') === 'en') lang = 'en'; } catch { /* 막힌 저장소 — 한국어 */ }
+        Promise.all([import('../components/shared/Toast'), import('../i18n')])
+          .then(([{ showToast }, { translateIn }]) => showToast(translateIn(lang, 'alerts.saveFailed')))
+          .catch(err => console.warn('[SaveService] 저장 실패 안내를 띄우지 못함:', err));
+      }
     }
   }
 
@@ -87,8 +104,9 @@ class SaveService {
 
   load(): SaveData {
     if (this._cache) return this._cache;
+    let saved: string | null = null;
     try {
-      const saved = localStorage.getItem(SAVE_KEY);
+      saved = localStorage.getItem(SAVE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed.totalAP === undefined) parsed.totalAP = 0;
@@ -130,6 +148,13 @@ class SaveService {
       }
     } catch (error) {
       console.error('Failed to load game:', error);
+      // [A1] 읽지 못한 원문은 기본값이 덮기 전에 따로 남긴다. 이미 남긴 것이 있으면 그것을 지키고 덮지 않는다
+      //   (첫 손상본이 가장 원본에 가깝다).
+      if (saved) {
+        try {
+          if (localStorage.getItem(CORRUPT_KEY) === null) localStorage.setItem(CORRUPT_KEY, saved);
+        } catch { /* 저장소가 막혔거나 가득 찼다 — 남길 방법이 없다 */ }
+      }
     }
     // 세이브가 없거나 깨진 경우 — 기본값도 캐시해야 이후 save()가 같은 객체 위에 병합된다.
     this._cache = this.getDefaultSave();
@@ -253,7 +278,7 @@ class SaveService {
               });
           }
         })
-        .catch(() => {});
+        .catch(err => console.warn('[SaveService] achievement sync failed:', err));
     }
   }
 
@@ -357,7 +382,7 @@ class SaveService {
             await databaseService.updateUserAchievementsBulk(changed, data.totalAP, unlockedCount);
           }
         })
-        .catch(() => {});
+        .catch(err => console.warn('[SaveService] achievement bulk sync failed:', err));
 
     } catch (err: any) {
       if (err?.code !== 'permission-denied') {

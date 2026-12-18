@@ -58,7 +58,8 @@
     "cannotFuseBase": "이 포켓몬은 합체의 베이스가 될 수 없습니다.",
     "cannotSelectSamePokemon": "같은 포켓몬은 선택할 수 없습니다.",
     "cannotFusePokemon": "이 조합으로는 합체할 수 없습니다.",
-    "skillLoadFailed": "스킬 정보를 불러오지 못했습니다. 다시 시도해주세요."
+    "skillLoadFailed": "스킬 정보를 불러오지 못했습니다. 다시 시도해주세요.",
+    "saveFailed": "기록을 저장하지 못하고 있어요. 브라우저 저장 공간이 가득 찼거나 막혀 있을 수 있어요."
   },
   "nav": {
     "achievements": "업적",
@@ -396,7 +397,8 @@
     "tooltipSpDefense": "특방",
     "tooltipSpeed": "스피드",
     "miss": "MISS",
-    "cost": "{cost}G"
+    "cost": "{cost}G",
+    "loopError": "게임 진행 중 오류가 나서 멈췄어요. 새로고침해 주세요."
   },
   "synergy": {
     "specialDesc": "({count}) 스탯 {mult}배",

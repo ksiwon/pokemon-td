@@ -375,7 +375,7 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
   useEffect(() => {
     if (!isMultiplayer || !multiRoomId || !multiLoading) return;
     const id = setTimeout(() => {
-      multiplayerService.forceStartFromLoading(multiRoomId).catch(() => {});
+      multiplayerService.forceStartFromLoading(multiRoomId).catch(err => console.warn('[GameLayout] forceStartFromLoading failed:', err));
     }, 40000);
     return () => clearTimeout(id);
   }, [isMultiplayer, multiRoomId, multiLoading]);
@@ -801,7 +801,7 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
         // [PVP-SUB] 90초 안에 돌아오지 않았다 — 그 사람은 패배로 정산하고 자리는 AI가 이어받는다.
         //   (예전: 그냥 탈락 처리 → 3인 판이 2인 판이 됐다.) 트랜잭션이 멱등이라 중복 호출도 안전하다.
         console.log(`[GameLayout] Handing over long-disconnected player ${goneId} to AI`);
-        multiplayerService.forfeitToAI(multiRoomId, goneId).catch(() => {});
+        multiplayerService.forfeitToAI(multiRoomId, goneId).catch(err => console.warn('[GameLayout] forfeitToAI failed:', err));
       }
     };
 
@@ -1305,6 +1305,9 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
 const AppContainer = styled.div`
   width: 100vw;
   height: 100vh;
+  /* 폰 브라우저는 100vh 를 주소창이 접혔을 때 높이로 잡아, 주소창이 보이면 아래 HUD 가 화면 밖으로 밀린다
+     (overflow: hidden 이라 스크롤로도 못 꺼낸다). 보이는 높이(dvh)를 아는 브라우저는 그걸 쓴다. */
+  height: 100dvh;
   background: ${C.bg};
   color: ${C.text};
   ${pixelText}

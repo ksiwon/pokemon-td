@@ -676,7 +676,7 @@ class MultiplayerService {
 
     // [FREE-TIER] 퇴장하는 유저의 스로틀 pending 을 **먼저 올린다** — AI가 물려받을 돈·라이프가
     //   3초 전 값이면 안 된다. 그 뒤 타이머를 정리해 퇴장 후 지연 쓰기를 막는다.
-    await this.flushPlayerState(roomId, user.uid).catch(() => {});
+    await this.flushPlayerState(roomId, user.uid).catch(err => console.warn('[MS] flushPlayerState on leave failed:', err));
     const pendingKey = `${roomId}:${user.uid}`;
     const pendingTimer = this.playerStateTimers.get(pendingKey);
     if (pendingTimer) { clearTimeout(pendingTimer); this.playerStateTimers.delete(pendingKey); }
@@ -684,7 +684,7 @@ class MultiplayerService {
     this.lastPlayerStateWrite.delete(pendingKey); // [FREE-TIER] 스로틀 타임스탬프도 정리(누수 방지)
     // 보드도 **버리지 않고 올린다.** 예전엔 예약된 업로드를 취소만 해서, 나가기 직전 3초 안에 산
     // 포켓몬은 돈만 빠지고 보드에는 없는 채로 AI에게 넘어갔다.
-    await this.flushPendingTowerUpdate(roomId, user.uid).catch(() => {});
+    await this.flushPendingTowerUpdate(roomId, user.uid).catch(err => console.warn('[MS] flushPendingTowerUpdate on leave failed:', err));
     this.lastTowerUpdate.delete(pendingKey);
 
     // 오래 끊긴 사람부터 정리하고 나간다(아래 forfeitLongGone 머리말).
@@ -747,7 +747,7 @@ class MultiplayerService {
       //   sim/multi2/lobby.sim.ts "마지막 사람이 나가면 …" 이 이 순서를 못 박는다.
       this.releasePresence();
       // 방을 지우기 전에 내 레이팅부터 — 지우고 나면 계산할 근거(gameStates)가 없다.
-      await this.settleExitRating(roomId, user.uid).catch(() => {});
+      await this.settleExitRating(roomId, user.uid).catch(err => console.warn('[MS] settleExitRating failed:', err));
       await this.deleteRoom(roomId);
     } else if (inGame) {
       // [PVP-SUB] 내 자리를 AI에게 넘긴다(이미 탈락한 상태면 아무 일도 안 일어난다).
@@ -758,7 +758,7 @@ class MultiplayerService {
         await this.addSubstituteToRoom(roomId, subId, myRoomEntry, user.uid)
           .catch(err => console.warn('[MS] addSubstituteToRoom failed:', err));
       }
-      await this.settleExitRating(roomId, user.uid).catch(() => {});
+      await this.settleExitRating(roomId, user.uid).catch(err => console.warn('[MS] settleExitRating failed:', err));
     }
 
     this.clearCurrentRoom();
@@ -1034,7 +1034,7 @@ class MultiplayerService {
     await this.initializePvPGameState(roomId, room.players);
     await update(roomRef, { status: 'starting' });
     setTimeout(async () => {
-      await update(roomRef, { status: 'playing' }).catch(() => {});
+      await update(roomRef, { status: 'playing' }).catch(err => console.warn('[MS] status→playing failed:', err));
     }, 3000);
   }
 
@@ -1148,7 +1148,7 @@ class MultiplayerService {
     //   자리를 이어받는 AI가 그 웨이브의 남은 부분(라이프 손실)을 건너뛰었다.
     if (this.hasLeft(roomId, userId)) return;
     // [FREE-TIER] 스로틀에 묶인 wave/money/lives를 페이즈 전환 판정 전에 반영
-    await this.flushPlayerState(roomId, userId).catch(() => {});
+    await this.flushPlayerState(roomId, userId).catch(err => console.warn('[MS] flushPlayerState before wave-complete failed:', err));
 
     const gsRef = ref(rtdb, `gameStates/${roomId}`);
     let shouldTransition = false;
@@ -1259,7 +1259,7 @@ class MultiplayerService {
     } else if (!this.playerStateTimers.has(key)) {
       const timer = setTimeout(() => {
         this.playerStateTimers.delete(key);
-        this.flushPlayerState(roomId, userId).catch(() => {});
+        this.flushPlayerState(roomId, userId).catch(err => console.warn('[MS] throttled flushPlayerState failed:', err));
       }, this.PLAYER_STATE_THROTTLE_MS - elapsed);
       this.playerStateTimers.set(key, timer);
     }
@@ -1490,7 +1490,7 @@ class MultiplayerService {
 
   async playerDefeated(roomId: string, userId: string): Promise<void> {
     // [FREE-TIER] 스로틀에 묶인 최종 lives/money를 탈락 확정 전에 반영
-    await this.flushPlayerState(roomId, userId).catch(() => {});
+    await this.flushPlayerState(roomId, userId).catch(err => console.warn('[MS] flushPlayerState before defeat failed:', err));
 
     const gsRef = ref(rtdb, `gameStates/${roomId}`);
     let placementRank = 0;
@@ -1808,7 +1808,7 @@ class MultiplayerService {
     }
 
     // [V5-FIX-MS-11] 랭킹 업데이트 후 방 상태를 finished로 표기
-    await this.cleanupGame(roomId, false).catch(() => {});
+    await this.cleanupGame(roomId, false).catch(err => console.warn('[MS] cleanupGame failed:', err));
   }
 
   /**
@@ -2315,7 +2315,10 @@ class MultiplayerService {
   getCurrentRoomId(): string | null {
     // [PVE-LOCAL] 로컬 모드에서는 localStorage 를 보지 않는다 — 거기 있는 건 유저 대전 방이다.
     if (isLocalRtdb()) return this.currentRoomId;
-    if (!this.currentRoomId) this.currentRoomId = localStorage.getItem('currentRoomId');
+    // 매 프레임 불린다(GameManager) — 저장소가 막힌 브라우저에서 throw 하면 게임 루프가 통째로 선다.
+    if (!this.currentRoomId) {
+      try { this.currentRoomId = localStorage.getItem('currentRoomId'); } catch { /* 저장소 차단 — 메모리 값만 */ }
+    }
     return this.currentRoomId;
   }
 
@@ -2328,7 +2331,7 @@ class MultiplayerService {
     //   localStorage 에 방 id 가 남아 있으면 "진행 중인 멀티 게임"으로 오인해 진짜 서버에 재접속을 시도한다.
     //   프레즌스도 걸지 않는다(지켜볼 상대가 없다).
     if (isLocalRtdb()) return;
-    localStorage.setItem('currentRoomId', roomId);
+    try { localStorage.setItem('currentRoomId', roomId); } catch { /* 저장소 차단 — 새로고침 재접속만 못 한다 */ }
     // [V5] presence 등록 — 브라우저 종료 시 자동으로 isAlive=false 가 아니라
     // presence 노드에만 기록. 실제 isAlive는 leaveRoom/탈락 로직이 담당.
     const user = authService.getCurrentUser();
@@ -2364,7 +2367,7 @@ class MultiplayerService {
       return;
     }
     this.currentRoomId = null;
-    localStorage.removeItem('currentRoomId');
+    try { localStorage.removeItem('currentRoomId'); } catch { /* 저장소 차단 */ }
     this.releasePresence();
     // 화면은 이미 내려갔는데 방에 묶여 있어 보류됐던 연결 반납을 여기서 마무리.
     this.maybeReleaseConnection();
