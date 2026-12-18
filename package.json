@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
+    "build:check": "node scripts/checkBundle.mjs",
     "ui:frames": "node scripts/genUiFrames.mjs",
     "ui:check": "node scripts/checkUiTokens.mjs",
     "ui:contrast": "node scripts/checkContrast.mjs",

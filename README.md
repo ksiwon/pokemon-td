@@ -358,6 +358,7 @@ npm run shots       # dev 서버를 돌며 주요 화면을 shots/ 에 캡처 (P
   **Site configuration → Environment variables**에 등록해야 합니다(미등록 시 로그인 깨짐).
   Build command `npm run build`, Publish directory `dist`.
 - **수동 배포**: 로컬 `dist/`를 업로드 — `npx netlify deploy --dir=dist --prod`
+- **번들 점검**: 빌드 뒤 `npm run build:check` — `dist/`에 App Check 디버그 토큰·`.env`에만 있는 비밀값·서비스 계정 키가 없는지 본다(`scripts/checkBundle.mjs`). 자동 빌드의 빌드 명령을 `npm run build && npm run build:check`로 두면 새면 배포가 멈춘다.
 
 > **배포 순간 탭을 열어둔 유저**: Netlify는 새 스냅샷으로 통째 교체하므로 이전 배포의 청크
 > (`assets/MapSelector-<해시>.js`)가 사라집니다. 그 탭이 지연 로드를 시도하면
