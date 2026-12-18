@@ -86,6 +86,35 @@ export class CosmeticsService {
     private readonly wallet: WalletService = walletService,
   ) {
     this.state = this.load();
+    // [FIX-MULTI-TAB] 다른 탭이 산·끼운 것을 이 탭도 따라간다(WalletService 와 같은 방식).
+    if (storage && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('storage', (e) => {
+        if (e.key !== null && e.key !== this.storageKey()) return;
+        this.syncFromStorage();
+      });
+    }
+  }
+
+  /** 지금 읽고 쓰는 키 — 바인딩 전엔 전역 키, 바인딩 뒤엔 계정 키. */
+  private storageKey(): string {
+    return this.accountKey === null ? COSMETICS_STORAGE_KEY : accountScopedKey(COSMETICS_STORAGE_KEY, this.accountKey);
+  }
+
+  /**
+   * [FIX-MULTI-TAB] 저장소의 현재 값을 메모리로 가져온다. 예전엔 commit 이 이 탭의 낡은 메모리 값을 통째로 써서,
+   * 다른 탭에서 (재화를 내고) 산 칭호·테두리가 이 탭의 다음 구매·끼우기에 덮여 사라졌다.
+   * 구매·끼우기는 이걸 먼저 불러 최신 값 위에서 고친다. 키가 없거나 깨졌으면 메모리 값을 그대로 둔다.
+   */
+  private syncFromStorage(): void {
+    if (!this.storage) return;
+    let raw: string | null;
+    try { raw = this.storage.getItem(this.storageKey()); } catch { return; }
+    if (raw === null) return;
+    let next: Cosmetics;
+    try { next = sanitizeCosmetics(JSON.parse(raw)); } catch { return; }
+    if (JSON.stringify(next) === JSON.stringify(this.state)) return;
+    this.state = next;
+    this.listeners.forEach(l => l());
   }
 
   private load(): Cosmetics {
@@ -180,6 +209,7 @@ export class CosmeticsService {
   buyTitle(id: string): BuyResult {
     const item = TITLES.find(t => t.id === id);
     if (!item) return 'unknown';
+    this.syncFromStorage(); // [FIX-MULTI-TAB]
     if (this.state.titles.includes(id)) return 'owned';
     if (!this.wallet.spend({ coins: item.price })) return 'poor';
     this.commit({ ...this.state, titles: [...this.state.titles, id], title: id });
@@ -190,6 +220,7 @@ export class CosmeticsService {
   buyFrame(id: WinColor): BuyResult {
     const item = FRAMES.find(f => f.id === id);
     if (!item) return 'unknown';
+    this.syncFromStorage(); // [FIX-MULTI-TAB]
     if (this.state.frames.includes(id)) return 'owned';
     if (!this.wallet.spend({ starShards: item.price })) return 'poor';
     this.commit({ ...this.state, frames: [...this.state.frames, id], frame: id });
@@ -199,12 +230,14 @@ export class CosmeticsService {
   // ─── 끼우기 ───────────────────────────────────────────────────────────────
   /** 칭호 끼우기. null 이면 뗀다. 가지지 않은 것은 못 끼운다. */
   equipTitle(id: string | null): boolean {
+    this.syncFromStorage(); // [FIX-MULTI-TAB]
     if (id !== null && !this.state.titles.includes(id)) return false;
     if (this.state.title !== id) this.commit({ ...this.state, title: id });
     return true;
   }
 
   equipFrame(id: WinColor): boolean {
+    this.syncFromStorage(); // [FIX-MULTI-TAB]
     if (!this.state.frames.includes(id)) return false;
     if (this.state.frame !== id) this.commit({ ...this.state, frame: id });
     return true;
@@ -219,7 +252,7 @@ export class CosmeticsService {
     this.state = sanitizeCosmetics(next);
     if (this.storage) {
       // [FIX-ACCOUNT-SCOPE] 바인딩됐으면 그 계정 키에만 쓴다. 바인딩 전엔 예전 그대로 전역 키.
-      const key = this.accountKey === null ? COSMETICS_STORAGE_KEY : accountScopedKey(COSMETICS_STORAGE_KEY, this.accountKey);
+      const key = this.storageKey();
       try { this.storage.setItem(key, JSON.stringify({ version: 1, ...this.state })); }
       catch (e) { console.warn('[CosmeticsService] 저장 실패', e); }
     }

@@ -168,3 +168,22 @@ describe('꾸미기 상점', () => {
     }
   });
 });
+
+// [FIX-MULTI-TAB] 탭 둘이 같은 저장소를 쓸 때 — 한 탭에서 산 것이 다른 탭의 다음 구매로 지워지면 안 된다.
+describe('꾸미기 — 탭 두 개', () => {
+  it('A 탭에서 산 칭호가 B 탭의 구매·끼우기에 덮이지 않는다', () => {
+    const storage = new MemoryStorage();
+    storage.setItem(WALLET_STORAGE_KEY, JSON.stringify({ version: 1, coins: 1_000_000, starShards: 1_000_000 }));
+    const a = new CosmeticsService(storage, new WalletService(storage));
+    const walletB = new WalletService(storage);
+    const b = new CosmeticsService(storage, walletB);
+
+    expect(a.buyTitle(cheapTitle.id)).toBe('ok');
+    expect(b.buyFrame(paidFrame.id)).toBe('ok');         // 예전엔 B의 낡은 상태로 통째 저장 → A의 칭호가 사라졌다
+    expect(b.buyTitle(cheapTitle.id)).toBe('owned');     // 이미 A에서 샀다 — 돈이 또 나가지 않는다
+    const reloaded = new CosmeticsService(storage, new WalletService(storage)).get();
+    expect(reloaded.titles).toContain(cheapTitle.id);
+    expect(reloaded.frames).toContain(paidFrame.id);
+    expect(walletB.getWallet().coins).toBe(1_000_000 - cheapTitle.price);
+  });
+});

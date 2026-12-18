@@ -114,3 +114,34 @@ describe('지갑 이관 (pokemon-td-cards-v1 → pokemon-td-wallet-v1)', () => {
     expect(mem.getWallet()).toEqual({ coins: 3, starShards: 0 });
   });
 });
+
+// [FIX-MULTI-TAB] 같은 저장소를 쓰는 서비스 둘 = 같은 브라우저의 탭 둘. 예전엔 탭마다 처음 읽은 값을 들고 있다가
+//   통째로 setItem 해서, 한 탭에서 번 재화가 다른 탭의 다음 지급·차감에 덮여 사라졌다.
+describe('지갑 — 탭 두 개', () => {
+  it('한 탭에서 번 재화가 다른 탭의 지급·차감에 덮이지 않는다', () => {
+    const storage = new MemoryStorage();
+    storage.setItem(WALLET_STORAGE_KEY, JSON.stringify({ version: 1, coins: 100, starShards: 10 }));
+    const tabA = new WalletService(storage);
+    const tabB = new WalletService(storage);
+
+    tabA.grantRewards({ coins: 50 });                  // A: 150
+    tabB.grantRewards({ coins: 5, starShards: 1 });     // B는 100을 들고 있었다 — 예전엔 105로 덮었다
+    expect(tabB.getWallet()).toEqual({ coins: 155, starShards: 11 });
+
+    expect(tabA.spend({ coins: 155 })).toBe(true);      // A가 저장소 최신 값(155)으로 판정
+    expect(tabB.spend({ coins: 1 })).toBe(false);       // B는 이미 다 쓴 걸 다시 쓰지 못한다
+    expect(new WalletService(storage).getWallet()).toEqual({ coins: 0, starShards: 11 });
+  });
+
+  it('저장소 값이 깨졌거나 사라졌으면 메모리 값을 0으로 덮지 않는다', () => {
+    const storage = new MemoryStorage();
+    const w = new WalletService(storage);
+    w.grantRewards({ coins: 30 });
+    storage.setItem(WALLET_STORAGE_KEY, '{broken');
+    w.grantRewards({ coins: 1 });
+    expect(w.getWallet()).toEqual({ coins: 31, starShards: 0 });
+    storage.removeItem(WALLET_STORAGE_KEY);
+    w.grantRewards({ coins: 1 });
+    expect(w.getWallet()).toEqual({ coins: 32, starShards: 0 });
+  });
+});

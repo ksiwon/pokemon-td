@@ -216,6 +216,41 @@ export class WalletService {
   /** @param storage 테스트가 저장소를 갈아끼울 때만 넘긴다. 기본은 브라우저 localStorage. */
   constructor(private readonly storage: Storage | null = defaultStorage()) {
     this.wallet = Object.freeze(loadWallet(storage)) as Wallet;
+    // [FIX-MULTI-TAB] 다른 탭이 같은 지갑 키에 쓰면 이 탭의 메모리 값을 따라간다(표시·다음 지급의 기준).
+    //   storage 이벤트는 "다른" 탭의 쓰기에만 온다 — 내 쓰기로 되돌아 도는 일은 없다.
+    if (storage && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('storage', (e) => {
+        if (e.key !== null && e.key !== this.storageKey()) return; // null = 다른 탭이 clear()
+        this.syncFromStorage();
+      });
+    }
+  }
+
+  /** 지금 읽고 쓰는 키 — 바인딩 전엔 전역 키, 바인딩 뒤엔 계정 키. */
+  private storageKey(): string {
+    return this.accountKey === null ? WALLET_STORAGE_KEY : accountScopedKey(WALLET_STORAGE_KEY, this.accountKey);
+  }
+
+  /**
+   * [FIX-MULTI-TAB] 저장소의 현재 값을 메모리로 가져온다. 바뀌었으면 구독자에게 알린다.
+   * 예전엔 탭마다 처음 읽은 값을 메모리에 들고 있다가 commit 때 통째로 setItem 했다 —
+   * 두 탭을 열어 두면 한쪽에서 번 재화를 다른 쪽의 다음 지급·차감이 낡은 값으로 덮어 지웠다.
+   * 그래서 지급·차감은 언제나 이걸 먼저 불러 **저장소의 최신 값 위에** 더하고 뺀다.
+   * 키가 없거나 깨졌으면 메모리 값을 그대로 둔다(0으로 덮지 않는다 — 다음 commit 이 메모리 값으로 다시 쓴다).
+   */
+  private syncFromStorage(): void {
+    if (!this.storage) return;
+    let raw: string | null;
+    try { raw = this.storage.getItem(this.storageKey()); } catch { return; }
+    if (raw === null) return;
+    let s: Partial<WalletSave> | null;
+    try { s = JSON.parse(raw) as Partial<WalletSave> | null; } catch { return; }
+    if (!s || typeof s !== 'object') return;
+    const coins = sanitize(s.coins);
+    const starShards = sanitize(s.starShards);
+    if (coins === this.wallet.coins && starShards === this.wallet.starShards) return;
+    this.wallet = Object.freeze({ coins, starShards }) as Wallet;
+    this.listeners.forEach(l => l(this.wallet));
   }
 
   // ─── 계정 바인딩 ──────────────────────────────────────────────────────────
@@ -254,6 +289,7 @@ export class WalletService {
     const coins = sanitize(reward.coins);
     const starShards = sanitize(reward.starShards);
     if (coins === 0 && starShards === 0) return;
+    this.syncFromStorage(); // [FIX-MULTI-TAB] 다른 탭이 쓴 값 위에 더한다
     this.commit({ coins: this.wallet.coins + coins, starShards: this.wallet.starShards + starShards });
   }
 
@@ -267,6 +303,7 @@ export class WalletService {
    * 동기 함수라 같은 탭에서 연타해도 이중 차감되지 않는다(호출 사이에 await가 없다).
    */
   spend(cost: WalletDelta): boolean {
+    this.syncFromStorage(); // [FIX-MULTI-TAB] 다른 탭이 이미 쓴 재화로 또 사지 않게 — 최신 잔액으로 판정
     if (!this.canAfford(cost)) return false;
     const coins = sanitize(cost.coins);
     const starShards = sanitize(cost.starShards);
@@ -285,7 +322,7 @@ export class WalletService {
     if (this.storage) {
       const save: WalletSave = { version: 1, ...this.wallet };
       // [FIX-ACCOUNT-SCOPE] 바인딩됐으면 그 계정 키에만 쓴다(전역 키는 읽기 전용 원본). 바인딩 전엔 예전 그대로 전역 키.
-      const key = this.accountKey === null ? WALLET_STORAGE_KEY : accountScopedKey(WALLET_STORAGE_KEY, this.accountKey);
+      const key = this.storageKey();
       try { this.storage.setItem(key, JSON.stringify(save)); }
       catch (e) { console.warn('[WalletService] 저장 실패', e); }
     }
