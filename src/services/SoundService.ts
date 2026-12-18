@@ -84,6 +84,10 @@ class SoundService {
     document.addEventListener('visibilitychange', () => {
       const howl = this.currentBGM;
       if (document.hidden) {
+        // 온라인 방에서는 멈추지 않는다. 소리 나는 탭은 브라우저가 타이머를 늦추지 않는데, 무음이 되면
+        // 5분 뒤부터 분당 1회로 늦춰져 이 사람의 웨이브가 끝나지 않고 상대가 매 라운드 기다린다.
+        // (AI 대전 방은 메모리에만 있어 이 키를 쓰지 않으므로 그대로 멈춘다.)
+        try { if (localStorage.getItem('currentRoomId')) return; } catch { /* 저장소 차단 */ }
         if (howl && howl.playing()) {
           howl.pause();
           this.clearPrefetchTimer();
