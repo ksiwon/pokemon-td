@@ -11,6 +11,7 @@ import { useTranslation } from '../../i18n';
 import { C, FONT, SP, ICON } from '../../styles/tokens';
 import { win, winThin, btn, btnThin, pixelBold, shadowLg, focusRing } from '../../styles/pixel';
 import { useGameStore, sellPriceOf } from '../../store/gameStore';
+import { useShallow } from 'zustand/react/shallow';
 import { isWorkLocked } from '../../utils/facility.utils';
 import { Gender } from '../../types/game';
 import { FUSION_DATA } from '../../data/evolution';
@@ -35,7 +36,7 @@ const getGenderColor = (gender: Gender) => {
 export const PokemonManager: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   useModalEscape(onClose); // ESC 로 닫기(맨 위 모달만)
   const { t } = useTranslation();
-  const { towers, sellTower, fusePokemon, money, isWaveActive, setManageTowerId, currentMap } = useGameStore(state => ({
+  const { towers, sellTower, fusePokemon, money, isWaveActive, setManageTowerId, currentMap } = useGameStore(useShallow(state => ({
     towers: state.towers,
     sellTower: state.sellTower,
     fusePokemon: state.fusePokemon,
@@ -43,7 +44,7 @@ export const PokemonManager: React.FC<{ onClose: () => void }> = ({ onClose }) =
     isWaveActive: state.isWaveActive,
     setManageTowerId: state.setManageTowerId,
     currentMap: state.currentMap,
-  }));
+  })));
   const [fusionMode, setFusionMode] = useState(false);
   const [selectedBase, setSelectedBase] = useState<string | null>(null);
 

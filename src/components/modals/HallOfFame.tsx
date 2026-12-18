@@ -1,5 +1,5 @@
 // src/components/modals/HallOfFame.tsx
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useModalEscape } from '../../hooks/useModalEscape';
 import styled from 'styled-components';
 import {
@@ -65,23 +65,26 @@ export const HallOfFame = ({ onClose }: HallOfFameProps) => {
     load();
   }, [tab, mapFilter]);
 
+  // 탭·맵을 빨리 바꾸면 앞 요청의 답이 뒤늦게 와서 지금 고른 맵의 표를 덮었다 — 마지막 요청의 답만 받는다.
+  const loadSeq = useRef(0);
   const load = async () => {
+    const seq = ++loadSeq.current;
     setLoading(true);
     try {
       if (tab === 'global_clear') {
         const data = await databaseService.getGlobalHallOfFame(selectedMapId, 'clearTime');
-        setGlobalClearEntries(data);
+        if (seq === loadSeq.current) setGlobalClearEntries(data);
       } else if (tab === 'global_wave') {
         const data = await databaseService.getGlobalHighestWave(selectedMapId);
-        setGlobalWaveEntries(data);
+        if (seq === loadSeq.current) setGlobalWaveEntries(data);
       } else {
         const data = await databaseService.getUserHallOfFame();
-        setMyEntries(data);
+        if (seq === loadSeq.current) setMyEntries(data);
       }
     } catch (err) {
       console.error(err);
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   };
 

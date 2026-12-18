@@ -33,6 +33,7 @@ import { getAchievementById, resolveAchievementText } from "../../data/achieveme
 import { Emoji } from "../shared/Emoji";
 import { TypeBadge } from "../shared/TypeBadge";
 import { showToast } from "../shared/Toast";
+import { captureError } from "../../utils/sentry";
 import { C, FONT, SP, SCALE, TYPE_COLOR, ICON } from "../../styles/tokens";
 import { win, winThin, btnThin, sunken, pixelText, pixelBold, focusRing } from "../../styles/pixel";
 
@@ -429,6 +430,9 @@ const AchievementToastDisplay: React.FC = () => {
 
 export const GameCanvas: React.FC = () => {
   const { t } = useTranslation();
+  /** 게임 루프 effect(마운트 1회)가 최신 번역을 쓰게 — 루프는 언어가 바뀌어도 다시 걸지 않는다. */
+  const tRef = useRef(t);
+  tRef.current = t;
   // [FIX-CANVAS-RERENDER] 새 객체를 만드는 셀렉터를 비교 없이 쓰면 스토어의 **어떤** 값이 바뀌어도(매 프레임 gameTime)
   //   다시 그렸다 — 웨이브 사이 대기 중에도 Konva 트리 전체가 60fps 로 재조정됐다. 필드별 얕은 비교로 감싼다.
   //   (전투 중엔 enemies·projectiles 가 실제로 매 프레임 바뀌므로 렌더 횟수가 그대로다 — 효과는 대기 중.)
@@ -475,7 +479,7 @@ export const GameCanvas: React.FC = () => {
   const heldItemInventory = useGameStore(s => s.heldItemInventory);
   const wave = useGameStore(s => s.wave);
 
-  const lastTimeRef = useRef(Date.now());
+  const lastTimeRef = useRef(performance.now());
   const containerRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<any>(null);
   const stageWrapRef = useRef<HTMLDivElement>(null);
@@ -553,38 +557,84 @@ export const GameCanvas: React.FC = () => {
     let rafId: number | null = null;
     let intervalId: ReturnType<typeof setInterval> | null = null;
     const BG_FPS = 30;
-    const tick = () => {
-      const now = Date.now();
-      const dt = Math.min((now - lastTimeRef.current) / 1000, 0.1);
+    /** 한 번에 넘기는 게임 시간 상한(초) — 큰 dt 한 번에 적이 칸을 건너뛰지 않게. */
+    const MAX_STEP = 0.1;
+    /** [FIX-HIDDEN-TAB] 숨은 탭 한 번의 타이머에서 따라잡는 최대 걸음 수(= 최대 2초). */
+    const MAX_CATCHUP_STEPS = 20;
+    // performance.now() — 단조 시계라 시스템 시간이 뒤로 가도 dt 가 음수가 되지 않는다(Date.now 는 그럴 수 있다).
+    const elapsed = () => {
+      const now = performance.now();
+      const sec = Math.max(0, (now - lastTimeRef.current) / 1000 || 0);
       lastTimeRef.current = now;
-      GameManager.getInstance().update(dt);
+      return sec;
+    };
+    // [E1] 틱 하나가 던지면 예전엔 rAF 사슬이 거기서 끊겨 화면이 조용히 굳었다(숨은 탭 setInterval 은 반대로
+    //   매 틱 같은 오류를 쏟았다). 한 번 튄 오류는 다음 프레임에 이어 가고, 연달아 계속 던지면 루프를 멈추고 알린다.
+    //   오류 경계 밖이라 Sentry 전역 핸들러에 기대지 않고 연속 실패의 첫 건을 직접 보고한다.
+    const MAX_TICK_FAILS = 60;
+    let failStreak = 0;
+    let halted = false;
+    const step = (dt: number): boolean => {
+      if (halted) return false;
+      try {
+        GameManager.getInstance().update(dt);
+        failStreak = 0;
+        return true;
+      } catch (err) {
+        if (failStreak++ === 0) {
+          console.error("[GameCanvas] 게임 틱 오류:", err);
+          captureError(err, { where: "GameManager.update" });
+        }
+        if (failStreak >= MAX_TICK_FAILS) {
+          halted = true;
+          stopLoops();
+          showToast(tRef.current("game.loopError"));
+        }
+        return false;
+      }
+    };
+    const tick = () => { step(Math.min(elapsed(), MAX_STEP)); };
+    // [FIX-HIDDEN-TAB] 브라우저는 숨은 탭의 setInterval 을 1초에 한 번 이하로 늦춘다. 예전엔 그 1초 동안에도
+    //   0.1초만 흘려서 숨은 탭의 게임이 실시간의 1/10 로 기어갔다(멀티에서 나만 웨이브가 안 끝나 판을 붙잡는다).
+    //   지난 시간을 0.1초 걸음으로 나눠 따라잡는다 — 걸음 하나하나는 보이는 탭의 느린 프레임과 같은 크기라
+    //   게임 규칙은 그대로다. 아주 길게 멈췄다 돌아온 경우(분 단위 절전)는 2초까지만 따라잡고 나머지는 버린다.
+    const bgTick = () => {
+      let left = elapsed();
+      for (let i = 0; i < MAX_CATCHUP_STEPS && left > 0; i++) {
+        const dt = Math.min(left, MAX_STEP);
+        if (!step(dt)) break;
+        left -= dt;
+      }
+    };
+    const stopLoops = () => {
+      if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+      if (intervalId !== null) { clearInterval(intervalId); intervalId = null; }
     };
     const startRaf = () => {
-      if (rafId !== null) return;
+      if (halted || rafId !== null) return;
       if (intervalId !== null) { clearInterval(intervalId); intervalId = null; }
-      lastTimeRef.current = Date.now();
+      lastTimeRef.current = performance.now();
       // [FIX-KONVA-30FPS] 스토어는 매 프레임 바뀌는데 Konva 는 한 프레임 걸러 한 번만 그렸다(측정: 91프레임에 46회).
       //   React 가 이 콜백이 끝난 뒤(마이크로태스크)에 커밋하면, Konva 의 batchDraw 예약이 **이 루프의 다음
       //   rAF 보다 뒤에** 줄을 선다. 다음 프레임엔 루프가 먼저 돌아 또 커밋하는데, 그때는 아직 앞 프레임의
       //   그리기 예약이 처리 전(_waitingForDraw)이라 새 예약이 버려진다 → 격프레임. 커밋을 여기서 끝내고
       //   (flushSync) 그 **뒤에** 다음 rAF 를 걸면 Konva 그리기가 항상 먼저 줄을 서서 매 프레임 그린다.
       //   스프라이트의 돌진·넉백·걷기가 30fps 로 끊기던 원인.
-      const loop = () => { tick(); flushSync(() => {}); rafId = requestAnimationFrame(loop); };
+      const loop = () => { tick(); flushSync(() => {}); if (!halted) rafId = requestAnimationFrame(loop); };
       rafId = requestAnimationFrame(loop);
     };
     const startInterval = () => {
-      if (intervalId !== null) return;
+      if (halted || intervalId !== null) return;
       if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
-      lastTimeRef.current = Date.now();
-      intervalId = setInterval(tick, 1000 / BG_FPS);
+      lastTimeRef.current = performance.now();
+      intervalId = setInterval(bgTick, 1000 / BG_FPS);
     };
     const handleVisibility = () => { if (document.hidden) startInterval(); else startRaf(); };
     document.addEventListener('visibilitychange', handleVisibility);
     document.hidden ? startInterval() : startRaf();
     return () => {
       document.removeEventListener('visibilitychange', handleVisibility);
-      if (rafId !== null) cancelAnimationFrame(rafId);
-      if (intervalId !== null) clearInterval(intervalId);
+      stopLoops();
     };
   }, []);
 

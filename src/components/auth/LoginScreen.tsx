@@ -43,6 +43,7 @@ export const LoginScreen = () => {
   };
 
   const handleGuestLogin = async () => {
+    if (loading) return; // 단추는 잠기지만 입력 칸의 Enter 는 그대로 들어온다 — 연타로 두 번 가입하지 않게
     const trimmed = nickname.trim();
     if (!trimmed) { setError(t('login.errEmpty')); return; }
     if (trimmed.length < 2 || trimmed.length > 12) { setError(t('login.errLength')); return; }
@@ -109,7 +110,8 @@ export const LoginScreen = () => {
                     placeholder={t('login.guestPlaceholder')}
                     value={nickname}
                     onChange={e => setNickname(e.target.value)}
-                    onKeyDown={e => e.key === 'Enter' && handleGuestLogin()}
+                    // 한글 조합 중 Enter 는 글자를 확정하는 키다 — 그때 보내면 두 번 불리거나 마지막 글자가 빠진다.
+                    onKeyDown={e => e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229 && handleGuestLogin()}
                     maxLength={12}
                     autoFocus
                   />
@@ -306,6 +308,10 @@ const GuestInput = styled.input`
   color: ${C.text}; font-size: ${FONT.sm}; outline: none; box-sizing: border-box;
   ${focusRing}
   ${focusRing}
+  /* 폰: 16px 아래 글자의 칸은 아이폰 Safari가 누르는 순간 화면을 확대한다(BugReport 입력 칸과 같은 처리) */
+  ${media.mobile} { font-size: 16px; }
+  ${lMedia.phone} { font-size: 16px; }
+  ${lMedia.phoneSm} { font-size: 16px; }
   &::placeholder { color: ${C.textDim}; }
 `;
 

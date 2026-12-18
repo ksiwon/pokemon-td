@@ -576,7 +576,8 @@ export class CombatFx {
 
   /** 매 프레임: 큐 처리 + 효과/입자/자체 투사체/시체/숫자 갱신·그리기. */
   draw(ctx: CanvasRenderingContext2D, now = this.now(), dtMs = 16) {
-    const dt = Math.min(0.05, dtMs / 1000);
+    // rAF 첫 프레임의 시각은 그 직전에 잰 performance.now() 보다 앞설 수 있다 — 음수 dt 로 입자가 뒤로 가지 않게.
+    const dt = Math.max(0, Math.min(0.05, dtMs / 1000 || 0));
     // 예약 실행
     if (this.queue.length) {
       let anyDue = false;

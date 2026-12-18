@@ -61,6 +61,8 @@ class SoundService {
   // [대역폭] 첫 사용자 조작이 있기 전에는 트랙을 만들지 않는다. armGestureUnlock 주석 참조.
   private userGestured = false;
   private playPending = false;
+  /** [B3] 탭이 숨으면서 이 서비스가 멈춘 BGM — 다시 보일 때 이것만 이어 튼다(사용자가 끈 음악은 건드리지 않는다). */
+  private pausedForHidden: Howl | null = null;
 
   private constructor() {
     const settings = saveService.load().settings;
@@ -68,7 +70,34 @@ class SoundService {
 
     Howler.volume(1.0);
     this.armGestureUnlock();
+    this.armHiddenPause();
     this.playBGM();
+  }
+
+  /**
+   * [B3] 탭이 숨으면 BGM 을 멈추고, 다시 보이면 이어 튼다. 예전엔 다른 탭으로 옮겨도 음악이 계속 났다
+   * (멀티 대기 중 창을 내려 둔 사람). 멈춰 두면 다음 청크 미리 받기도 같이 멈춘다.
+   * 재생 위치는 Howl 이 들고 있어 그 자리에서 이어진다.
+   */
+  private armHiddenPause(): void {
+    if (typeof document === 'undefined') return;
+    document.addEventListener('visibilitychange', () => {
+      const howl = this.currentBGM;
+      if (document.hidden) {
+        if (howl && howl.playing()) {
+          howl.pause();
+          this.clearPrefetchTimer();
+          this.pausedForHidden = howl;
+        }
+        return;
+      }
+      const paused = this.pausedForHidden;
+      this.pausedForHidden = null;
+      if (paused && paused === this.currentBGM && this.musicVolume > 0 && !paused.playing()) {
+        paused.play();
+        this.armPrefetch();
+      }
+    });
   }
 
   static getInstance() {
@@ -121,6 +150,7 @@ class SoundService {
       //   재생 위치는 남아 있어 다시 올릴 때 이어서 나온다(다시 받지 않는다).
       this.currentBGM.pause();
       this.clearPrefetchTimer();
+      this.pausedForHidden = null;
     } else if (!this.currentBGM.playing()) {
       this.currentBGM.play();
       this.armPrefetch();

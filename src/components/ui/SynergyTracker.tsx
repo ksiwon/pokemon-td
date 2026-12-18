@@ -6,6 +6,7 @@ import styled from "styled-components";
 import { media, lMedia, isMobileOrTablet } from "../../utils/responsive.utils";
 import { useTranslation } from "../../i18n";
 import { useGameStore } from "../../store/gameStore";
+import { useShallow } from "zustand/react/shallow";
 import { SPECIAL_SYNERGY_DEFS, getSpecialSynergyName, getSynergyDescription } from "../../utils/synergyManager";
 import { Emoji } from "../shared/Emoji";
 import { TypeBadge } from "../shared/TypeBadge";
@@ -37,10 +38,10 @@ interface Props {
 
 export const SynergyTracker: React.FC<Props> = ({ embedded = false }) => {
   const { t } = useTranslation();
-  const { activeSynergies, setHoveredSynergy } = useGameStore(state => ({
+  const { activeSynergies, setHoveredSynergy } = useGameStore(useShallow(state => ({
     activeSynergies:   state.activeSynergies,
     setHoveredSynergy: state.setHoveredSynergy,
-  }));
+  })));
 
   // 플로팅 모드에서만 접기/펼치기 사용
   const [isCollapsed, setIsCollapsed] = useState(() => !embedded && isMobileOrTablet());

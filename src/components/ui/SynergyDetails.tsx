@@ -6,16 +6,17 @@ import { C, FONT, SP, SCALE } from '../../styles/tokens';
 import { win, sunken, pixelText, pixelBold } from '../../styles/pixel';
 import { useTranslation } from '../../i18n';
 import { useGameStore } from '../../store/gameStore';
+import { useShallow } from 'zustand/react/shallow';
 import { getGenerationById, SPECIAL_SYNERGY_DEFS, getSpecialSynergyName } from '../../utils/synergyManager';
 import { Emoji } from '../shared/Emoji';
 import { GamePokemon } from '../../types/game';
 
 export const SynergyDetails: React.FC = () => {
   const { t } = useTranslation();
-  const { hoveredSynergy, towers } = useGameStore(state => ({
+  const { hoveredSynergy, towers } = useGameStore(useShallow(state => ({
     hoveredSynergy: state.hoveredSynergy,
     towers: state.towers,
-  }));
+  })));
 
   if (!hoveredSynergy) return null;
 
@@ -86,7 +87,7 @@ const Container = styled.div`
   &::-webkit-scrollbar-thumb { background: ${C.divider}; border: ${SCALE}px solid ${C.ink}; }
 
   ${lMedia.tablet}  { width: 200px; }
-  ${lMedia.compact} { width: 180px; max-height: calc(100vh - var(--syn-detail-top, 64px) - 8px); }
+  ${lMedia.compact} { width: 180px; max-height: calc(100vh - var(--syn-detail-top, 64px) - 8px); max-height: calc(100dvh - var(--syn-detail-top, 64px) - 8px); }
 `;
 
 const Title = styled.h4`

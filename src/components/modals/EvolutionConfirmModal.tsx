@@ -13,9 +13,12 @@ import { ModalOverlay, MODAL_ACCENT, ModalPlainBox, ModalPlainHeader } from '../
 // ─── 반응형 헬퍼 ──────────────────────────────────────────────────────────────
 const LSm   = lMedia.phoneSm;  // landscape + max-height ≤520px
 
+/** 빈 큐의 공용 참조 — `|| []` 는 셀렉터를 부를 때마다 새 배열이라 스토어가 바뀔 때마다 다시 그리게 된다. */
+const EMPTY_QUEUE: never[] = [];
+
 export const EvolutionConfirmModal: React.FC = () => {
   const { t } = useTranslation();
-  const evolutionConfirmQueue = useGameStore(state => state.evolutionConfirmQueue || []);
+  const evolutionConfirmQueue = useGameStore(state => state.evolutionConfirmQueue || EMPTY_QUEUE);
   const towers = useGameStore(state => state.towers);
   const evolvePokemon = useGameStore(state => state.evolvePokemon);
 

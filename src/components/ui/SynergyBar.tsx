@@ -12,6 +12,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import styled from 'styled-components';
 import { useTranslation } from '../../i18n';
 import { useGameStore } from '../../store/gameStore';
+import { useShallow } from 'zustand/react/shallow';
 import { useModalEscape } from '../../hooks/useModalEscape';
 import { getSynergyDescription } from '../../utils/synergyManager';
 import { lMedia } from '../../utils/responsive.utils';
@@ -35,10 +36,10 @@ const barItemCompact = `height: ${BAR_ITEM_H_COMPACT}px;`;
 
 export const SynergyBar: React.FC = () => {
   const { t } = useTranslation();
-  const { activeSynergies, setHoveredSynergy } = useGameStore(state => ({
+  const { activeSynergies, setHoveredSynergy } = useGameStore(useShallow(state => ({
     activeSynergies:   state.activeSynergies,
     setHoveredSynergy: state.setHoveredSynergy,
-  }));
+  })));
   const sorted = useMemo(() => [...(activeSynergies ?? [])].sort((a, b) =>
     b.level !== a.level ? b.level - a.level : b.count - a.count
   ), [activeSynergies]);
@@ -258,7 +259,7 @@ const Pop = styled.div`
   overflow-y: auto;
   color: ${C.text};
   display: flex; flex-direction: column; gap: ${SP.sm};
-  ${lMedia.compact} { width: 240px; max-height: calc(100vh - 72px); }
+  ${lMedia.compact} { width: 240px; max-height: calc(100vh - 72px); max-height: calc(100dvh - 72px); }
 
   &::-webkit-scrollbar { width: 10px; }
   &::-webkit-scrollbar-track { background: ${C.panelSunk}; border: ${SCALE}px solid ${C.ink}; }

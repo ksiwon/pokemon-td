@@ -8,6 +8,7 @@ import { C, FONT, SP, SCALE } from '../../styles/tokens';
 import { win, btn, pixelText, pixelBold, cursorMark, cursorOn, shadowLg, focusRing } from '../../styles/pixel';
 import { pokeAPI, PokemonData } from '../../api/pokeapi';
 import { useGameStore } from '../../store/gameStore';
+import { useShallow } from 'zustand/react/shallow';
 import { GameMove, Gender } from '../../types/game';
 import { Rarity, RARITY_COLORS } from '../../data/evolution';
 import { facilityTilesOfMap } from '../../utils/facility.utils';
@@ -103,10 +104,10 @@ export const PokemonPicker: React.FC<{ onClose: () => void; storyHeroPool?: numb
   // 스토리 모드에서 배치 가능한 포켓몬이 모두 배치됐을 때 true
   const [allPlaced, setAllPlaced] = useState(false);
   const setPokemonToPlace = useGameStore(state => state.setPokemonToPlace);
-  const { money, spendMoney } = useGameStore(state => ({
+  const { money, spendMoney } = useGameStore(useShallow(state => ({
     money: state.money,
     spendMoney: state.spendMoney,
-  }));
+  })));
 
   const loadChoices = async () => {
     setIsLoading(true);

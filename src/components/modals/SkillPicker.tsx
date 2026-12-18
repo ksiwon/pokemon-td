@@ -7,17 +7,18 @@ import { Emoji } from '../shared/Emoji';
 import { TypeBadge } from '../shared/TypeBadge';
 import { useTranslation } from '../../i18n';
 import { useGameStore } from '../../store/gameStore';
+import { useShallow } from 'zustand/react/shallow';
 import { modalBoxCss, MODAL_ACCENT } from '../shared/modal.styles';
 import { C, FONT, SP, SCALE } from '../../styles/tokens';
 import { winThin, btn, sunken, pixelText, pixelBold, focusRing } from '../../styles/pixel';
 
 export const SkillPicker: React.FC = () => {
   const { t } = useTranslation();
-  const { skillChoiceQueue, removeCurrentSkillChoice, updateTower } = useGameStore(state => ({
+  const { skillChoiceQueue, removeCurrentSkillChoice, updateTower } = useGameStore(useShallow(state => ({
     skillChoiceQueue: state.skillChoiceQueue,
     removeCurrentSkillChoice: state.removeCurrentSkillChoice,
     updateTower: state.updateTower,
-  }));
+  })));
 
   if (!skillChoiceQueue || skillChoiceQueue.length === 0) return null;
   

@@ -57,7 +57,8 @@ class RootErrorBoundary extends React.Component<
             새로고침해도 계속되면 로그인 화면에서 <b>오프라인으로 플레이</b>를 이용해 주세요.
           </p>
           <button
-            onClick={() => window.location.reload()}
+            // 같은 주소로 새로고침하면 깨진 화면(예: /game)에 그대로 다시 들어간다 — 첫 화면부터 새로 연다.
+            onClick={() => window.location.assign('/')}
             style={{
               marginTop: 8, padding: '10px 24px', borderRadius: 10, border: 'none',
               background: '#c084fc', color: '#07090f', fontWeight: 800, fontSize: 15, cursor: 'pointer',

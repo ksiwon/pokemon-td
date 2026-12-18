@@ -9,6 +9,7 @@ import { Emoji } from '../shared/Emoji';
 import { media, lMedia } from '../../utils/responsive.utils';
 import { useTranslation } from '../../i18n';
 import { useGameStore } from '../../store/gameStore';
+import { useShallow } from 'zustand/react/shallow';
 import { Item } from '../../types/game';
 import { multiplayerService } from '../../services/MultiplayerService';
 import { showToast } from '../shared/Toast';
@@ -24,13 +25,13 @@ function resumeSingleOnly() {
 
 export const WaveEndPicker: React.FC = () => {
   const { t } = useTranslation();
-  const { waveEndItemPick, setWaveEndItemPick, useRewardItem, towers, wave } = useGameStore(state => ({
+  const { waveEndItemPick, setWaveEndItemPick, useRewardItem, towers, wave } = useGameStore(useShallow(state => ({
     waveEndItemPick: state.waveEndItemPick,
     setWaveEndItemPick: state.setWaveEndItemPick,
     useRewardItem: state.useRewardItem,
     towers: state.towers,
     wave: state.wave,
-  }));
+  })));
   const [selectedItem, setSelectedItem] = useState<Item | null>(null);
 
   if (!waveEndItemPick) return null;
