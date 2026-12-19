@@ -35,7 +35,7 @@ const readEnv = file => {
 
 // 공개값: Cloudflare 빌드가 쓰는 .env.production 의 키들(번들에 들어가는 게 정상).
 const publicKeys = new Set(Object.keys(readEnv('.env.production')));
-// 비밀 후보: 로컬 .env 류와 이 프로세스 환경변수 중 공개 목록에 없는 VITE_* 와 디버그 토큰.
+// 비밀 후보: 로컬 .env 류 가운데 공개 목록에 없는 값 + 이 프로세스 환경변수의 디버그 토큰(빌드 환경의 다른 변수는 대조하지 않는다).
 const local = { ...readEnv('.env'), ...readEnv('.env.local'), ...readEnv('.env.production.local') };
 const secrets = new Map();
 for (const [k, v] of Object.entries(local)) {
