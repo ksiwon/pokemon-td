@@ -5,7 +5,7 @@
 // `quiet`: queued level-up move prompts never cover the board.
 //
 // Geometry (re-measured 2026-12-07, v4.11): every shot runs in a real 1920×1080 viewport. The 960×640 board is drawn at 1440×960 css px
-// from (132, 72.5); one tile is 96 css px. The shop panel sits to its right (x ≥ 1704). Trial stills: node tools/reels/capture.mjs <id…> --stills=0.5,1.5  (→ shots/reels/prep/<cue>/).
+// from (132, 72.5); one tile is 96 css px. The shop panel sits to its right (x ≥ 1704). Trial stills: node tools/reels/capture.mjs <id…> --stills=0.5,1.5  (→ ../games-post/pokemon-aegis/work/prep/<cue>/).
 //
 // What the 2026-12-06 prep found (details in docs/promo/PREP.md): the game is a top-down 2D pixel tower defence — there is no village,
 // house or door to show; the "people are gone" story is told by the story mode's text scenes (dim map, one speaker, typed line), so cue A
@@ -15,7 +15,7 @@ const FIELD = { x: 132, y: 72.5, w: 1440, h: 960 };
 /** 16:9 crop of the board (full width, 810 of 960 css px tall), y = top offset in board css px (0..150) */
 const fieldH = (y = 75) => ({ x: FIELD.x, y: FIELD.y + y, w: 1440, h: 810 });
 /** 9:16 window of the wide capture is cut in assemble.mjs (layout 'crop'); these are for the old 9:16 re-shoot only */
-const BEAT = 60 / 103.99; // 0.577 s — the song's beat (shots/reels/music/aegis-open.wav)
+const BEAT = 60 / 103.99; // 0.577 s — the song's beat (../games-post/pokemon-aegis/work/music/aegis-open.wav)
 
 /** level every tower up by `n` levels the game's own way (stat growth), then drop the queued move / evolution prompts */
 const levelAll = (api, n, keep = {}) => api.store((s, S, a) => {

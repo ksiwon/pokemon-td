@@ -1,7 +1,7 @@
 // Frame-level review of an assembled promo (REELS-PLAN §0 "완성 뒤 프레임 단위 검토") or of raw takes.
 //   node tools/reels/review.mjs [--edit=test] [--aspect=16:9] [--fps=3.5]
-//     → shots/reels/review/<edit>-<aspect>-sheet.jpg     contact sheet, `fps` frames per second, time + cue on each tile
-//       shots/reels/review/<edit>-<aspect>-cuts.jpg      every cut: last frame before | first frame after
+//     → ../games-post/pokemon-aegis/work/review/<edit>-<aspect>-sheet.jpg     contact sheet, `fps` frames per second, time + cue on each tile
+//       ../games-post/pokemon-aegis/work/review/<edit>-<aspect>-cuts.jpg      every cut: last frame before | first frame after
 //       console: frozen runs (≥ 3 identical frames) and whether any sits within 3 frames of a cut head or tail, one-frame flashes
 //   node tools/reels/review.mjs --takes t-go t-drift [--aspect=9:16]   frozen / jumping frames inside raw takes
 import { existsSync, readFileSync } from 'node:fs';

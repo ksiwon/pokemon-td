@@ -1,7 +1,7 @@
 # Aegis 소개 영상 — 제작 준비 (2026-12-06)
 
 기획은 `REELS-PLAN.md`, 이 문서는 그 큐 시트를 지금 빌드에서 어떻게 세울지와 곡 측정 결과, 제작 때 돌릴 명령이다.
-산출물은 전부 `shots/reels/`(git 무시)에 있고, 도구는 `tools/reels/`에 있다. 촬영·편집 결과(고른 장면·편집 결정·최종본)는 `REELS-PLAN.md` 「최종본」 이하에 있다.
+산출물은 전부 `../games-post/pokemon-aegis/work/`(git 무시)에 있고, 도구는 `tools/reels/`에 있다. 촬영·편집 결과(고른 장면·편집 결정·최종본)는 `REELS-PLAN.md` 「최종본」 이하에 있다.
 
 ## 0. 먼저 알아야 할 것
 
@@ -18,7 +18,7 @@
 게임이 쓰는 곡은 하나(`assets-src/audio/dj-pikachu.m4a`, 57분 믹스)다. 게임은 이 곡을 **0:00부터 5분 조각으로 이어 틀 뿐**이고(`SoundService.ts`) 스토리 모드 전용 구간은 없다 — 스토리에서
 들리는 소리는 그냥 그 순간 흐르는 믹스다. 그래서 「스토리 구간」은 못 쓰고, 믹스에서 조용한 구간(패드)을 직접 골랐다.
 
-도구: `node tools/reels/music-scan.mjs scan|chroma|join|bands|kick` · `node tools/reels/music-cands.mjs 이름:시작:끝 …`(wav와 `bars/<이름>.json`을 `shots/reels/music/`에 쓴다).
+도구: `node tools/reels/music-scan.mjs scan|chroma|join|bands|kick` · `node tools/reels/music-cands.mjs 이름:시작:끝 …`(wav와 `bars/<이름>.json`을 `../games-post/pokemon-aegis/work/music/`에 쓴다).
 8 kHz 모노 캐시 `music/mix8k.f32`로 전 구간을 2초 간격으로 훑었다(`music/scan.json`).
 
 ### 믹스의 뼈대

@@ -1,7 +1,7 @@
 // Text cards for the promo (radiant tools/reels/cards.mjs → cosmic cards6.mjs → pokekart cards.mjs grammar): one HTML page per card exposing
 // window.draw(t) (t = seconds into the card); assemble.mjs calls it once per frame and screenshots, so every motion is a pure
 // function of time. Pretendard (heavy, upright), no italics, no zoom tricks beyond the radiant "line" settle.
-//   node tools/reels/cards.mjs [--aspect=16:9|9:16]   → shots/reels/cards/<16x9|9x16>/<kind>.png (one still per card, for review)
+//   node tools/reels/cards.mjs [--aspect=16:9|9:16]   → ../games-post/pokemon-aegis/work/cards/<16x9|9x16>/<kind>.png (one still per card, for review)
 //
 // Radiant grammar (radiant tools/reels/cards.mjs tagline3 + assemble.mjs captionPng): Pretendard, silver type, every line the same size
 // and bursting out of the screen's centre (a ring of light travels out with it), the function caption `big` as a glass pill.
@@ -11,7 +11,7 @@
 //        big   (transparent: glass-pill caption over footage, optional number badge '1. text') · tag (transparent: small generation pill, 0.577 s cuts)
 // Kinds: disclaimer (black card) · note (transparent overlay: the disclaimer over the first game shot — shorts open on the game)
 //        line (chapter line) · white · black · wordmark (M: logo + address + browsers + not-affiliated line) · promo (N: other works)
-// Images for `promo` are local inputs in shots/reels/assets/ (pokekart.png, cosmic-gold.png, radiant-platinum.png — the key art
+// Images for `promo` are local inputs in ../games-post/pokemon-aegis/work/assets/ (pokekart.png, cosmic-gold.png, radiant-platinum.png — the key art
 // siwon-atelier shows on /games); a missing image leaves a plain dark tile.
 import { existsSync, readFileSync } from 'node:fs';
 import { extname, resolve } from 'node:path';
@@ -55,7 +55,7 @@ canvas{position:absolute;inset:0}
     // pos 'corner': the fan-game line, small in the bottom-right corner of the first shot (user 2026-11-23: no separate card)
     // pos 'cornerSafe' / 'safe' (the Instagram cut): the same two, lifted out of the zones the app's caption and buttons cover (bottom ~20 %)
     if (pos === 'corner' || pos === 'cornerSafe' || pos === 'leftSafe') {
-      return `${head}<div id="m" style="position:absolute;${pos === 'leftSafe' ? `left:${56 * u}px` : `right:${28 * u}px`};bottom:${(pos === 'corner' ? 24 * u : H * 0.215)}px;font-size:${(portrait ? 24 : 22) * u}px;font-weight:600;color:rgba(255,255,255,.9);opacity:0;background:rgba(8,10,20,.72);padding:${6 * u}px ${12 * u}px;border-radius:${8 * u}px;text-shadow:0 0 ${6 * u}px rgba(0,0,0,.85),0 ${1 * u}px ${2 * u}px rgba(0,0,0,.9);white-space:nowrap">${text || DISCLAIMER}</div>${js(fadeInOut('m', 0.2, 0.4))}`;
+      return `${head}<div id="m" style="position:absolute;${pos === 'leftSafe' ? `left:${65 * u}px` : `right:${28 * u}px`};bottom:${(pos === 'corner' ? 24 * u : H * 0.355)}px;font-size:${(portrait ? 24 : 22) * u}px;font-weight:600;color:rgba(255,255,255,.9);opacity:0;background:rgba(8,10,20,.72);padding:${6 * u}px ${12 * u}px;border-radius:${8 * u}px;text-shadow:0 0 ${6 * u}px rgba(0,0,0,.85),0 ${1 * u}px ${2 * u}px rgba(0,0,0,.9);white-space:nowrap">${text || DISCLAIMER}</div>${js(fadeInOut('m', 0.2, 0.4))}`;
     }
     const [cx, y] = pos === 'right' ? [W * 0.87, H / 2] : [W / 2, H * (pos === 'safe' ? 0.72 : 5 / 6)];
     if (!text && portrait) text = DISCLAIMER_2;
@@ -69,42 +69,44 @@ ${js(`const D=${D},b=document.getElementById('b'),s=document.getElementById('s')
 b.style.filter='blur('+((1-ease(t/0.4))*10*U).toFixed(2)+'px)';b.style.transform='scale('+(0.975+0.03*clamp(t/D)).toFixed(4)+')';if(s)s.style.opacity=(ease((t-0.05)/0.35)*0.9).toFixed(3)}`)}`;
   }
   if (kind === 'one' || kind === 'burst') {
-    // radiant tagline3 (vertical cut: at most 74 % of the width, so 13 % stays clear each side — Instagram's buttons take the right 12 %): every line the same size, white-silver, bursting from the middle of the screen out to its place while a ring of light
+    // radiant tagline3 (vertical cut: at most 696 px wide, inside x 192–888 — clear of the Shorts and Reels buttons): every line the same size, white-silver, bursting from the middle of the screen out to its place while a ring of light
     // runs out with it; a line stays when the next one comes. `beat` apart. Fades out in the last 0.25 s (no white wash — the edit flashes).
+    // on the vertical footage the lines sit on the empty grass above the defenders (centre y 470), not over them
+    const CY = portrait && clear ? 470 * u : H / 2;
     const lines = String(text).split('|'), n = lines.length;
     const size = (n === 1 ? (portrait ? 118 : 124) : portrait ? 84 : 92) * u;
     return `${head}<canvas id="cv" width="${W}" height="${H}"></canvas>
-<div class="c" id="st" style="gap:${46 * u}px">${lines.map((l, i) => `<div id="l${i}" class="silver" style="opacity:0;white-space:nowrap;text-align:center;font-size:${size}px;font-weight:800;letter-spacing:${3 * u}px">${l}</div>`).join('')}</div>
-${js(`const D=${D},BEAT=${beat},N=${n},g=document.getElementById('cv').getContext('2d'),st=document.getElementById('st');
+<div class="c" id="st" style="gap:${46 * u}px${portrait && clear ? `;bottom:${H - 2 * CY}px` : ''}">${lines.map((l, i) => `<div id="l${i}" class="silver" style="opacity:0;white-space:nowrap;text-align:center;font-size:${size}px;font-weight:800;letter-spacing:${3 * u}px">${l}</div>`).join('')}</div>
+${js(`const CY=${CY},D=${D},BEAT=${beat},N=${n},g=document.getElementById('cv').getContext('2d'),st=document.getElementById('st');
 const ls=[...Array(N).keys()].map((i)=>document.getElementById('l'+i));
 const burst=(x)=>1-Math.pow(1-clamp(x),4);
 let ready=false,oy=[];
-function fit(){let k=1;for(const e of ls)k=Math.min(k,W*${portrait ? 0.74 : 0.9}/e.scrollWidth);for(const e of ls)e.style.fontSize=(parseFloat(e.style.fontSize)*k)+'px';
-oy=ls.map((e)=>{const r=e.getBoundingClientRect();return r.top+r.height/2-H/2});ready=true}
+function fit(){let k=1;for(const e of ls)k=Math.min(k,W*${portrait ? 0.644 : 0.9}/e.scrollWidth);for(const e of ls)e.style.fontSize=(parseFloat(e.style.fontSize)*k)+'px';
+oy=ls.map((e)=>{const r=e.getBoundingClientRect();return r.top+r.height/2-CY});ready=true}
 window.draw=(t)=>{if(!ready)fit();
 for(let i=0;i<N;i++){const x=(t-i*BEAT)/0.55,a=burst(x);ls[i].style.opacity=clamp(x*3.5).toFixed(3);
 ls[i].style.filter='blur('+((1-a)*14*U).toFixed(2)+'px)${clear ? " drop-shadow(0 '+(3*U)+'px '+(10*U)+'px rgba(0,0,0,.9)) drop-shadow(0 0 '+(30*U)+'px rgba(0,0,0,.55))" : ''} drop-shadow(0 0 '+(14*U)+'px rgba(150,200,255,.85)) drop-shadow(0 0 '+(46*U)+'px rgba(90,150,255,.55))';
 ls[i].style.transform='translateY('+(-oy[i]*(1-a)).toFixed(2)+'px) scale('+(0.12+0.88*a).toFixed(4)+')'}
 g.clearRect(0,0,W,H);g.globalCompositeOperation='lighter';
 for(let i=0;i<N;i++){const x=(t-i*BEAT)/0.55;if(x>0&&x<1){const r=Math.hypot(W,H)*0.5*burst(x),al=(1-x)*(1-x);
-let gr=g.createRadialGradient(W/2,H/2,r*0.6,W/2,H/2,r);gr.addColorStop(0,'rgba(150,200,255,0)');gr.addColorStop(0.88,'rgba(190,225,255,'+(0.55*al).toFixed(3)+')');gr.addColorStop(1,'rgba(120,170,255,0)');g.fillStyle=gr;g.fillRect(0,0,W,H);
-gr=g.createRadialGradient(W/2,H/2,0,W/2,H/2,260*U);gr.addColorStop(0,'rgba(235,245,255,'+(0.9*al).toFixed(3)+')');gr.addColorStop(1,'rgba(150,200,255,0)');g.fillStyle=gr;g.fillRect(0,0,W,H)}}
+let gr=g.createRadialGradient(W/2,CY,r*0.6,W/2,CY,r);gr.addColorStop(0,'rgba(150,200,255,0)');gr.addColorStop(0.88,'rgba(190,225,255,'+(0.55*al).toFixed(3)+')');gr.addColorStop(1,'rgba(120,170,255,0)');g.fillStyle=gr;g.fillRect(0,0,W,H);
+gr=g.createRadialGradient(W/2,CY,0,W/2,CY,260*U);gr.addColorStop(0,'rgba(235,245,255,'+(0.9*al).toFixed(3)+')');gr.addColorStop(1,'rgba(150,200,255,0)');g.fillStyle=gr;g.fillRect(0,0,W,H)}}
 g.globalCompositeOperation='source-over';
 const out=1-ease((t-(D-0.25))/0.25);st.style.opacity=out.toFixed(3);st.style.transform='scale('+(1+0.02*t/D).toFixed(4)+')'}`)}`;
   }
   if (kind === 'big') {
     // radiant captionPng 'big': glass pill, optional number badge ('1. text'); `pos` 'bottom' | default top (12 %)
-    const m = /^(\d)\.\s*(.*)$/.exec(text), body = m ? m[2] : text, top = typeof pos === 'number' ? H * pos : pos === 'bottom' ? H * (portrait ? 0.7 : 0.8) : H * 0.12;
+    const m = /^(\d)\.\s*(.*)$/.exec(text), body = m ? m[2] : text, top = typeof pos === 'number' ? H * pos : pos === 'bottom' ? H * (portrait ? 0.56 : 0.8) : H * 0.12;
     return `${head}<div id="w" style="position:absolute;left:0;right:0;top:${top}px;display:flex;justify-content:center;opacity:0"><div id="p" style="display:flex;align-items:center;gap:${20 * u}px;padding:${16 * u}px ${38 * u}px ${16 * u}px ${m ? 16 * u : 38 * u}px;border-radius:999px;background:linear-gradient(180deg,rgba(18,28,56,.78),rgba(8,12,30,.78));border:${2 * u}px solid rgba(170,205,255,.5);box-shadow:0 ${10 * u}px ${44 * u}px rgba(0,0,0,.5),0 0 ${44 * u}px rgba(110,160,255,.28)">${m ? `<div style="flex:none;width:${66 * u}px;height:${66 * u}px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:${40 * u}px;font-weight:800;color:#07142f;background:linear-gradient(135deg,#a8dcff,#5b8cff)">${m[1]}</div>` : ''}<div style="font-size:${44 * u}px;font-weight:700;color:#fff;white-space:nowrap;text-shadow:0 ${2 * u}px ${10 * u}px rgba(0,0,0,.55)">${body}</div></div></div>${js(fadeInOut('w', 0.3, 0.3))}`;
   }
   if (kind === 'tag') {
     // a small pill under the picture for 0.577 s cuts (the roll-call's generation label): in at once, out with the cut
-    return `${head}<div id="w" style="position:absolute;left:0;right:0;bottom:${H * (portrait ? 0.225 : 0.075)}px;display:flex;justify-content:center;opacity:0"><div style="padding:${8 * u}px ${26 * u}px;border-radius:999px;background:rgba(10,16,34,.72);border:${2 * u}px solid rgba(170,205,255,.45);font-size:${30 * u}px;font-weight:700;letter-spacing:${2 * u}px;color:#e9f1ff;white-space:nowrap">${text}</div></div>${js(`const m=document.getElementById('w');window.draw=(t)=>{m.style.opacity=(clamp(t/0.05)*(1-clamp((t-(${D}-0.05))/0.05))).toFixed(3)}`)}`;
+    return `${head}<div id="w" style="position:absolute;left:0;right:0;bottom:${H * (portrait ? 0.36 : 0.075)}px;display:flex;justify-content:center;opacity:0"><div style="padding:${8 * u}px ${26 * u}px;border-radius:999px;background:rgba(10,16,34,.72);border:${2 * u}px solid rgba(170,205,255,.45);font-size:${30 * u}px;font-weight:700;letter-spacing:${2 * u}px;color:#e9f1ff;white-space:nowrap">${text}</div></div>${js(`const m=document.getElementById('w');window.draw=(t)=>{m.style.opacity=(clamp(t/0.05)*(1-clamp((t-(${D}-0.05))/0.05))).toFixed(3)}`)}`;
   }
   if (kind === 'label') {
     // the chapter label on footage (replaces the full-screen word card): a skewed #5ea2f2 band chip with one heavy word, bottom-left on the
     // wide cut, top-left under the HUD strip on the vertical one. `enter`: the first cut of a chapter wipes it in; the next cuts hold it.
-    const size = (portrait ? 74 : 66) * u, x = (portrait ? 56 : 64) * u, y = portrait ? H * 0.125 : H - 150 * u - size;
+    const size = (portrait ? 74 : 66) * u, x = (portrait ? 104 : 64) * u, y = portrait ? H * 0.16 : H - 150 * u - size;
     return `${head}<div id="w" style="position:absolute;left:${x}px;top:${y}px;display:flex;align-items:center;opacity:0">
 <div id="b" style="position:absolute;left:${-24 * u}px;right:${-30 * u}px;top:${-10 * u}px;bottom:${-10 * u}px;transform:skewX(-14deg);transform-origin:0 50%;background:linear-gradient(100deg,#2f6fc0 0%,#5ea2f2 55%,#8cc0ff 100%);box-shadow:0 ${8 * u}px ${26 * u}px rgba(0,10,40,.55),0 0 ${30 * u}px rgba(94,162,242,.45)"></div>
 <div id="s" style="position:absolute;left:${-16 * u}px;right:${-40 * u}px;bottom:${-20 * u}px;height:${5 * u}px;transform:skewX(-14deg);background:#fff"></div>
@@ -143,10 +145,10 @@ const x=(t-0.35)/0.8;sw.style.left=(-30+150*clamp(x))+'%';sw.style.opacity=(x>0&
   if (kind === 'wordmark') {
     // M: the Pokemon Aegis logo the game ships (assets-src/logos/pokemon-aegis.png, 800 px) + address + where it runs + the not-affiliated line
     const logo = dataUri(resolve(CLIENT, 'assets-src/logos/pokemon-aegis.png'));
-    return `${head}<div class="c" style="gap:${30 * u}px"><img id="l" src="${logo}" style="width:${(portrait ? 640 : 470) * u}px;opacity:0">
+    return `${head}<div class="c" style="gap:${30 * u}px${portrait ? `;bottom:${384 * u}px` : ''}"><img id="l" src="${logo}" style="width:${(portrait ? 560 : 470) * u}px;opacity:0">
 <div id="a" style="opacity:0;font-size:${50 * u}px;font-weight:700;letter-spacing:${2 * u}px;${lift}">aegis.siwon.it.kr</div>
-<div id="n" style="opacity:0;font-size:${34 * u}px;font-weight:600;color:${clear ? '#e3e8f0' : '#c3cad6'};${lift}">${portrait ? '브라우저에서 바로 플레이<br>PC 크롬 · 엣지' : '브라우저에서 바로 플레이 · PC 크롬 · 엣지'}</div>
-<div id="d" style="position:absolute;bottom:${(portrait ? 300 : 56) * u}px;left:0;right:0;opacity:0;font-size:${28 * u}px;font-weight:500;color:${clear ? '#cfd5de' : '#9aa1ad'};padding:0 ${40 * u}px;${lift}">${NOT_AFFILIATED}</div></div>
+<div id="n" style="opacity:0;font-size:${34 * u}px;font-weight:600;color:${clear ? '#e3e8f0' : '#c3cad6'};${lift}">설치 없이 브라우저에서 바로 플레이</div>
+<div id="d" style="${portrait ? '' : `position:absolute;bottom:${56 * u}px;left:0;right:0;`}opacity:0;font-size:${28 * u}px;font-weight:500;color:${clear ? '#cfd5de' : '#9aa1ad'};padding:0 ${40 * u}px;${lift}">${NOT_AFFILIATED}</div></div>
 ${js(`const D=${D},ids=['l','a','n','d'].map((i)=>document.getElementById(i));window.draw=(t)=>{const out=1-ease((t-(D-0.4))/0.4);ids.forEach((e,i)=>{e.style.opacity=(ease((t-i*0.25)/0.45)*out).toFixed(3)})}`)}`;
   }
   if (kind === 'promo') {

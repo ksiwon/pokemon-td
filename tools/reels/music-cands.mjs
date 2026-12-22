@@ -1,5 +1,5 @@
 // Measures candidate stretches of the mix: tempo / downbeats (music.mjs analyse), onset density, key (music-scan chroma).
-//   node tools/reels/music-cands.mjs name:from:to [name:from:to …]   → shots/reels/music/<name>.wav + bars/<name>.json, and one line each
+//   node tools/reels/music-cands.mjs name:from:to [name:from:to …]   → ../games-post/pokemon-aegis/work/music/<name>.wav + bars/<name>.json, and one line each
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { OUT, ROOT, ff, flags } from './lib.mjs';

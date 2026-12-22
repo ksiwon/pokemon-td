@@ -18,11 +18,12 @@ const PRE = 12; // beats of quiet before the drop in the wide cut (3 bars)
 // masked and the gold · lives · wave · towers chips are pasted there whole.
 const TOP_MASK = [[0, 0, 1080, 126]];
 const HUD_TOP = [{ from: [1096, 4, 350, 46], to: [85, 10], scale: 2.6 }];
+const OPEN_CX = 0.16; // the opening lane: the enemies' side and two whole columns of defenders
 const game = (cx) => ({ src: '16:9w', cx, mask: TOP_MASK, hud: HUD_TOP });
 
 // ── the roll-call: one species per generation, one beat each, a generation pill under each ────────────────────────────────────────
 const GENS = [1, 1, 2, 3, 3, 4, 5, 6, 7, 7, 8, 9]; // ROLL of shots.mjs, in take order
-const roll = (picks, extra = {}) => picks.map((k, i) => ({ cue: `C${i + 1}`, take: 'c-roll', cut: [ROLL_AT(k) + 0.08, B(1)], over: [{ card: 'tag', text: `${GENS[k]}세대`, at: 0, seconds: B(1) }], ...extra }));
+const roll = (picks, extra = {}) => picks.map((k, i) => ({ cue: `C${i + 1}`, take: 'c-roll', cut: [ROLL_AT(k) + 0.03, B(1)], use: B(1) - 0.07, over: [{ card: 'tag', text: `${GENS[k]}세대`, at: 0, seconds: B(1) }], ...extra }));
 const NINE = [0, 2, 3, 5, 6, 7, 8, 10, 11]; // 1세대 → 9세대
 const FIVE = [0, 3, 6, 8, 11]; // 1 · 3 · 5 · 7 · 9세대
 
@@ -43,8 +44,8 @@ const T = {
   evo: { at: 0.15, form: 1.3, click: 1.1, wide: [0.2, 0, 0.523], tallPick: [0.404, 0, 0.316], tallForm: [0.3675, 0, 0.19] },
   mega: { at: 0.3, form: 1.5, click: 1.3, wide: [0, 0.047, 0.453], card: [2766, 932, 823, 466], tallForm: [0.131, 0, 0.19] },
   gmax: { at: 0.3, form: 1.5, click: 1.3, wide: [0, 0.009, 0.491], card: [2430, 837, 823, 466], tallForm: [0.15, 0, 0.19] },
-  arena: { fight: 2.0, last: 165 / 30 - B(3), close: [0.27, 0.16, 0.48], tall: [0.38, 0.1, 0.24] },
-  rank2: { first: 0.1, next: 1.57 }, // f-rank2 jumps to the next arena's summary at 1.5 s (frame 45) // f-arena: the fight opens at 2.0 s (frame 60), the last blow lands at frame 239, frame 242 is the board again
+  arena: { fight: 2.0, melee: 3.25, last: 279 / 30 - B(3), close: [0.27, 0.16, 0.48], tall: [0.38, 0.1, 0.24] },
+  rank2: { first: 0.1, next: 1.57 }, // f-rank2 jumps to the next arena's summary at 1.5 s (frame 45) // f-arena: the fight opens at 2.0 s (frame 60), both sides are inside a 9:16 window from ~3.2 s, a knock-out at frame ~272
   boss: { near: 0.0, hit: 2.9, death: 5.83, deathW: 6.19 }, // g-boss (grid-free retake): the wave-clear card is up from 5.97 s (16:9) · 6.33 s (16:9w)
 };
 // plain facts in the game's own words (user 12-07: no slogan parallelism, no comma-cut slogans)
@@ -54,16 +55,16 @@ const BOSS = (seconds) => [{ card: 'big', text: '보스 웨이브', pos: 'bottom
 // the standings change: which round's table this is (the card's own round line is outside the clip) — above the table on the wide cut,
 // between the chapter label and the stacked table on the vertical one, so no standings row is covered
 const RANK = (text, seconds, pos = 0.015) => [{ card: 'big', text, pos, at: 0, seconds }];
-// f-rank2's take (the clip at 2×, take px): the pairings, the eight-trainer table — round 3 shows three pairings, round 6 four. For the
+// f-rank2's take (the clip at 2×, take px): the pairings, the eight-trainer table — both rounds show four pairings. For the
 // vertical cut (main review 12-08: the old window cut 「현재 순위」 and the life · gold column, and left half the frame empty): the pairings
 // over the whole table (panel to panel), one scale, 40 px side margins — rows ≈ 25 px type — the table set on the bottom of the safe area
 // so it stays put from round 3 to round 6; first: the first-place row, outlined
-const ROWS3 = { pairs: [432, 74, 1056, 352], table: [426, 452, 1066, 566], first: [460, 538, 998, 52] };
 const ROWS6 = { pairs: [432, 16, 1056, 472], table: [426, 512, 1066, 564], first: [460, 598, 998, 52] };
 const RANK_TALL = (R) => ({ layout: 'stack', K: 1, stack: [R.pairs, R.table], markBox: 1, mark: R.first, band: [430, 384, 40] });
 // s-shop's take (the 16:9 take at 1.5×, take px): the synergy bar and both panels — 현재 시너지 3 (불꽃 (4) 스탯 1.3배) and 불꽃 (4)'s
 // four members — for the vertical cut's 시너지 cue
 const SYN = [0, 0, 775, 505];
+const PICKER = [660, 370, 1562, 880]; // the 「포켓몬 선택」 panel of the same take
 const STORY = (seconds) => [{ card: 'big', text: '스토리 모드', at: 0, seconds }];
 /**
  * A chapter: its cuts carry the chapter's label on the footage (cards.mjs 'label'), wiped in on the first cut and held on the rest — the
@@ -126,20 +127,24 @@ export const EDITS = {
     '9:16c': [
       // Instagram cut (REELS-INSTAGRAM.md, 12-07): the tagline is on the screen inside the first second, over the opening wave itself;
       // nothing in the top 10 %, the bottom 20 % or the right 12 % (account name, caption, buttons); every cut fills the 9:16 frame
-      { cue: 'S1', take: 'o-open', ...game(0.3), cut: [T.open + B(2), B(4)], dim: 0.3, over: [{ card: 'burst', text: TAGLINE, beat: B(1), at: 0.1, seconds: B(4) - 0.1 }, { card: 'note', pos: 'leftSafe', at: B(1), seconds: B(3) }] },
-      { cue: 'S2', take: 'o-open', ...game(0.3), cut: [T.open + B(6), B(4)] },
+      { cue: 'S1', take: 'o-open', ...game(OPEN_CX), cut: [T.open + B(2), B(4)], dim: 0.3, over: [{ card: 'burst', text: TAGLINE, beat: B(1), at: 0.1, seconds: B(4) - 0.1 }, { card: 'note', pos: 'leftSafe', at: B(1), seconds: B(3) }] },
+      { cue: 'S2', take: 'o-open', ...game(OPEN_CX), cut: [T.open + B(6), B(4)] },
       ...chapter('배치', roll(FIVE, { src: '16:9w', cx: 0.5 })),
-      // a 9:16 window on the picker: the middle card (가디 after the reroll) and the reroll button under the cursor, until 가디 is taken
-      ...chapter('상점', [{ cue: 'P1', take: 's-shop', src: '16:9', cut: [T.shop.open, B(5)], cx: 0.5 }]),
+      // the whole picker panel at the full width (a 9:16 window cut the outer two cards in half): three cards → the reroll → 가디 picked,
+      // then a 9:16 window on the lane as 가디 is put down next to the other fire types
+      ...chapter('상점', [
+        { cue: 'P1', take: 's-shop', src: '16:9', cut: [1.1, B(3)], layout: 'stack', K: 1, stack: [PICKER], band: [420, 800, 20] },
+        { cue: 'P1b', take: 's-shop', src: '16:9', cut: [3.02, B(3)], cx: 0.38 },
+      ]),
       // the synergy bar and both panels at the full width: the click on 「불꽃 (4)」, then 현재 시너지 (불꽃 (4) 스탯 1.3배) and the four
-      // fire types (파이리 · 브케인 · 불꽃숭이 · 가디). The take ends 0.1 s before this cut does; its last frame is held (a still panel).
-      ...chapter('시너지', [{ cue: 'P2', take: 's-shop', src: '16:9', cut: [T.shop.syn, B(3)], layout: 'stack', K: 1, stack: [SYN], band: [400, 700, 40] }]),
+      // fire types (파이리 · 브케인 · 불꽃숭이 · 가디). 
+      ...chapter('시너지', [{ cue: 'P2', take: 's-shop', src: '16:9', cut: [4.82, B(2)], layout: 'stack', K: 1, stack: [SYN], band: [400, 700, 40] }]),
       ...chapter('8인 대전', [
-        { cue: 'F1', take: 'f-arena', src: '16:9', cut: [T.arena.fight, B(3)], cx: 0.5 },
+        { cue: 'F1', take: 'f-arena', src: '16:9', cut: [T.arena.melee, B(3)], cx: 0.5 },
         { cue: 'F2', take: 'f-arena', src: '16:9', cut: [T.arena.last, B(3)], zoom: T.arena.tall }, // close on the melee, ends on the last blow
         // the standings of one run, round 3 then the next arena: that round's pairings over the whole table, first place outlined
-        { cue: 'F3', take: 'f-rank2', src: '16:9', cut: [T.rank2.first, B(2)], ...RANK_TALL(ROWS3), over: RANK('3라운드 순위', B(2), 0.175) },
-        { cue: 'F5', take: 'f-rank2', src: '16:9', cut: [T.rank2.next, B(3)], ...RANK_TALL(ROWS6), over: RANK('6라운드 순위', B(3), 0.175) },
+        { cue: 'F3', take: 'f-rank2', src: '16:9', cut: [T.rank2.first, B(2)], ...RANK_TALL(ROWS6), over: RANK('3라운드 순위', B(2), 0.226) },
+        { cue: 'F5', take: 'f-rank2', src: '16:9', cut: [T.rank2.next, B(3)], ...RANK_TALL(ROWS6), over: RANK('6라운드 순위', B(3), 0.226) },
       ]),
       ...chapter('진화', [
         // the choice (one beat: the 진화 확인 window in a 9:16 window; the reward card alone on the blurred frame), then a still 9:16 window

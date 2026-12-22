@@ -1,4 +1,4 @@
-// One page for the trial stills: shots/reels/prep/<cue>/*.jpg → shots/reels/prep/index.html (open it from disk; images are relative links).
+// One page for the trial stills: ../games-post/pokemon-aegis/work/prep/<cue>/*.jpg → ../games-post/pokemon-aegis/work/prep/index.html (open it from disk; images are relative links).
 //   node tools/reels/prep-index.mjs
 import { existsSync, readdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';

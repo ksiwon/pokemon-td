@@ -16,5 +16,5 @@ await new Promise((r) => setTimeout(r, wait));
 if (process.argv[5]) { await p.getByText(process.argv[5], { exact: false }).first().click(); await new Promise((r) => setTimeout(r, wait)); }
 console.log('overlay:', await p.evaluate(() => document.querySelector('vite-error-overlay')?.shadowRoot?.textContent?.slice(0, 1200) ?? 'none'));
 console.log((await p.evaluate(() => document.body.innerText)).slice(0, 600));
-await p.screenshot({ path: 'shots/reels/probe.png' });
+await p.screenshot({ path: '../games-post/pokemon-aegis/work/probe.png' });
 await b.close();

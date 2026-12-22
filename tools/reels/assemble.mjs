@@ -1,7 +1,7 @@
 // Edit list + score → finished promo (pokekart tooling/reels/assemble.mjs ← radiant assemble.mjs + cosmic assemble6.mjs grammar).
 //   node tools/reels/assemble.mjs [--edit=main] [--aspect=16:9|9:16] [--cuelog]   (edit lists and scores: edits.mjs)
-//   → shots/reels/out/pokemon-aegis-<edit>-<16x9|9x16>.mp4 (music, −14 LUFS) + …-nomusic.mp4 (picture only, Content ID backup)
-//     work files: shots/reels/work/<edit>-<aspect>/ (clips, cards, stamps.txt = cue start times for review.mjs)
+//   → ../games-post/pokemon-aegis/work/out/pokemon-aegis-<edit>-<16x9|9x16>.mp4 (music, −14 LUFS) + …-nomusic.mp4 (picture only, Content ID backup)
+//     work files: ../games-post/pokemon-aegis/work/work/<edit>-<aspect>/ (clips, cards, stamps.txt = cue start times for review.mjs)
 //
 //  · Takes are read as numbered image sequences (image2, -framerate 30, -start_number) — a concat-list input judders (5 Hz).
 //  · Every clip is cut to an exact frame count (round(seconds × 30)), so cue times stay on the music grid after joining.
@@ -176,7 +176,8 @@ function pictureGraph(e) {
 async function takeClip(page, e, file) {
   const dir = takeDir(e.src ?? SRC, e.take), first = Math.round(e.cut[0] * FPS), n = Math.round((cueLen(e) + overlap(e)) * FPS), have = takeFrames(e) - first;
   if (have < n) { const msg = `${e.cue} ${e.take}: ${have} frames left, ${n} needed — the clip would end on a frozen frame`; if (!F['allow-freeze']) throw new Error(msg); console.log(`  ⚠ ${msg}`); }
-  const ins = ['-framerate', String(FPS), '-start_number', String(first), '-i', resolve(dir, '%05d.jpg')];
+  // e.use: seconds of the take to use; the clip's last frame is held after that (the roll-call: the next species is already in hand one beat later)
+  const ins = ['-framerate', String(FPS), '-start_number', String(first), ...(e.use ? ['-t', e.use.toFixed(3)] : []), '-i', resolve(dir, '%05d.jpg')];
   let pic = pictureGraph(e);
   if (e.freeze) {
     const K = Math.round(e.freeze[0] * FPS), N = e.freeze[1];

@@ -1,6 +1,6 @@
-// Scans the whole 57-min mix (assets-src/audio/dj-pikachu.m4a, via the 8 kHz mono cache shots/reels/music/mix8k.f32) for the two
+// Scans the whole 57-min mix (assets-src/audio/dj-pikachu.m4a, via the 8 kHz mono cache ../games-post/pokemon-aegis/work/music/mix8k.f32) for the two
 // kinds of piece the Aegis promo needs, and measures how well one joins the other.
-//   node tools/reels/music-scan.mjs scan                 → shots/reels/music/scan.json  (per-2s loudness / brightness / onset density, quiet stretches, drops)
+//   node tools/reels/music-scan.mjs scan                 → ../games-post/pokemon-aegis/work/music/scan.json  (per-2s loudness / brightness / onset density, quiet stretches, drops)
 //   node tools/reels/music-scan.mjs chroma <t0> <t1>     → 12-bin chroma (key) + brightness of that window
 //   node tools/reels/music-scan.mjs join <quietEnd> <dropStart> → chroma correlation (best transposition) between the last 6 s before quietEnd and the 6 s from dropStart
 // (the game itself streams this mix from 0:00 in 5-min chunks — src/services/SoundService.ts — so the first minutes ARE the sound of a fresh session.)

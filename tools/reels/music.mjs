@@ -1,7 +1,7 @@
 // Song preparation for assemble.mjs: the game's own BGM (assets-src/audio/dj-pikachu.m4a, the 57-min mix the game streams in 5-min
 // chunks) — a window of it decoded to a 48 kHz stereo WAV, and where cuts may land measured on it.
 //   node tools/reels/music.mjs --name=drop31 --from=1842 --to=1950
-//   → shots/reels/music/<name>.wav + music/bars/<name>.json { tempo, beat, onsets: [[t, strength]], beats, downbeats, phrases4 }
+//   → ../games-post/pokemon-aegis/work/music/<name>.wav + music/bars/<name>.json { tempo, beat, onsets: [[t, strength]], beats, downbeats, phrases4 }
 // Onsets: spectral flux (1024-point frames, 512 hop at 22.05 kHz), half-wave rectified, peaks above a moving median; strength is
 // normalised to 0..1 (snapCuts uses strength >= 0.35). Beats: tempo from the onset envelope's autocorrelation (80–180 BPM), phase from
 // the comb with the most energy; downbeats: the beat phase (of 4) with the strongest onsets. (Ported from pokekart tooling/reels.)

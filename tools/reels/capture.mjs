@@ -1,7 +1,7 @@
 // Promo shot capture for Pokemon Aegis (ported from pokekart tooling/reels/capture.mjs ← radiant/cosmic tools/reels).
 //   node tools/reels/capture.mjs <shot id...> [--aspect=16:9|16:9w|9:16] [--limit=600] [--keep-server]
-//   → shots/reels/take/<16x9|16x9w|9x16>/<id>/00000.jpg … + frames.json
-//   node tools/reels/capture.mjs <shot id...> --stills=0.5,1.5,2.5   → trial stills only (no take): shots/reels/prep/<cue>/<id>-<t>s.jpg
+//   → ../games-post/pokemon-aegis/work/take/<16x9|16x9w|9x16>/<id>/00000.jpg … + frames.json
+//   node tools/reels/capture.mjs <shot id...> --stills=0.5,1.5,2.5   → trial stills only (no take): ../games-post/pokemon-aegis/work/prep/<cue>/<id>-<t>s.jpg
 //   Real pixels: every shot runs in a 1920×1080 viewport (Emulation.setDeviceMetricsOverride, css px = device px at dsf 1); '16:9w' is the
 //   same layout drawn at 1.5× (2880×1620 frames) so the 9:16c crop of assemble.mjs stays sharp. --seed=N seeds Math.random for the page.
 //
@@ -105,7 +105,7 @@ function pageClock(seed) {
 const ease = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
 
 async function shoot(shot, cur) {
-  const out = STILLS ? resolve(ROOT, 'shots/reels/prep', shot.cue ?? shot.id) : takeDir(ASPECT, shot.id);
+  const out = STILLS ? resolve(ROOT, '../games-post/pokemon-aegis/work/prep', shot.cue ?? shot.id) : takeDir(ASPECT, shot.id);
   if (!STILLS) rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
   const A = ASPECT === '9:16' ? (shot.v ?? {}) : ASPECT === '16:9w' ? (shot.w ?? shot.h ?? {}) : (shot.h ?? {});

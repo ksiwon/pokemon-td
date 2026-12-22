@@ -1,7 +1,7 @@
 # Pokemon Aegis 소개 영상 기획 (재기획)
 
-공통 문법·사용자 코멘트·레퍼런스 근거는 `siwon-atelier/docs/trailers/REPLAN.md`에 있다. 이 문서는 Aegis의 큐 시트다.
-도구는 `tools/reels/`(편집표 `edits.mjs`, 장면 `shots.mjs`), 출력은 `shots/reels/`(git 무시).
+공통 문법·사용자 코멘트·레퍼런스 근거는 `../games-post/_common/trailers/REPLAN.md`에 있다. 이 문서는 Aegis의 큐 시트다.
+도구는 `tools/reels/`(편집표 `edits.mjs`, 장면 `shots.mjs`), 출력은 `../games-post/pokemon-aegis/work/`(git 무시).
 
 ## 레퍼런스
 같은 갈래 공식 트레일러 다섯 편을 쟀다(측정·반영은 맨 아래 두 절).
@@ -34,7 +34,9 @@
 가로 본편은 드롭 앞 패드를 **12박(3마디, 6.9초)**만 쓴다. 시작은 wav 13.42초, 드롭은 O2에 곧은 컷으로 걸린다. 세로 쇼츠는 4박 뒤(2.31초) 드롭. 흰 섬광 전환은 쓰지 않는다(메인 검수 12-08: 로고 앞 섬광은 의미 없는 꾸밈).
 
 ## 최종본
-| 판 | 파일(`shots/reels/out/`, git 무시) | 크기 · 길이 | 소리 |
+도구는 `../games-post/pokemon-aegis/work/out/`(저장소 밖)에 쓴다. 올릴 판은 `../games-post/pokemon-aegis/_영상/`(세로 `아이기스_쇼츠.mp4`), 표지는 `_썸네일/세로_표지_1~3.png`에 있다.
+
+| 판 | 도구 출력 이름 | 크기 · 길이 | 소리 |
 |---|---|---|---|
 | 가로 본편 | `pokemon-aegis-main-16x9.mp4` | 1920×1080 · 53.1초(92박) | −14 LUFS, 실피크 −2.5 dBFS |
 | 세로 쇼츠(인스타 릴스) | `pokemon-aegis-main-9x16c.mp4` | 1080×1920 · 32.9초(57박) | −14.1 LUFS, 실피크 −2.4 dBFS |
@@ -70,7 +72,7 @@
 - **꾸밈용 확대·패닝은 쓰지 않는다**(사용자 12-08: 「스크롤 내리는 거 너무 어지러움」, 「의미 없이 확대하는 것 같아」). 움직이는 카메라 대신 고정 화면과 컷으로 잇고, 작은 것은 처음부터 크게 잘라 둔 고정 화면으로 보여 준다.
 - **안전 영역**(위 10% · 아래 20% · 오른쪽 12%)에 자막을 두지 않는다: 장 라벨은 위 12.5%, 「n세대」 알약은 아래 22.5%, 「보스 웨이브」는 70%, 순위 알약은 17.5%, 고지문은 왼쪽.
 - 컷 이음은 3프레임 디졸브. 장 라벨은 컷보다 1초 길게 그려서 박 맞춤·디졸브 때 한 프레임도 꺼지지 않는다.
-- 표지 후보(1080×1920, 글자는 가운데 3:4 안): `shots/reels/out/pokemon-aegis-cover-{1,2,3}.png` — 세로판 1.7초(태그라인) · 17.7초(6라운드 순위) · 21.35초(메가리자몽 X)의 한 프레임(`ffmpeg -ss <초> -i …9x16c.mp4 -frames:v 1`).
+- 표지 후보(1080×1920, 글자는 가운데 3:4 안): `../games-post/pokemon-aegis/_썸네일/세로_표지_{1,2,3}.png`(도구 출력 이름 `pokemon-aegis-cover-{1,2,3}.png`) — 세로판 1.7초(태그라인) · 17.7초(6라운드 순위) · 21.35초(메가리자몽 X)의 한 프레임(`ffmpeg -ss <초> -i …9x16c.mp4 -frames:v 1`).
 
 ## 촬영에서 정한 것
 - **격자는 끈 채로 찍는다**: 게임 설정 「그리드 표시」 기본값이 끔이 됐다(2026-12-07 사용자 지시). 촬영은 빈 저장소에서 시작하므로 기본값을 그대로 쓴다.
@@ -114,7 +116,7 @@
 ## 레퍼런스 측정 결과와 반영 (2026-12-06)
 
 영상: Pokémon UNITE 공식 채널 「Pokémon UNITE Launches on Nintendo Switch on July 21!」 https://youtu.be/tijBa8zfozM (89초).
-파일·측정: `shots/reels/refs/ref-unite-launch.mp4` · `.grammar.json` · `.sheet.jpg` — `python siwon-atelier/docs/trailers/refgrammar.py <영상> <폴더>`로 다시 잴 수 있다.
+파일·측정: `../games-post/pokemon-aegis/work/refs/ref-unite-launch.mp4` · `.grammar.json` · `.sheet.jpg` — `python ../games-post/_common/trailers/refgrammar.py <영상> <폴더>`로 다시 잴 수 있다.
 
 - 샷 51개, 평균 1.74초 · 중앙 1.25초(하위 10% 0.53초, 상위 10% 3.4초). 전환의 94%가 하드컷, 디졸브 3번(14프레임), 섬광 1번.
 - 뼈대: 캐릭터 단체 컷 2개 → 게임 컷 3개(약 0.9초) → 4초에 로고(3.4초) → 대각 색띠 스팅어 → **한 단어 카드**(「BATTLE」 3.6초, 「LEVEL UP」 1.75초, 「SCORE」 1.7초, 「CUSTOMIZE」 3초, 「TEAM UP」→「TAKE DOWN」 연달아) 사이마다 게임 컷 3~6개 → 실루엣 「?」 예고 → 마지막 안내.
@@ -129,8 +131,8 @@
 
 ## 타워디펜스 · 오토배틀러 레퍼런스 측정과 반영 (2026-12-07)
 
-파일·측정: `shots/reels/refs/ref-{tft-gameplay,tft-mobile,kr5,btd6}.mp4` · `.grammar.json` · `.sheet.jpg`(git 무시, 720p, 측정에만 씀).
-다시 재기: `python -E -P siwon-atelier/docs/trailers/refgrammar.py <영상> shots/reels/refs`(`-I`로는 numpy를 못 찾는다).
+파일·측정: `../games-post/pokemon-aegis/work/refs/ref-{tft-gameplay,tft-mobile,kr5,btd6}.mp4` · `.grammar.json` · `.sheet.jpg`(git 무시, 720p, 측정에만 씀).
+다시 재기: `python -E -P ../games-post/_common/trailers/refgrammar.py <영상> ../games-post/pokemon-aegis/work/refs`(`-I`로는 numpy를 못 찾는다).
 
 | 영상 | 길이 · 샷 · 중앙 샷 | 전환 | 음악과 컷 | 자막 |
 |---|---|---|---|---|
