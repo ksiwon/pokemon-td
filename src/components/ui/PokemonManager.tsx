@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useModalEscape } from '../../hooks/useModalEscape';
+import { LiveSprite } from '../shared/LiveSprite';
 import styled, { css } from 'styled-components';
 import {
   ModalOverlay, ModalBox, ModalCloseBtn, MODAL_ACCENT,
@@ -211,7 +212,7 @@ export const PokemonManager: React.FC<{ onClose: () => void }> = ({ onClose }) =
                   onClick={() => handlePokemonClick(tower.id)}
                 >
                   <CardHeader>
-                    <Sprite src={tower.sprite} alt={tower.displayName} />
+                    <Sprite src={tower.sprite} alt={tower.displayName} still={tower.isFainted} />
                     {tower.isFainted && (
                       <FaintedBadge>{t('manager.fainted')}</FaintedBadge>
                     )}
@@ -378,7 +379,7 @@ const CardHeader = styled.div`
   ${LSm}  { margin-bottom: ${SP.sm}; }
 `;
 
-const Sprite = styled.img`
+const Sprite = styled(LiveSprite)`
   width: 100px;
   height: 100px;
   image-rendering: pixelated;

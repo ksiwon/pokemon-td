@@ -12,6 +12,7 @@ import { useModalEscape } from '../../hooks/useModalEscape';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import styled, { keyframes } from 'styled-components';
+import { seatName } from '../../utils/aiSeat';
 import { Emoji } from '../shared/Emoji';
 import { multiplayerService } from '../../services/MultiplayerService';
 import { PlayerGameState, TowerDetail } from '../../types/multiplayer';
@@ -135,7 +136,7 @@ export const MultiplayerView = ({ roomId, onClose }: MultiplayerViewProps) => {
                 <RankBadge $rank={index + 1}>{index + 1}</RankBadge>
                 <PlayerInfo>
                   <PlayerNameRow>
-                    {player.userName}
+                    {seatName(player.userName, t)}
                     {player.userId === user?.uid && <MeTag>{t('multiView.me')}</MeTag>}
                   </PlayerNameRow>
                   <PlayerStats>

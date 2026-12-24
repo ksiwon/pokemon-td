@@ -5,15 +5,9 @@ import { flushSync } from "react-dom";
 import {
   Stage,
   Layer,
-  Group,
   Rect,
   Line,
-  Circle,
-  Text,
-  Shape,
-  Image as KonvaImage,
 } from "react-konva";
-import Konva from "konva";
 import styled, { keyframes } from "styled-components";
 import { useTranslation } from "../../i18n";
 import { useGameStore } from "../../store/gameStore";
@@ -21,7 +15,9 @@ import { useShallow } from "zustand/react/shallow";
 import { GameManager } from "../../game/GameManager";
 import { getMapById, activeTeraTiles } from "../../data/maps";
 import { obstacleTileSet } from "../../data/mapObstacles";
-import { combatFx, loadSprite, spriteSilhouette } from "../../game/combatFx";
+import { BoardView, BoardOverlay } from "./BoardView";
+import { useSteadyTowers } from "../../hooks/useSteadyTowers";
+import type { FacilitySpot } from "../../game/render/boardPaint";
 import { saveService, SETTINGS_CHANGED_EVENT } from "../../services/SaveService";
 import {
   activeFacilityTiles, isWorkLocked, isWorking, movePatch, WORK_FREE_WITHDRAW_WAVES,
@@ -40,28 +36,6 @@ import { win, winThin, btnThin, sunken, pixelText, pixelBold, focusRing } from "
 const TILE_SIZE = 64;
 const MAP_WIDTH = 15;
 const MAP_HEIGHT = 10;
-
-/**
- * 타일 격자 — 설정 「그리드 표시」. 배치 칸을 가늠하게 하는 보조선이라 맵 그림을 가리지 않게 옅게 둔다:
- * 창틀 외곽선 색(C.ink) 1px · 불투명도 0.3. 바깥 테두리는 무대 가장자리와 겹치니 안쪽 선만 긋는다.
- * 노드 하나(Shape)로 그리고 hit 검사에서 빼서(listening=false) 클릭·호버 판정에 끼지 않는다.
- */
-const TileGrid = React.memo(() => (
-  <Shape
-    listening={false}
-    perfectDrawEnabled={false}
-    stroke={C.ink}
-    strokeWidth={1}
-    opacity={0.3}
-    sceneFunc={(ctx, shape) => {
-      const W = MAP_WIDTH * TILE_SIZE, H = MAP_HEIGHT * TILE_SIZE;
-      ctx.beginPath();
-      for (let x = 1; x < MAP_WIDTH; x++) { ctx.moveTo(x * TILE_SIZE, 0); ctx.lineTo(x * TILE_SIZE, H); }
-      for (let y = 1; y < MAP_HEIGHT; y++) { ctx.moveTo(0, y * TILE_SIZE); ctx.lineTo(W, y * TILE_SIZE); }
-      ctx.strokeShape(shape);
-    }}
-  />
-));
 
 // ─── 맵 배경 타입별 타일 테마 ─────────────────────────────────────────────────
 type BackgroundType = 'grass' | 'desert' | 'snow' | 'cave' | 'water';
@@ -109,306 +83,6 @@ const getTileTheme = (bgType?: string): TileTheme =>
 const typeColor = (t?: string) => (t && TYPE_COLOR[t]) || C.plain;
 // 타입 한글/영문 라벨은 i18n(types.*)으로 처리한다 → 컴포넌트 내 typeLabel() 헬퍼 사용.
 
-// ─── 포켓몬 이미지 렌더링 헬퍼 ───────────────────────────────────────────────
-const PokemonImage: React.FC<{
-  src: string;
-  x: number;
-  y: number;
-  isFainted: boolean;
-  size?: number;
-  /** 전투 연출 — 스케일(찌그러짐)·좌우 반전(-1 = 오른쪽을 봄). 위치 오프셋은 x/y에 더해서 준다. */
-  scaleX?: number;
-  scaleY?: number;
-  /** 피격 섬광(0~1) — 같은 자리에 흰 실루엣을 이 불투명도로 겹친다. */
-  flash?: number;
-}> = ({ src, x, y, isFainted, size = 64, scaleX = 1, scaleY = 1, flash = 0 }) => {
-  // 스프라이트는 combatFx 의 캐시에서 받는다 — 같은 종의 적이 또 나오면 첫 프레임부터 그려지고,
-  // 기절 연출(시체)·흰 실루엣이 같은 이미지를 다시 받지 않는다.
-  const [image, setImage] = useState<HTMLImageElement | null>(() => {
-    const e = loadSprite(src);
-    return e && e.ready ? e.img : null;
-  });
-  const imageRef = useRef<any>(null);
-  const imageSize = size;
-
-  useEffect(() => {
-    if (!src) return;
-    let alive = true;
-    const e = loadSprite(src, () => { if (alive) setImage(loadSprite(src)?.img ?? null); });
-    if (e && e.ready) setImage(e.img);
-    return () => { alive = false; };
-  }, [src]);
-
-  useEffect(() => {
-    if (imageRef.current) {
-      if (isFainted) {
-        imageRef.current.cache();
-        imageRef.current.filters([Konva.Filters.Grayscale]);
-      } else {
-        // [REVIVE-FIX] 필터만 비우면 캐시된 회색조 비트맵이 남아 부활 후에도 회색으로 보임.
-        //   캐시를 해제해 원본 컬러로 다시 렌더.
-        imageRef.current.filters([]);
-        imageRef.current.clearCache();
-      }
-    }
-  }, [isFainted, image]);
-
-  if (!image) return null;
-  const sil = flash > 0.02 && !isFainted ? spriteSilhouette(loadSprite(src)) : null;
-
-  return (
-    <>
-      <KonvaImage
-        ref={imageRef}
-        image={image || undefined}
-        x={x}
-        y={y + imageSize / 2}
-        offsetX={imageSize / 2}
-        offsetY={imageSize}
-        scaleX={scaleX}
-        scaleY={scaleY}
-        width={imageSize}
-        height={imageSize}
-        opacity={isFainted ? 0.4 : 1}
-        imageSmoothingEnabled={false}
-      />
-      {sil && (
-        <KonvaImage
-          image={sil}
-          x={x}
-          y={y + imageSize / 2}
-          offsetX={imageSize / 2}
-          offsetY={imageSize}
-          scaleX={scaleX}
-          scaleY={scaleY}
-          width={imageSize}
-          height={imageSize}
-          opacity={Math.min(1, flash)}
-          listening={false}
-          imageSmoothingEnabled={false}
-        />
-      )}
-    </>
-  );
-};
-
-// ─── 전투 연출 오버레이 (Canvas 2D) ──────────────────────────────────────────
-// 엔진 투사체(스토어)를 타입별 모양으로 그리고, combatFx 의 피격 폭발·섬광·베기 등을 얹는다.
-// 화면 흔들림은 여기서 계산해 무대(stageWrapRef)와 이 캔버스에 같이 건다(어긋나지 않게).
-// (예전: 타입 색만 다른 유리구슬 하나 — 공격·피격의 구분이 없었다.)
-
-interface CombatFxOverlayProps {
-  projectiles: Array<{ id: string; current: { x: number; y: number }; type: string; isAOE: boolean; damageClass?: string }>;
-  /** 상태이상 표시용(화상 불씨·얼음 결정·잠듦 z …). */
-  enemies: Array<{ id: string; position: { x: number; y: number }; isBoss: boolean; statusEffect?: { type: string } }>;
-  stageWrapRef: React.RefObject<HTMLDivElement>;
-}
-
-const CombatFxOverlay: React.FC<CombatFxOverlayProps> = ({ projectiles, enemies, stageWrapRef }) => {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const projectilesRef = useRef(projectiles);
-  projectilesRef.current = projectiles;
-  const enemiesRef = useRef(enemies);
-  enemiesRef.current = enemies;
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    const ctx = canvas?.getContext('2d');
-    if (!canvas || !ctx) return;
-    const W = MAP_WIDTH * TILE_SIZE, H = MAP_HEIGHT * TILE_SIZE;
-    let raf = 0, last = performance.now(), shaking = false, dirty = false;
-    const frame = (now: number) => {
-      const dt = now - last; last = now;
-      const projs = projectilesRef.current, ens = enemiesRef.current;
-      let anyStatus = false;
-      for (let i = 0; i < ens.length; i++) if (ens[i].statusEffect) { anyStatus = true; break; }
-      // 그릴 게 없으면 지우지도 그리지도 않는다(웨이브 사이 대기 중 매 프레임 960×640 을 지우던 것).
-      if (projs.length > 0 || anyStatus || combatFx.active(now)) {
-        ctx.clearRect(0, 0, W, H);
-        for (const p of projs) {
-          combatFx.drawProjectile(ctx, p.id, p.current.x, p.current.y, p.type, p.damageClass === 'physical' ? 'physical' : 'special', !!p.isAOE, now);
-        }
-        combatFx.draw(ctx, now, dt);
-        if (anyStatus) {
-          for (const e of ens) {
-            if (e.statusEffect) combatFx.status(ctx, e.id, e.position.x, e.position.y, e.statusEffect.type, now, e.isBoss ? 96 : 64);
-          }
-        }
-        dirty = true;
-      } else if (dirty) {
-        ctx.clearRect(0, 0, W, H);
-        dirty = false;
-      }
-      const sh = combatFx.shakeOffset(now);
-      if (sh.x || sh.y || shaking) {
-        // 캔버스는 StageWrapper 안에 있으니 판 전체를 흔들면 같이 흔들린다.
-        if (stageWrapRef.current) stageWrapRef.current.style.translate = sh.x || sh.y ? `${sh.x}px ${sh.y}px` : '';
-        shaking = !!(sh.x || sh.y);
-      }
-      raf = requestAnimationFrame(frame);
-    };
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
-  }, [stageWrapRef]);
-
-  return (
-    <canvas
-      ref={canvasRef}
-      width={MAP_WIDTH * TILE_SIZE}
-      height={MAP_HEIGHT * TILE_SIZE}
-      // 판(StageWrapper) 안, Konva 무대 바로 위에 겹친다 — 판과 같은 변환·흔들림을 받고, 판의 overflow:hidden 에
-      // 잘려 판 밖(아래 HUD 위)으로 파편·연기가 새어 나오지 않는다. 예전엔 판 바깥 형제로 따로 띄워서
-      // 판 테두리(3px)만큼 어긋났고, 크기가 바뀔 때 판만 0.3초 전환을 타 잠깐 따로 놀았다.
-      style={{ position: 'absolute', top: 0, left: 0, pointerEvents: 'none', zIndex: 2 }}
-    />
-  );
-};
-
-// ─── 보스 글로우 pulse 오버레이 (Canvas 2D) ──────────────────────────────────
-// [수정②] 적당한 강도의 붉은 pulse 글로우 — 너무 과하지 않게 조정
-
-interface BossGlowOverlayProps {
-  enemies: Array<{ id: string; position: { x: number; y: number }; isBoss: boolean }>;
-}
-
-const BossGlowOverlay: React.FC<BossGlowOverlayProps> = ({ enemies }) => {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const animFrameRef = useRef<number | null>(null);
-  const enemiesRef = useRef(enemies);
-  enemiesRef.current = enemies;
-  const startTimeRef = useRef(performance.now());
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const W = MAP_WIDTH * TILE_SIZE;
-    const H = MAP_HEIGHT * TILE_SIZE;
-
-    let dirty = false;
-    const draw = (now: number) => {
-      // 보스가 없으면 지우지도 그리지도 않는다(대부분의 웨이브가 그렇다).
-      let anyBoss = false;
-      for (const enemy of enemiesRef.current) if (enemy.isBoss) { anyBoss = true; break; }
-      if (!anyBoss) {
-        if (dirty) { ctx.clearRect(0, 0, W, H); dirty = false; }
-        animFrameRef.current = requestAnimationFrame(draw);
-        return;
-      }
-      dirty = true;
-      ctx.clearRect(0, 0, W, H);
-
-      const elapsed = (now - startTimeRef.current) / 1000;
-
-      for (const enemy of enemiesRef.current) {
-        if (!enemy.isBoss) continue;
-
-        const cx = enemy.position.x;
-        const cy = enemy.position.y;
-
-        // pulse: 1.6초 주기 사인파, 0~1
-        const pulse = (Math.sin(elapsed * (Math.PI * 2 / 1.6)) + 1) / 2;
-
-        // [수정①] 글로우 반경을 줄임: 38~50px (기존 44~62px)
-        const glowR = 38 + pulse * 12;
-        // [수정①] 투명도도 낮춤: 0.10~0.24 (기존 0.18~0.42)
-        const outerAlpha = 0.05 + pulse * 0.07;
-        const innerAlpha = 0.10 + pulse * 0.08;
-
-        // 외부 넓은 글로우
-        const outerGrad = ctx.createRadialGradient(cx, cy, glowR * 0.25, cx, cy, glowR);
-        outerGrad.addColorStop(0, `rgba(255, 50, 20, ${innerAlpha})`);
-        outerGrad.addColorStop(0.6, `rgba(210, 20, 0, ${outerAlpha})`);
-        outerGrad.addColorStop(1, 'rgba(180, 0, 0, 0)');
-
-        ctx.beginPath();
-        ctx.arc(cx, cy, glowR, 0, Math.PI * 2);
-        ctx.fillStyle = outerGrad;
-        ctx.fill();
-
-        // 내부 코어 글로우 (작고 은은하게)
-        const coreR = 16 + pulse * 5;
-        const coreGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, coreR);
-        coreGrad.addColorStop(0, `rgba(255, 100, 60, ${0.12 + pulse * 0.10})`);
-        coreGrad.addColorStop(1, 'rgba(255, 40, 10, 0)');
-
-        ctx.beginPath();
-        ctx.arc(cx, cy, coreR, 0, Math.PI * 2);
-        ctx.fillStyle = coreGrad;
-        ctx.fill();
-      }
-
-      animFrameRef.current = requestAnimationFrame(draw);
-    };
-
-    animFrameRef.current = requestAnimationFrame(draw);
-    return () => {
-      if (animFrameRef.current !== null) cancelAnimationFrame(animFrameRef.current);
-    };
-  }, []);
-
-  return (
-    <canvas
-      ref={canvasRef}
-      width={MAP_WIDTH * TILE_SIZE}
-      height={MAP_HEIGHT * TILE_SIZE}
-      // 판(StageWrapper) 안에 겹친다 — 연출 캔버스와 같은 이유(판 테두리 3px 어긋남, 화면 흔들림에서 혼자 안 움직임).
-      style={{ position: 'absolute', top: 0, left: 0, pointerEvents: 'none', zIndex: 1 }}
-    />
-  );
-};
-
-// HP 바 컴포넌트
-const HPBar: React.FC<{
-  x: number;
-  y: number;
-  current: number;
-  max: number;
-  width?: number;
-  level?: number;
-}> = ({ x, y, current, max, width = 50, level }) => {
-  const ratio = Math.max(0, Math.min(1, current / max));
-  const color = ratio > 0.5 ? "#2ecc71" : ratio > 0.25 ? "#f39c12" : "#e74c3c";
-
-  return (
-    <>
-      {level !== undefined && (
-        <Text
-          x={x - width / 2 - 28}
-          y={y - 38}
-          text={`Lv.${level}`}
-          fontSize={11}
-          fill="#ffffff"
-          fontStyle="bold"
-          stroke="#000"
-          strokeWidth={0.5}
-          shadowColor="#000"
-          shadowBlur={3}
-          shadowOpacity={0.8}
-        />
-      )}
-      <Rect
-        x={x - width / 2}
-        y={y - 35}
-        width={width}
-        height={6}
-        fill="#2c3e50"
-        stroke="#1a242f"
-        strokeWidth={1}
-      />
-      <Rect
-        x={x - width / 2}
-        y={y - 35}
-        width={width * ratio}
-        height={6}
-        fill={color}
-      />
-    </>
-  );
-};
-
 const AchievementToastDisplay: React.FC = () => {
   const { t } = useTranslation();
   const achievementToast = useGameStore(s => s.achievementToast);
@@ -433,12 +107,12 @@ export const GameCanvas: React.FC = () => {
   /** 게임 루프 effect(마운트 1회)가 최신 번역을 쓰게 — 루프는 언어가 바뀌어도 다시 걸지 않는다. */
   const tRef = useRef(t);
   tRef.current = t;
+  // 적·투사체는 여기서 구독하지 않는다 — BoardView 가 매 프레임 스토어에서 바로 읽어 그린다.
   // [FIX-CANVAS-RERENDER] 새 객체를 만드는 셀렉터를 비교 없이 쓰면 스토어의 **어떤** 값이 바뀌어도(매 프레임 gameTime)
   //   다시 그렸다 — 웨이브 사이 대기 중에도 Konva 트리 전체가 60fps 로 재조정됐다. 필드별 얕은 비교로 감싼다.
-  //   (전투 중엔 enemies·projectiles 가 실제로 매 프레임 바뀌므로 렌더 횟수가 그대로다 — 효과는 대기 중.)
   const {
     pokemonToPlace, setPokemonToPlace, addTower, spendMoney, addMoney,
-    isWaveActive, towers, enemies, projectiles, currentMap, evolutionToast,
+    isWaveActive, currentMap, evolutionToast,
   } = useGameStore(useShallow((state) => ({
     pokemonToPlace: state.pokemonToPlace,
     setPokemonToPlace: state.setPokemonToPlace,
@@ -446,16 +120,13 @@ export const GameCanvas: React.FC = () => {
     spendMoney: state.spendMoney,
     addMoney: state.addMoney,
     isWaveActive: state.isWaveActive,
-    towers: state.towers,
-    enemies: state.enemies,
-    projectiles: state.projectiles,
     currentMap: state.currentMap,
     evolutionToast: state.evolutionToast,
   })));
+  const towers = useSteadyTowers();
 
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
   const [rawMousePos, setRawMousePos] = useState({ x: 0, y: 0 });
-  const [placementImage, setPlacementImage] = useState<HTMLImageElement | null>(null);
   const [canvasScale, setCanvasScale] = useState(1);
   const [stageTop, setStageTop] = useState(16); // 판 위쪽 여백 = 여백의 절반(위아래 균등)
   const [hoveredTower, setHoveredTower] = useState<GamePokemon | null>(null);
@@ -484,30 +155,6 @@ export const GameCanvas: React.FC = () => {
   const stageRef = useRef<any>(null);
   const stageWrapRef = useRef<HTMLDivElement>(null);
 
-  // ── 전투 연출 재렌더 ── 전투 중엔 적·투사체가 매 프레임 바뀌어 어차피 다시 그린다. 마지막 적이 쓰러진
-  //   직후처럼 스토어가 멈췄는데 돌진·넉백이 진행 중이면 스프라이트가 중간 자세로 굳으므로, 그때만 프레임을 민다.
-  const fxNow = performance.now();
-  const lastRenderRef = useRef(fxNow);
-  lastRenderRef.current = fxNow;
-  const [, bumpFx] = useState(0);
-  useEffect(() => {
-    let raf = 0;
-    let wasActive = false;
-    const loop = (now: number) => {
-      // flushSync: 커밋을 이 콜백 안에서 끝내야 Konva 의 다음 프레임 그리기 예약이 걸린다(아래 게임 루프 주석 참고).
-      // wasActive: 연출이 끝난 바로 다음 프레임에 한 번 더 그린다 — 안 그러면 마지막으로 그린 프레임의
-      //   남은 섬광·밀림이 다음 스토어 변경까지(웨이브 사이 내내) 화면에 굳는다.
-      const active = combatFx.active(now);
-      if (active) wasActive = true;
-      if ((active || wasActive) && now - lastRenderRef.current > 12) {
-        flushSync(() => bumpFx(n => (n + 1) & 0xffff));
-        if (!active) wasActive = false;
-      }
-      raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
-  }, []);
   const map = React.useMemo(() => getMapById(currentMap), [currentMap]);
   // 활성 테라 타일(위치는 N웨이브마다 후보 spots 사이로 순환; 쉬는 시간에 미리 이동)
   const activeTera = React.useMemo(
@@ -639,17 +286,6 @@ export const GameCanvas: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (pokemonToPlace?.sprite) {
-      const img = new window.Image();
-      img.src = pokemonToPlace.sprite;
-      img.crossOrigin = "Anonymous";
-      img.onload = () => setPlacementImage(img);
-    } else {
-      setPlacementImage(null);
-    }
-  }, [pokemonToPlace]);
-
-  useEffect(() => {
     if (!map?.backgroundImage) { setMapBgImage(null); return; }
     const img = new window.Image();
     img.src = map.backgroundImage;
@@ -677,9 +313,6 @@ export const GameCanvas: React.FC = () => {
     if (!tw) return;
     setRepositionMode(true);
     setSelectedTowerForReposition(tw);
-    const img = new window.Image();
-    img.src = tw.sprite; img.crossOrigin = "Anonymous";
-    img.onload = () => setPlacementImage(img);
     showToast(t('work.placeHint', { name: tw.displayName }), 'info');
   }, [pendingWorkWithdrawId]);
 
@@ -873,7 +506,6 @@ export const GameCanvas: React.FC = () => {
             return;
           }
           setSelectedTowerForReposition(clicked);
-          const img = new window.Image(); img.src = clicked.sprite; img.crossOrigin = "Anonymous"; img.onload = () => setPlacementImage(img);
         }
       }
       return;
@@ -958,90 +590,36 @@ export const GameCanvas: React.FC = () => {
   // 예전에는 경로와 어긋난 배경 위에 반투명 도로 선을 덧그렸다. 배경이 없을 때만 아래 폴백 타일이 길을 그린다.
   // 생성 파이프라인: assets-src/maps/gen/ (경로를 바꾸면 배경도 다시 만들어야 한다).
 
-  const placementOverlay = React.useMemo(() => {
-    if (!pokemonToPlace && !selectedTowerForReposition) return null;
-    const overlays: React.ReactNode[] = [];
-    for (const key of buildableTileSet) {
-      const [x, y] = key.split('-').map(Number);
-      overlays.push(<Rect key={`overlay-${key}`} x={x*TILE_SIZE} y={y*TILE_SIZE} width={TILE_SIZE} height={TILE_SIZE}
-        fill={validPlacementSet.has(key) ? 'rgba(46,204,113,0.25)' : 'rgba(231,76,60,0.25)'} />);
-    }
-    return overlays;
-  }, [pokemonToPlace, selectedTowerForReposition, buildableTileSet, validPlacementSet]);
-
-  // ─── 테라스탈 타일 (크리스털) ──────────────────────────────────────────────
-  const teraTileNodes = React.useMemo(() => {
-    const tiles = activeTera;
-    if (tiles.length === 0) return null;
-    // 은은하게: 얇은 점선 테두리 + 작은 모서리 결정만.
-    return tiles.map((tile, i) => {
-      const c = typeColor(tile.type);
-      const x0 = tile.x * TILE_SIZE, y0 = tile.y * TILE_SIZE;
-      const gx = x0 + 11, gy = y0 + 11; // 좌상단 모서리 결정
-      return (
-        <Group key={`tera-${i}`}>
-          <Rect x={x0} y={y0} width={TILE_SIZE} height={TILE_SIZE} fill={c} opacity={0.1} cornerRadius={8} />
-          <Rect x={x0 + 1.5} y={y0 + 1.5} width={TILE_SIZE - 3} height={TILE_SIZE - 3}
-            stroke={c} strokeWidth={1.5} cornerRadius={8} opacity={0.6} dash={[4, 4]} />
-          <Line points={[gx, gy - 6, gx + 5, gy, gx, gy + 6, gx - 5, gy]} closed
-            fill={c} stroke="#ffffff" strokeWidth={0.8} opacity={0.9} shadowColor={c} shadowBlur={5} />
-        </Group>
-      );
-    });
-  }, [activeTera]);
-
-  // ─── 프렌들리숍 타일 ───────────────────────────────────────────────────────
-  const shopTileNodes = React.useMemo(() => {
-    const tiles = facility.shopTiles;
-    if (tiles.length === 0) return null;
-    const SHOP = '#e0a030';
-    // 은은하게: 얇은 점선 테두리 + 작은 모서리 🏪. 점유 시에만 상태 라벨.
-    return tiles.map((tile, i) => {
-      const x0 = tile.x * TILE_SIZE, y0 = tile.y * TILE_SIZE;
-      const clerk = towers.find(t => Math.floor(t.position.x / TILE_SIZE) === tile.x && Math.floor(t.position.y / TILE_SIZE) === tile.y);
-      const waves = clerk?.shopWavesHeld ?? 0;
-      const tier = shopTier(waves);
-      const label = !clerk ? '' : tier === 0 ? t('facility.tileWorking', { n: wavesToNextTier(waves) }) : t('facility.tileOpen', { n: tier });
-      return (
-        <Group key={`shop-${i}`}>
-          <Rect x={x0} y={y0} width={TILE_SIZE} height={TILE_SIZE} fill={SHOP} opacity={0.1} cornerRadius={8} />
-          <Rect x={x0 + 1.5} y={y0 + 1.5} width={TILE_SIZE - 3} height={TILE_SIZE - 3}
-            stroke={SHOP} strokeWidth={1.5} cornerRadius={8} opacity={0.6} dash={[4, 4]} />
-          <Text text="🏪" fontSize={14} x={x0 + TILE_SIZE - 19} y={y0 + 3} shadowColor="#000" shadowBlur={3} />
-          {label && (
-            <Text text={label} fontSize={10} x={x0 - 8} y={y0 + TILE_SIZE - 13} width={TILE_SIZE + 16} align="center"
-              fill={tier === 0 ? '#ffb0b0' : '#ffe9b0'} fontStyle="bold" shadowColor="#000" shadowBlur={3} />
-          )}
-        </Group>
-      );
-    });
-  }, [map, towers]);
-
-  // ─── 콘테스트 홀 타일 ──────────────────────────────────────────────────────
-  const contestTileNodes = React.useMemo(() => {
-    const tiles = facility.contestTiles;
-    if (tiles.length === 0) return null;
-    const CON = '#e070b0';
-    return tiles.map((tile, i) => {
-      const x0 = tile.x * TILE_SIZE, y0 = tile.y * TILE_SIZE;
-      const scout = towers.find(t => Math.floor(t.position.x / TILE_SIZE) === tile.x && Math.floor(t.position.y / TILE_SIZE) === tile.y);
-      const waves = scout?.shopWavesHeld ?? 0;
-      const tier = shopTier(waves);
-      const label = !scout ? '' : tier === 0 ? t('facility.tileContestPrep', { n: wavesToNextTier(waves) }) : t('facility.tileContest', { n: tier });
-      return (
-        <Group key={`contest-${i}`}>
-          <Rect x={x0} y={y0} width={TILE_SIZE} height={TILE_SIZE} fill={CON} opacity={0.1} cornerRadius={8} />
-          <Rect x={x0 + 1.5} y={y0 + 1.5} width={TILE_SIZE - 3} height={TILE_SIZE - 3}
-            stroke={CON} strokeWidth={1.5} cornerRadius={8} opacity={0.6} dash={[4, 4]} />
-          <Text text="🎀" fontSize={14} x={x0 + TILE_SIZE - 19} y={y0 + 3} shadowColor="#000" shadowBlur={3} />
-          {label && (
-            <Text text={label} fontSize={10} x={x0 - 8} y={y0 + TILE_SIZE - 13} width={TILE_SIZE + 16} align="center"
-              fill={tier === 0 ? '#ffc0e0' : '#ffd6ec'} fontStyle="bold" shadowColor="#000" shadowBlur={3} />
-          )}
-        </Group>
-      );
-    });
-  }, [map, towers]);
+  // ─── 특수 칸(테라·프렌들리숍·콘테스트 홀)과 배치 상태 → 그림 겹(BoardView)에 넘긴다 ───────────
+  const spots = (tiles: { x: number; y: number }[], working: string, open: string): FacilitySpot[] => tiles.map(tile => {
+    const who = towers.find(tw => Math.floor(tw.position.x / TILE_SIZE) === tile.x && Math.floor(tw.position.y / TILE_SIZE) === tile.y);
+    const waves = who?.shopWavesHeld ?? 0, tier = shopTier(waves);
+    return { x: tile.x, y: tile.y, tier, occupied: !!who, label: !who ? '' : tier === 0 ? t(working, { n: wavesToNextTier(waves) }) : t(open, { n: tier }) };
+  });
+  const moving = pokemonToPlace ?? selectedTowerForReposition;
+  const hoverTile = {
+    x: Math.floor(rawMousePos.x / TILE_SIZE) * TILE_SIZE + TILE_SIZE / 2,
+    y: Math.floor(rawMousePos.y / TILE_SIZE) * TILE_SIZE + TILE_SIZE / 2,
+  };
+  // 포인터가 아직 판에 들어온 적이 없으면 미리보기를 판 밖에 둔다.
+  const ghostTile = rawMousePos.x || rawMousePos.y ? hoverTile : { x: -999, y: -999 };
+  const overlayRef = useRef<BoardOverlay>(null as unknown as BoardOverlay);
+  overlayRef.current = {
+    map, tera: activeTera, typeColor, grid: showGrid,
+    shops: spots(facility.shopTiles, 'facility.tileWorking', 'facility.tileOpen'),
+    contests: spots(facility.contestTiles, 'facility.tileContestPrep', 'facility.tileContest'),
+    selectedId: selectedTowerForReposition?.id ?? null,
+    hovered: moving ? null : hoveredTower,
+    hoverTile: moving ? null : hoverTile,
+    placing: moving ? {
+      valid: validPlacementSet, all: buildableTileSet, sprite: moving.sprite, tile: ghostTile, raw: rawMousePos,
+      // 재배치는 다른 타워가 선 칸도 고를 수 있다(자리 맞바꾸기)
+      ok: isValidPlacement(ghostTile.x, ghostTile.y, selectedTowerForReposition?.id)
+        || (!!selectedTowerForReposition && towers.some(tw => tw.id !== selectedTowerForReposition.id && tw.position.x === ghostTile.x && tw.position.y === ghostTile.y)),
+      range: selectedTowerForReposition?.range ?? 3,
+      price: pokemonToPlace?.originalCost ? `${pokemonToPlace.originalCost}${t('common.money')}` : '',
+    } : null,
+  };
 
   return (
     <CanvasContainer ref={containerRef} onMouseLeave={handleMouseLeave}>
@@ -1126,12 +704,12 @@ export const GameCanvas: React.FC = () => {
         <Stage ref={stageRef} width={MAP_WIDTH * TILE_SIZE} height={MAP_HEIGHT * TILE_SIZE}
           onMouseMove={handleMouseMove} onClick={handleClick} onContextMenu={handleRightClick}
           onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd}>
-          <Layer>
-            {mapBgImage ? (
-              <>
-                <KonvaImage image={mapBgImage} x={0} y={0} width={MAP_WIDTH*TILE_SIZE} height={MAP_HEIGHT*TILE_SIZE} imageSmoothingEnabled={true} />
-              </>
-            ) : (
+          {/* 무대는 클릭·호버·터치를 받는 투명한 판이다. 배경 그림을 못 받았을 때만 칸을 칠해 길을 보여준다. */}
+          {/* 투명 판 하나는 반드시 듣고 있어야 한다 — Konva 는 도형에 닿은 touchstart 에서만 기본 동작을 막는다.
+              없으면 폰에서 탭 한 번 뒤에 브라우저의 가짜 클릭이 또 와서 handleClick 이 두 번 돈다. */}
+          <Layer><Rect width={960} height={640} fill="transparent" /></Layer>
+          <Layer listening={false}>
+            {!mapBgImage && (
               <>
                 {staticTiles}
                 {map && map.paths.map((path, i) => (
@@ -1140,144 +718,9 @@ export const GameCanvas: React.FC = () => {
                 ))}
               </>
             )}
-
-            {/* 타일 격자(설정 「그리드 표시」) — 64px 칸 경계만 가늘고 옅게. 안쪽 선 14+9개를 한 경로로 한 번에 긋는다. */}
-            {showGrid && <TileGrid />}
-
-            {/* 테라스탈 타일 */}
-            {teraTileNodes}
-
-            {/* 프렌들리숍 타일 */}
-            {shopTileNodes}
-
-            {/* 콘테스트 홀 타일 */}
-            {contestTileNodes}
-
-            {placementOverlay}
-
-            {/* 입구 마커 */}
-            {map && map.spawns.map((spawn, idx) => {
-              const cx = Math.max(TILE_SIZE/2, Math.min(MAP_WIDTH*TILE_SIZE-TILE_SIZE/2, spawn.x));
-              const cy = Math.max(TILE_SIZE/2, Math.min(MAP_HEIGHT*TILE_SIZE-TILE_SIZE/2, spawn.y));
-              const fp = map.paths.find(p => Math.abs(p[0].x-spawn.x) < TILE_SIZE*2 && Math.abs(p[0].y-spawn.y) < TILE_SIZE*2);
-              const dir = fp && fp.length > 1 ? { dx: fp[1].x-fp[0].x, dy: fp[1].y-fp[0].y } : { dx: 1, dy: 0 };
-              return (
-                <React.Fragment key={`spawn-${idx}`}>
-                  <Circle x={cx} y={cy} radius={16} fillRadialGradientStartPoint={{x:0,y:0}} fillRadialGradientStartRadius={0}
-                    fillRadialGradientEndPoint={{x:0,y:0}} fillRadialGradientEndRadius={16}
-                    fillRadialGradientColorStops={[0,'#ff6b6b',1,'#c0392b']} stroke="#fff" strokeWidth={2} shadowColor="#e74c3c" shadowBlur={10} />
-                  <Line x={cx} y={cy} points={[-2,-6,4,0,-2,6]} stroke="#fff" strokeWidth={3} lineCap="round" lineJoin="round"
-                    rotation={(Math.atan2(dir.dy, dir.dx) * 180) / Math.PI} />
-                </React.Fragment>
-              );
-            })}
-
-            {/* 출구 마커 */}
-            {map && map.objectives.map((obj, idx) => {
-              const cx = Math.max(TILE_SIZE/2, Math.min(MAP_WIDTH*TILE_SIZE-TILE_SIZE/2, obj.x));
-              const cy = Math.max(TILE_SIZE/2, Math.min(MAP_HEIGHT*TILE_SIZE-TILE_SIZE/2, obj.y));
-              return (
-                <React.Fragment key={`obj-${idx}`}>
-                  <Circle x={cx} y={cy} radius={16} fillRadialGradientStartPoint={{x:0,y:0}} fillRadialGradientStartRadius={0}
-                    fillRadialGradientEndPoint={{x:0,y:0}} fillRadialGradientEndRadius={16}
-                    fillRadialGradientColorStops={[0,'#4facfe',1,'#1b8de8']} stroke="#fff" strokeWidth={2} shadowColor="#00f2fe" shadowBlur={10} />
-                  <Rect x={cx} y={cy} width={10} height={10} offsetX={5} offsetY={5} fill="#fff" rotation={45} cornerRadius={2} />
-                </React.Fragment>
-              );
-            })}
-
-            {/* 타워 */}
-            {towers.map((tower) => (
-              <React.Fragment key={tower.id}>
-                {/* 받침판: 배치된 칸 전체를 회색 반투명 판으로 덮음 (라운드·여백 없이 풀타일) */}
-                <Rect x={tower.position.x - TILE_SIZE / 2} y={tower.position.y - TILE_SIZE / 2} width={TILE_SIZE} height={TILE_SIZE}
-                  fill="rgba(120,124,130,0.42)" />
-                {selectedTowerForReposition?.id === tower.id && (
-                  <Circle x={tower.position.x} y={tower.position.y} radius={40} stroke="#4cafff" strokeWidth={3} dash={[10,5]} opacity={0.8} />
-                )}
-                {(() => {
-                  // 전투 연출: 공격 돌진/반동·피격 넉백. 공격한 쪽을 바라본다(원본 스프라이트는 왼쪽을 봄).
-                  const mo = combatFx.motion(tower.id, fxNow);
-                  const face = combatFx.facing(tower.id) === 1 ? -1 : 1;
-                  // 기절 표시는 쓰러뜨린 공격이 닿을 때까지 미룬다(판정은 이미 났지만, 맞기도 전에 회색이 되지 않게).
-                  const shownFainted = tower.isFainted && !combatFx.faintHeld(tower.id, fxNow);
-                  return <PokemonImage src={tower.sprite} x={tower.position.x + mo.dx} y={tower.position.y + mo.dy}
-                    scaleX={mo.sx * face} scaleY={mo.sy} isFainted={shownFainted} flash={mo.white ? 1 : mo.flash * 0.7} />;
-                })()}
-                <HPBar x={tower.position.x} y={tower.position.y} current={tower.currentHp} max={tower.maxHp} level={tower.level} />
-                {/* 지닌 도구 뱃지(좌하단 이모지) */}
-                {tower.heldItem && (
-                  <Text text={getHeldItem(tower.heldItem)?.icon ?? '🎒'} fontSize={16}
-                    x={tower.position.x - TILE_SIZE / 2 + 1} y={tower.position.y + TILE_SIZE / 2 - 17}
-                    shadowColor="#000" shadowBlur={3} />
-                )}
-                {/* 테라스탈 변환 뱃지(왕관형 결정) — 변환 타입을 한눈에 표시 */}
-                {tower.teraType && (() => {
-                  const c = typeColor(tower.teraType);
-                  const bx = tower.position.x + TILE_SIZE / 2 - 9;
-                  const by = tower.position.y - TILE_SIZE / 2 + 9;
-                  return (
-                    <React.Fragment>
-                      <Circle x={bx} y={by} radius={9} fill="#1a1a22" stroke={c} strokeWidth={1.5} shadowColor={c} shadowBlur={6} />
-                      <Line points={[bx, by - 6, bx + 5, by, bx, by + 6, bx - 5, by]} closed fill={c} stroke="#fff" strokeWidth={0.8} />
-                    </React.Fragment>
-                  );
-                })()}
-              </React.Fragment>
-            ))}
-
-            {/* 적 */}
-            {enemies.map((enemy) => (
-              <React.Fragment key={enemy.id}>
-                {enemy.sprite ? (
-                  (() => {
-                    // 걷는 방향을 바라본다 + 피격 넉백·공격 돌진 + 걷는 출렁임.
-                    //   세로로 걷는 구간에서는 마지막 좌우 방향을 유지한다(예전: 세로 구간마다 왼쪽으로 홱 돌아봤다).
-                    const mo = combatFx.motion(enemy.id, fxNow);
-                    const nxt = enemy.path?.[enemy.pathIndex + 1];
-                    const ddx = nxt ? nxt.x - enemy.position.x : 0;
-                    if (Math.abs(ddx) > 1) combatFx.setFacing(enemy.id, ddx > 0 ? 1 : -1);
-                    const face = combatFx.facing(enemy.id) === 1 ? -1 : 1;
-                    const st = enemy.statusEffect?.type;
-                    const frozen = st === 'freeze' || st === 'sleep';
-                    const bob = frozen ? null : combatFx.walkBob(enemy.id, enemy.position.x, enemy.position.y);
-                    const jx = combatFx.statusJitter(enemy.id, st, fxNow);
-                    return <PokemonImage src={enemy.sprite} x={enemy.position.x + mo.dx + jx} y={enemy.position.y + mo.dy + (bob ? bob.dy : 0)}
-                      scaleX={mo.sx * face} scaleY={mo.sy * (bob ? bob.sy : 1)} isFainted={false} size={enemy.isBoss ? 96 : 64}
-                      flash={mo.white ? 1 : mo.flash * 0.7} />;
-                  })()
-                ) : (
-                  <Circle x={enemy.position.x} y={enemy.position.y} radius={enemy.isBoss ? 32 : 15}
-                    fill={enemy.isBoss ? "#e74c3c" : "#95a5a6"} stroke={enemy.isBoss ? "#ff2020" : "#1a242f"}
-                    strokeWidth={enemy.isBoss ? 4 : 3} shadowColor={enemy.isBoss ? "#ff1010" : undefined}
-                    shadowBlur={enemy.isBoss ? 16 : 0} shadowOpacity={enemy.isBoss ? 0.6 : 0} />
-                )}
-                <HPBar x={enemy.position.x} y={enemy.position.y} current={enemy.hp} max={enemy.maxHp} width={enemy.isBoss ? 70 : 50} />
-              </React.Fragment>
-            ))}
-
-            {/* 데미지 숫자는 연출 캔버스(combatFx.number)가 그린다 — 톡 튀어나와 떠오르고 사라지며, 겹치지 않게 벌어진다.
-                예전 Konva Text 는 외곽선+그림자 때문에 숫자마다 버퍼 캔버스를 한 번씩 더 그렸다. */}
-
-            {/* 배치 모드 */}
-            {pokemonToPlace && (
-              <>
-                <Text x={rawMousePos.x+40} y={rawMousePos.y-40} text={pokemonToPlace.originalCost ? `${pokemonToPlace.originalCost}${t('common.money')}` : ''}
-                  fill="#f39c12" fontSize={18} fontStyle="bold" stroke="black" strokeWidth={2} />
-                <KonvaImage image={placementImage||undefined} x={rawMousePos.x-32} y={rawMousePos.y-32} width={64} height={64} opacity={0.6} imageSmoothingEnabled={false} />
-                <Circle x={mousePos.x} y={mousePos.y} radius={3*TILE_SIZE} stroke="#fff" strokeWidth={2} opacity={0.4} dash={[10,5]} />
-              </>
-            )}
-
-            {selectedTowerForReposition && (
-              <KonvaImage image={placementImage||undefined} x={rawMousePos.x-32} y={rawMousePos.y-32} width={64} height={64} opacity={0.6} imageSmoothingEnabled={false} />
-            )}
           </Layer>
         </Stage>
-        {/* 보스 글로우 pulse — 판 안에서 무대 위(1), 전투 연출(2) 아래 */}
-        <BossGlowOverlay enemies={enemies} />
-        {/* 전투 연출 — 타입별 투사체·피격 폭발·흔들림·숫자·상태이상 */}
-        <CombatFxOverlay projectiles={projectiles} enemies={enemies} stageWrapRef={stageWrapRef} />
+        <BoardView overlay={overlayRef} bg={mapBgImage} scale={canvasScale} stageWrapRef={stageWrapRef} />
         <AchievementToastDisplay />
       </StageWrapper>
 

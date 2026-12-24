@@ -5,8 +5,8 @@ import { resolve } from 'node:path';
 
 export const ROOT = resolve(import.meta.dirname, '../..');
 export const CLIENT = ROOT;
-/** Everything the pipeline writes (outside the repo: the sibling folder games-post). */
-export const OUT = resolve(ROOT, '../games-post/pokemon-aegis/work');
+/** Everything the pipeline writes (outside the repo: the sibling folder games-post; REELS_OUT=<folder> keeps earlier takes untouched). */
+export const OUT = process.env.REELS_OUT ? resolve(process.env.REELS_OUT) : resolve(ROOT, '../games-post/pokemon-aegis/work');
 export const FPS = 30;
 export const PORT = 5301;
 /** '16:9w' = the wide capture for the vertical cut: desktop layout at 1920x1080 CSS px, drawn at 1.5x (2880x1620 frames) so a 9:16 crop stays sharp. */

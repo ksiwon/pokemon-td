@@ -129,7 +129,7 @@ export const StoryEnding: React.FC<StoryEndingProps> = ({ chapter, onComplete })
 
       {/* 스킵 버튼 */}
       <SkipBtn onClick={e => { e.stopPropagation(); onComplete(); }}>
-        SKIP ▶
+        {t('storyUI.skip')} ▶
       </SkipBtn>
 
       {/* 캐릭터 스프라이트 */}

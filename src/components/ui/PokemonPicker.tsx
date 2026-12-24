@@ -1,6 +1,7 @@
 // src/components/ui/PokemonPicker.tsx
 
 import React, { useState, useEffect } from 'react';
+import { LiveSprite } from '../shared/LiveSprite';
 import styled from 'styled-components';
 import { media, lMedia } from '../../utils/responsive.utils';
 import { useTranslation } from '../../i18n';
@@ -161,6 +162,8 @@ export const PokemonPicker: React.FC<{ onClose: () => void; storyHeroPool?: numb
       }));
 
       setChoices(withCostAndRarityAndGender);
+      // 고를 때 쓸 기술 정보를 미리 받아 둔다 — 카드를 누른 뒤 창이 잠깐 멈춰 있던 것. 실패해도 고를 때 다시 받는다.
+      for (const p of data) void pickUsableMove(p).catch(() => {});
     } catch (e) {
       console.error('[PokemonPicker] 포켓몬 후보 로드 실패', e);
       setChoices([]);
@@ -412,7 +415,7 @@ const Card = styled.div<{ $rarityColor: string }>`
   ${lMedia.phone}  { max-width: 180px; padding: ${SP.sm}; }
 `;
 
-const Sprite = styled.img`
+const Sprite = styled(LiveSprite)`
   width: 120px;
   height: 120px;
   margin: 0 auto ${SP.sm};

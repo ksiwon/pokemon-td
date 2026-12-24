@@ -30,6 +30,10 @@ export const makeAIPlayerId = (difficulty: AIDifficulty): string =>
 export const makeSubstituteId = (): string =>
   `${AI_ID_PREFIX}medium${SUB_MARK}${Date.now().toString(36)}_${rand()}`;
 
+/** 화면에 보일 이름 — 저장된 이름 「AI 2 (medium)」의 난이도 코드를 보는 사람의 말로 바꾼다. */
+export const seatName = (name: string | undefined, t: (key: string) => string): string =>
+  (name ?? '').replace(/^(AI \d+) \((easy|medium|hard)\)$/, (_, who, d) => `${who} · ${t(`multiMode.diff.${d}`)}`);
+
 /** id 에 박힌 난이도. 모르는 꼴이면 '보통'. */
 export function aiDifficultyFromId(userId: string): AIDifficulty {
   const m = /^ai_(easy|medium|hard)_/.exec(userId);

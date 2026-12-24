@@ -101,8 +101,8 @@ const singleSections = (): Section[] => [
     rows: [
       { k: 'docs.single.enemyCount', v: '5 + 1.5W' },
       { k: 'docs.single.enemyScale', v: '1.07 ^ (W−1)' },
-      { k: 'docs.single.storyScale', v: '1.08 ^ (W−1)' },
-      { k: 'docs.single.diffMult',   v: '0.4 / 0.55 / 0.7 / 0.85 / 1.0' },
+      { k: 'docs.single.storyScale', v: '1.07 ^ (W−1)' },
+      { k: 'docs.single.diffMult',   v: '0.4 / 0.55 / 0.7 / 0.85 / 0.85' },
       { k: 'docs.single.boss',       v: '×4 · ×2' },
       { k: 'docs.single.bossLife',   v: '−3' },
     ],

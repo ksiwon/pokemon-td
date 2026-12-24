@@ -42,6 +42,7 @@ import { useGameStore } from "../../store/gameStore";
 import { useShallow } from "zustand/react/shallow";
 import { GameManager } from "../../game/GameManager";
 import { facilityTilesOfMap } from "../../utils/facility.utils";
+import { mapThumbnailById } from "../../data/maps";
 import { shopTier } from "../../data/heldItems";
 import { WaveSystem } from "../../game/WaveSystem";
 import { multiplayerService } from "../../services/MultiplayerService";
@@ -53,6 +54,8 @@ import { WaveEndPicker } from "../modals/WaveEndPicker";
 import { Wave50ClearModal } from "../modals/Wave50ClearModal";
 import { StoryEnding } from "../story/StoryEnding";
 import { BossCutIn } from "./BossCutIn";
+import { WaveBanner } from "./WaveBanner";
+import { useSteadyTowers } from "../../hooks/useSteadyTowers";
 import { storyProgressService } from "../../services/StoryProgressService";
 import { achievementService } from "../../services/AchievementService";
 import { AEGIS_STORY_CHAPTERS } from "../../data/storyChapters";
@@ -225,7 +228,7 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
 
   // ── Game store ────────────────────────────────────────────────
   const {
-    money, lives, wave, isWaveActive, towers, gameSpeed,
+    money, lives, wave, isWaveActive, gameSpeed,
     timeOfDay, gameTime, skillChoiceQueue, waveEndItemPick, wave50Clear, storyClear, gameOver,
     nextWave, spendMoney, currentMap, evolutionConfirmQueue, clerkOrScoutPromptQueue,
   // [FIX-IDLE] useShallow — 객체 셀렉터는 호출마다 새 객체라, 얕은 비교가 없으면 스토어가 조금만 바뀌어도
@@ -237,10 +240,9 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
     lives:          s.lives,
     wave:           s.wave,
     isWaveActive:   s.isWaveActive,
-    towers:         s.towers,
     gameSpeed:      s.gameSpeed,
     timeOfDay:      s.timeOfDay,
-    gameTime:       s.gameTime,
+    gameTime:       Math.floor(s.gameTime / 1000) * 1000, // 시계는 초 단위 — ms 로 구독하면 매 프레임 다시 그린다
     skillChoiceQueue: s.skillChoiceQueue,
     waveEndItemPick:  s.waveEndItemPick,
     wave50Clear:      s.wave50Clear,
@@ -251,6 +253,7 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
     evolutionConfirmQueue: s.evolutionConfirmQueue || EMPTY_QUEUE,
     clerkOrScoutPromptQueue: s.clerkOrScoutPromptQueue || EMPTY_QUEUE,
   })));
+  const towers = useSteadyTowers();
   const setSpeed = useGameStore(s => s.setGameSpeed);
   const setManageTowerId = useGameStore(s => s.setManageTowerId);
 
@@ -1039,6 +1042,7 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
   const centerPanel = (
         <CenterPanel>
           <GameCanvas />
+          <WaveBanner />
           {!isMultiplayer && userPaused && !gameOver && (
             <PausedBanner role="status">{pauseText.pause}</PausedBanner>
           )}
@@ -1081,7 +1085,10 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
         </TopBar>
 
         {/* ▌CENTER: 맵 */}
-        <StageCell>{centerPanel}</StageCell>
+        <StageCell>
+          <Backdrop aria-hidden style={{ backgroundImage: `url(${mapThumbnailById(currentMap)})` }} />
+          {centerPanel}
+        </StageCell>
 
         {/* ▌RIGHT: 상점 + 액션 버튼 */}
         <RightPanel>
@@ -1505,6 +1512,12 @@ const StageCell = styled.div`
   overflow: hidden;
   container-type: size;
   display: flex; align-items: center; justify-content: center;
+`;
+/** 판 둘레의 빈 곳 — 같은 맵의 작은 그림을 크게 깔고 어둡게 눌러, 판이 허공에 떠 있지 않게 한다. */
+const Backdrop = styled.div`
+  position: absolute; inset: 0; pointer-events: none;
+  background-size: cover; background-position: center; image-rendering: pixelated;
+  filter: brightness(0.32) saturate(0.7);
 `;
 
 // ── Right Panel ───────────────────────────────────────────────────

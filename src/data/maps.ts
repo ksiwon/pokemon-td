@@ -13,7 +13,7 @@ export const MAPS: MapData[] = [
     difficulty: "easiest",
     description: "폭이 1줄(실제 3칸)인 기본 맵입니다. 화력 집중이 용이합니다.",
     backgroundType: "grass",
-    backgroundImage: "/images/maps/easiest_straight-v3.webp",
+    backgroundImage: "/images/maps/easiest_straight-v4.svg",
     teraTiles: [
       { type: "fire", spots: [{ x: 5, y: 3 }, { x: 9, y: 3 }, { x: 3, y: 5 }] },
       { type: "water", spots: [{ x: 10, y: 5 }, { x: 11, y: 6 }, { x: 6, y: 5 }] }, // (12,3)은 출구 금지 구역이라 놓을 수 없었다
@@ -35,7 +35,7 @@ export const MAPS: MapData[] = [
     difficulty: "easy",
     description: "맵 외곽을 순환합니다. 타워를 배치할 내부 공간이 한정됩니다.",
     backgroundType: "grass",
-    backgroundImage: "/images/maps/easy_loop-v3.webp",
+    backgroundImage: "/images/maps/easy_loop-v4.svg",
     teraTiles: [{ type: "water", spots: [{ x: 7, y: 2 }, { x: 9, y: 2 }, { x: 4, y: 7 }] }],
     spawns: [{ x: -T, y: 1.5 * T }],
     objectives: [{ x: -T, y: 3.5 * T }], // 스폰 바로 아래가 골인
@@ -59,7 +59,7 @@ export const MAPS: MapData[] = [
     description:
       "기본 경로는 매우 깁니다. 중앙에 타워를 배치해 적의 경로를 바꾸세요.",
     backgroundType: "water",
-    backgroundImage: "/images/maps/extreme_aggro_shortcut-v3.webp",
+    backgroundImage: "/images/maps/extreme_aggro_shortcut-v4.svg",
     teraTiles: [{ type: "electric", spots: [{ x: 6, y: 7 }, { x: 8, y: 7 }, { x: 11, y: 4 }] }],
     spawns: [{ x: -T, y: 1.5 * T }],
     objectives: [{ x: 16 * T, y: 1.5 * T }],
@@ -84,7 +84,7 @@ export const MAPS: MapData[] = [
     difficulty: "medium",
     description: "경로가 길게 굽이쳐, 타워가 공격할 수 있는 시간이 깁니다.",
     backgroundType: "cave",
-    backgroundImage: "/images/maps/medium_multi_s-v3.webp",
+    backgroundImage: "/images/maps/medium_multi_s-v4.svg",
     teraTiles: [{ type: "ground", spots: [{ x: 7, y: 4 }, { x: 4, y: 2 }, { x: 10, y: 4 }] }],
     spawns: [{ x: -T, y: 1.5 * T }],
     objectives: [{ x: 16 * T, y: 8.5 * T }],
@@ -109,7 +109,7 @@ export const MAPS: MapData[] = [
     difficulty: "medium",
     description: "두 갈래의 길이 중앙에서 합쳐집니다. 초반 방어가 중요합니다.",
     backgroundType: "desert",
-    backgroundImage: "/images/maps/medium_merge-v3.webp",
+    backgroundImage: "/images/maps/medium_merge-v4.svg",
     teraTiles: [{ type: "water", spots: [{ x: 9, y: 3 }, { x: 4, y: 3 }, { x: 9, y: 5 }] }], // (3,3)은 입구 금지 구역이라 놓을 수 없었다
     spawns: [
       { x: -T, y: 2.5 * T },
@@ -139,7 +139,7 @@ export const MAPS: MapData[] = [
     difficulty: "hard",
     description: "중앙의 넓은 통로(폭 3칸)로 적이 지나갑니다. 딜로스에 주의하세요.",
     backgroundType: "grass",
-    backgroundImage: "/images/maps/hard_straight_wide-v3.webp",
+    backgroundImage: "/images/maps/hard_straight_wide-v4.svg",
     teraTiles: [
       { type: "fire", spots: [{ x: 8, y: 2 }, { x: 4, y: 2 }, { x: 11, y: 2 }] },
       { type: "grass", spots: [{ x: 8, y: 6 }, { x: 4, y: 6 }, { x: 11, y: 6 }] },
@@ -177,7 +177,7 @@ export const MAPS: MapData[] = [
     difficulty: "hard",
     description: "두 경로가 완전히 분리되어, 양쪽을 따로 방어해야 합니다.",
     backgroundType: "snow",
-    backgroundImage: "/images/maps/hard_dual_path-v3.webp",
+    backgroundImage: "/images/maps/hard_dual_path-v4.svg",
     teraTiles: [
       { type: "fire", spots: [{ x: 8, y: 2 }, { x: 4, y: 2 }, { x: 11, y: 2 }] },
       { type: "ice", spots: [{ x: 8, y: 7 }, { x: 4, y: 7 }, { x: 11, y: 7 }] },
@@ -209,7 +209,7 @@ export const MAPS: MapData[] = [
     difficulty: "expert",
     description: "네 방향에서 적들이 생성되어 중앙으로 돌격합니다.",
     backgroundType: "cave",
-    backgroundImage: "/images/maps/extreme_central-v3.webp",
+    backgroundImage: "/images/maps/extreme_central-v4.svg",
     teraTiles: [
       { type: "fighting", spots: [{ x: 5, y: 3 }, { x: 3, y: 5 }, { x: 11, y: 5 }] },
       { type: "fighting", spots: [{ x: 9, y: 5 }, { x: 11, y: 3 }, { x: 5, y: 5 }] },
@@ -319,12 +319,11 @@ const farthestTilesFromPath = (map: MapData, n: number): { x: number; y: number 
 };
 
 /**
- * 맵 카드용 썸네일 경로. 배경 원본(1920w, ~150KB)을 카드에 그대로 쓰면
- * 맵 선택 화면 한 번 여는 데 8장 = 1.2MB가 나간다. 480w 썸네일(~13KB)로 대체.
- * (배경/썸네일은 같은 파일명, 폴더만 thumbs/ 로 다르다)
+ * 맵 카드용 그림 경로. 배경이 SVG(압축 11~26KB)라 썸네일을 따로 두지 않고 같은 파일을 쓴다 —
+ * 한 번 받으면 카드·게임·바깥 배경이 함께 쓴다.
  */
 export const mapThumbnail = (map?: MapData): string =>
-  map?.backgroundImage ? map.backgroundImage.replace('/maps/', '/maps/thumbs/') : '';
+  map?.backgroundImage ?? '';
 
 /**
  * id로 썸네일 경로 얻기(스토리 챕터 카드·멀티 로비 방 목록처럼 MapData가 아니라

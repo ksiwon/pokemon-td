@@ -46,6 +46,20 @@ type PatchNote = {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    id: 'v3_6', version: 'v3.6', date: '2026-12-25',
+    items: [
+      { kind: 'added',   key: 'sprites' },
+      { kind: 'changed', key: 'maps' },
+      { kind: 'added',   key: 'dayNight' },
+      { kind: 'changed', key: 'fx' },
+      { kind: 'changed', key: 'plates' },
+      { kind: 'changed', key: 'arena' },
+      { kind: 'changed', key: 'expert' },
+      { kind: 'changed', key: 'story' },
+      { kind: 'changed', key: 'perf' },
+    ],
+  },
+  {
     id: 'v3_4', version: 'v3.4', date: '2026-12-05',
     items: [
       { kind: 'changed', key: 'menu' },

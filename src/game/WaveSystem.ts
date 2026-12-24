@@ -11,28 +11,30 @@ interface WaveMult { hp: number; attack: number; reward: number }
 
 const DIFFICULTY_MULTIPLIERS: Record<string, WaveMult> = {
   // [BALANCE] reward: medium=1.0 기준 난이도당 0.1씩 차등 → 고난도에 골드 이득을 줘 선택 이유 부여.
-  // [BALANCE 확정 2026-07-12] hp/attack 사다리 0.4~1.0(0.15step): 하단 강화·상단 완화·
+  // [BALANCE 확정 2026-07-12] hp/attack 사다리 0.4~0.85(0.15step): 하단 강화·상단 완화·
   //   medium(0.7) 앵커. 적 지수 1.07과 조합 — 목표 판당 승률 99/80/50/20/1%.
   //   상세·실험 이력: docs/BALANCE.md
   easiest: { hp: 0.4,  attack: 0.4,  reward: 0.8 },
   easy:    { hp: 0.55, attack: 0.55, reward: 0.9 },
   medium:  { hp: 0.7,  attack: 0.7,  reward: 1.0 }, // maps.ts 'medium' 대응
   hard:    { hp: 0.85, attack: 0.85, reward: 1.1 },
-  expert:  { hp: 1.0,  attack: 1.0,  reward: 1.2 },
+  // [BALANCE 2026-12-25] 1.0 → 0.85(어려움과 같게). 전문가 맵(중앙 제단)은 네 갈래 동시 스폰·짧은 길만으로
+  //   이미 가장 어렵고, 1.0 에서는 클리어한 사람이 없었다. 비교표: docs/BALANCE.md §2
+  expert:  { hp: 0.85, attack: 0.85, reward: 1.2 },
 };
 
 // ─── 스토리 모드 챕터별 난이도 배율 ────────────────────────────────────────────
-// 30웨이브 기준. 후반 체감 난이도가 과해 곡선을 완만하게 낮춤(상한 1.0).
-// 실효 난이도 = 챕터배율 × 1.08^(wave-1). ch8 wave30 ≈ 1.0×9.3 = 9.3x.
-const STORY_CHAPTER_MULTIPLIERS: Record<number, WaveMult> = {
-  1: { hp: 0.60, attack: 0.60, reward: 1.0 },
-  2: { hp: 0.60, attack: 0.60, reward: 1.0 },
-  3: { hp: 0.70, attack: 0.70, reward: 1.0 },
-  4: { hp: 0.70, attack: 0.70, reward: 1.0 },
-  5: { hp: 0.80, attack: 0.80, reward: 1.0 },
-  6: { hp: 0.80, attack: 0.80, reward: 1.0 },
-  7: { hp: 0.90, attack: 0.90, reward: 1.0 },
-  8: { hp: 0.90, attack: 0.90, reward: 1.0 },
+// 30웨이브 기준. 같은 맵의 싱글보다 낮게 둔다 — 1장만 같다(사용자 확정 2026-12-25).
+// 실효 난이도 = 챕터배율 × 1.07^(wave-1) (싱글과 같은 곡선). 비교표: docs/BALANCE.md
+export const STORY_CHAPTER_MULTIPLIERS: Record<number, WaveMult> = {
+  1: { hp: 0.40, attack: 0.40, reward: 1.0 }, // 싱글 0.4
+  2: { hp: 0.50, attack: 0.50, reward: 1.0 }, // 0.55
+  3: { hp: 0.60, attack: 0.60, reward: 1.0 }, // 0.7
+  4: { hp: 0.60, attack: 0.60, reward: 1.0 }, // 0.7
+  5: { hp: 0.60, attack: 0.60, reward: 1.0 }, // 0.7
+  6: { hp: 0.70, attack: 0.70, reward: 1.0 }, // 0.85
+  7: { hp: 0.70, attack: 0.70, reward: 1.0 }, // 0.85
+  8: { hp: 0.70, attack: 0.70, reward: 1.0 }, // 0.85
 };
 
 // 웨이브별 종족값 범위 (스폰 포켓몬 강도 조절)
@@ -232,8 +234,8 @@ export class WaveSystem {
     // 지수적 스케일링 — 모드 분기 (확정 근거·실험 이력: docs/BALANCE.md).
     // [BALANCE 확정 2026-07-12] 싱글/멀티 1.07: 타워 +5%/레벨보다 약간 가파르게 —
     //   사탕·시너지·도구·테라·스왑으로 벌충 가능한 기울기. w50: 27.5x(×0.7=19.2x).
-    // 스토리 모드는 원 곡선(1.08) 유지 — 챕터 밸런스가 1.08 기준으로 튜닝됨.
-    const waveMultiplier = Math.pow(storyChapterNumber !== null ? 1.08 : 1.07, wave - 1);
+    // 스토리도 같은 곡선을 쓴다(예전 1.08 — 30웨이브에서 싱글보다 31% 강했다).
+    const waveMultiplier = Math.pow(1.07, wave - 1);
 
     const baseHp = base.hp * waveMultiplier * mult.hp;
     const baseAttack = base.attack * waveMultiplier * mult.attack;

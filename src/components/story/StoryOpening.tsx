@@ -203,7 +203,7 @@ export const StoryOpening: React.FC<StoryOpeningProps> = ({
       </TopInfo>
 
       <SkipBtn onClick={e => { e.stopPropagation(); onSkip(); }}>
-        SKIP ▶
+        {t('storyUI.skip')} ▶
       </SkipBtn>
 
       {/* ── 타이틀 페이즈 ── */}

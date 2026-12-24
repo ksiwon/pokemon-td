@@ -36,6 +36,8 @@ npm run sim:report     # 5) sim/reports/current/balance-compare.md 에 전후 �
 | `sim:2p:rtdb` | 가짜 RTDB가 실제 RTDB 규칙을 지키는지 (상위 결론의 전제) | — |
 | `sim:2p:lobby` | 방 생성/참가/시작/퇴장 수명주기 | — |
 | `sim:2p:wire` | 보드가 Firebase를 왕복할 때 무엇이 사라지는가 | `multi-2p-wire.md` |
+| `vitest run … sim/single/effects.sim.ts` | 화면에 적힌 시너지·테라·도구·특성 배율이 싱글 엔진에서 그대로 나오는가 | 콘솔 |
+| `sim:gimmick` | 기믹을 다 갖춘 팀이 웨이브마다 잃는 목숨 — 맵·배율·기믹별 비교(파일 머리말의 `SIM_GIMMICK=` 참고) | 콘솔 |
 | `sim:report` | 위 지표들을 baseline과 전후 비교 | `balance-compare.md` |
 
 환경변수로 규모 조절: `SIM_SEEDS`(싱글 시드 수), `SIM_MAPS`, `SIM_PERSONAS`,

@@ -17,6 +17,7 @@ import React, { useMemo } from 'react';
 import styled, { css, keyframes } from 'styled-components';
 import { C, FONT, SP, SCALE } from '../../styles/tokens';
 import { backdrop, LANDING_MAP, pixelBold, shadowLg } from '../../styles/pixel';
+import { LiveSprite } from './LiveSprite';
 import { media, lMedia } from '../../utils/responsive.utils';
 
 /** PokeAPI 도트 스프라이트(정면, 96×96). 게임 안에서 쓰는 것과 같은 그림이다. */
@@ -84,7 +85,7 @@ export const SpriteParade = ({ count = 7, anchor = 'viewport', className }: Para
           }}
           $loop={LOOP}
         >
-          <img src={frontSprite(id)} alt="" width={SPRITE} height={SPRITE} draggable={false} loading="lazy" />
+          <LiveSprite src={frontSprite(id)} style={{ width: SPRITE, height: SPRITE }} />
         </Walker>
       ))}
     </Lane>
@@ -112,7 +113,6 @@ const Walker = styled.div<{ $loop: number }>`
   position: absolute; bottom: 0;
   width: ${SPRITE}px; height: ${SPRITE}px;
   margin-left: -${SPRITE / 2}px;
-  img { display: block; image-rendering: pixelated; }
 
   @media (prefers-reduced-motion: no-preference) {
     /* 걸을 때는 오른쪽 밖에서 출발한다(서 있을 자리 left 는 무시) */
@@ -133,7 +133,7 @@ const Walker = styled.div<{ $loop: number }>`
  */
 export const SpritePortrait = ({ id, size = 'lg', className }: { id: number; size?: 'sm' | 'md' | 'lg'; className?: string }) => (
   <Portrait $size={size} className={className} aria-hidden>
-    <img src={frontSprite(id)} alt="" width={SPRITE} height={SPRITE} draggable={false} loading="lazy" />
+    <LiveSprite center src={frontSprite(id)} style={{ width: SPRITE, height: SPRITE }} />
   </Portrait>
 );
 
@@ -146,12 +146,10 @@ const Portrait = styled.span<{ $size: 'sm' | 'md' | 'lg' }>`
   background: ${C.panelSunk};
   border: ${SCALE}px solid ${C.ink};
   box-shadow: inset 0 ${SCALE}px 0 ${C.ink};
-  img {
+  > span {
     position: absolute; left: 50%; top: 50%;
     /* 테두리 안쪽 기준 가운데. 스프라이트는 아래쪽에 서 있으므로 살짝 올려 잡는다. */
     margin: -${SPRITE / 2 + SCALE}px 0 0 -${SPRITE / 2}px;
-    image-rendering: pixelated;
-    max-width: none;
   }
 `;
 

@@ -28,7 +28,7 @@ const ws = WaveSystem.getInstance();
 const singlePathMap = MAPS.find(m => m.paths.length === 1)!;
 const expertMap = MAPS.find(m => m.difficulty === 'expert')!;
 /** WaveSystem.DIFFICULTY_MULTIPLIERS 와 같은 값 — 표가 바뀌면 이 테스트가 먼저 알려 준다. */
-const DIFF_MULT: Record<string, number> = { easiest: 0.4, easy: 0.55, medium: 0.7, hard: 0.85, expert: 1.0 };
+const DIFF_MULT: Record<string, number> = { easiest: 0.4, easy: 0.55, medium: 0.7, hard: 0.85, expert: 0.85 };
 
 async function freshGame(mapId: string) {
   store().reset();

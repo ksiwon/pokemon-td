@@ -21,7 +21,7 @@ import {
   Antenna, HelpCircle, MapPin, Dog, Bone, Ghost, Glasses, Search, Shell,
   Beef, Syringe, Baby, Mountain, HardHat, Sprout, TreePine, TrendingUp,
   Landmark, Puzzle, Flower, Flower2, Hand, Cherry, Volume2,
-  Sandwich, Snowflake, Egg, Candy, Tornado, type LucideIcon,
+  Sandwich, Snowflake, Egg, Candy, Tornado, createLucideIcon, type LucideIcon,
 } from "lucide-react";
 import { C as T } from "../../styles/tokens";
 
@@ -57,6 +57,15 @@ const C = {
 
 type Entry = [LucideIcon, string];
 
+// lucide 의 메달은 가운데 숫자가 늘 "1"이라 은·동메달에 쓰면 1등이 셋으로 읽힌다 — 같은 리본에 숫자만 바꾼다.
+const medal = (name: string, digit: string) => createLucideIcon(name, [
+  ["path", { d: "M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15", key: "r" }],
+  ["path", { d: "M11 12 5.12 2.2", key: "a" }], ["path", { d: "m13 12 5.88-9.8", key: "b" }], ["path", { d: "M8 7h8", key: "c" }],
+  ["circle", { cx: "12", cy: "17", r: "5", key: "o" }], ["path", { d: digit, strokeWidth: "1.5", key: "n" }],
+]);
+const Medal2 = medal("Medal2", "M10.6 15.6a1.4 1.2 0 0 1 2.8 0c0 1-2.8 1.8-2.8 3.2h2.9");
+const Medal3 = medal("Medal3", "M10.6 15h2.7l-1.5 1.6a1.2 1.15 0 1 1-1.3 1.8");
+
 export const EMOJI_TO_LUCIDE: Record<string, Entry> = {
   "🏆": [Trophy, C.gold], "⚔": [Swords, C.steel], "⚔️": [Swords, C.steel],
   "🗡": [Sword, C.steel], "🗡️": [Sword, C.steel],
@@ -68,7 +77,7 @@ export const EMOJI_TO_LUCIDE: Record<string, Entry> = {
   "⚙": [Settings, C.gray], "⚙️": [Settings, C.gray],
   "🏪": [Store, C.orange], "🛒": [ShoppingCart, C.orange], "🛍": [ShoppingBag, C.gold], "🛍️": [ShoppingBag, C.gold], "🌊": [Waves, C.blue],
   "🔄": [RefreshCw, C.blue], "🔃": [RefreshCcw, C.blue],
-  "🥈": [Medal, C.silver], "🥉": [Medal, C.bronze], "🥇": [Medal, C.gold],
+  "🥈": [Medal2, C.silver], "🥉": [Medal3, C.bronze], "🥇": [Medal, C.gold],
   "🏅": [Medal, C.gold], "⭐": [Star, C.gold], "★": [Star, C.gold],
   "🌑": [Moon, C.indigo], "👑": [Crown, C.gold], "🔥": [Flame, C.orange],
   "🧬": [Dna, C.teal], "💀": [Skull, C.steel], "☠": [Skull, C.steel], "☠️": [Skull, C.steel],

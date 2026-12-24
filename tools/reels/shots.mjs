@@ -24,13 +24,14 @@ const levelAll = (api, n, keep = {}) => api.store((s, S, a) => {
   return S.towers().map((t) => `${t.name}${t.lv}`).join(' ');
 }, { n, keep });
 const setWave = (api, wave, money = 3000) => api.store((s, S, a) => { S.set({ wave: a.wave, money: a.money }); return a.wave; }, { wave, money });
-const startWave = (api) => api.click('웨이브 시작', { after: 300 });
+/** starting a wave flips day and night (v3.6 draws both) — put the shot's own time back; snow and the boss play at night */
+const startWave = async (api, time = api.shot.time ?? 'day') => { await api.click('웨이브 시작', { after: 300 }); await api.store((s, S, t) => { S.set({ timeOfDay: t }); }, time); };
 const enemies = (n) => `(() => (window.__stage?.store().enemies.length ?? 0) >= ${n})()`;
 const bossOn = `(() => !!window.__stage?.store().enemies.some((e) => e.isBoss))()`;
 const placeAll = async (api, team, spots) => {
   for (let i = 0; i < team.length; i++) await api.place(team[i], ...spots[i]);
   const n = await api.store((s) => s.towers.length);
-  if (n < team.length) console.log(`  ⚠ ${api.shot.id}: ${n} of ${team.length} placed`);
+  if (n < team.length) console.log(`  ⚠ ${api.shot.id}: ${n} of ${team.length} placed`, JSON.stringify(spots), await api.store((s) => s.towers.map((t) => [Math.floor(t.position.x / 64), Math.floor(t.position.y / 64)])));
   await api.page.evaluate(() => window.__stage.tough());
 };
 /** remaining walking distance (css px at 64/tile) of the first boss to the objective, as an in-page expression */
@@ -48,7 +49,8 @@ const battle = ({ map, team, spots, wave, lv = 30, busy = 12, after = 1.5, evolv
     await setWave(api, wave);
     await startWave(api);
   },
-  async pre(api) { await api.skipUntil(enemies(busy), 60); await api.skip(after); },
+  // a wave that ends before the board fills would film the wave-clear card instead of the fight
+  async pre(api) { if (!await api.skipUntil(enemies(busy), 60, 3)) throw new Error(`${api.shot.id}: never ${busy} enemies on the board`); await api.skip(after); },
 });
 
 const MAPS = {
@@ -162,7 +164,7 @@ export const SHOTS = [
   // ── S: the TFT shop — open the three-card picker, reroll, take the fourth fire type, put it down: 불꽃 (3) → 불꽃 (4) lights up
   // (type synergies step at 2 · 4 · 6). TFT PvE mode (its own bar: R0 · 라이벌). The whole screen at 1.5× so the edit can zoom.
   {
-    id: 's-shop', cue: 'S', dur: 6.2, quiet: true, loadMs: 3500,
+    id: 's-shop', cue: 'S', dur: 6.8, quiet: true, loadMs: 3500,
     async setup(api) {
       await api.boot(); await api.click('타워디펜스 X TFT PvE', { after: 2500 });
       await api.click('게임 시작', { after: 500 });
@@ -181,7 +183,9 @@ export const SHOTS = [
       { at: 1.45, to: (api) => api.at('리롤', { exact: false }), dur: 0.4, click: true, hold: 1200 },
       { at: 2.55, to: (api) => api.at(SHOP.pickName, { exact: true }), dur: 0.4, click: true, hold: 900 },
       { at: 3.3, to: (api) => api.tile(...SHOP.drop), dur: 0.45, click: true, hold: 400 },
-      { at: 4.4, to: (api) => api.at('불꽃 (4)', { exact: false }), dur: 0.4, click: true, hold: 600 },
+      // the hand leaves after the drop and comes back from the next tile: crossing 가디 flashed its info card for two frames
+      { at: 3.95, hide: true },
+      { at: 4.4, fresh: true, from: [600, 560], to: (api) => api.at('불꽃 (4)', { exact: false }), dur: 0.4, click: true, hold: 600 },
     ],
     h: { dsf: 1.5 },
   },
@@ -195,8 +199,9 @@ export const SHOTS = [
       await api.page.waitForURL(/\/game$/, { timeout: 180000 }); await api.sleep(3000);
       await api.stage();
       const g = (await api.page.evaluate(() => window.__stage.grid())).rows;
-      const spots = []; for (let y = 0; y < 10; y++) for (let x = 0; x < 15; x++) if (g[y][x] === '.' && (g[y - 1]?.[x] === '#' || g[y + 1]?.[x] === '#')) spots.push([x, y]);
-      await placeAll(api, TEAM.tft, [0, 3, 6, 9, 12, 15].map((i) => spots[Math.min(spots.length - 1, i * 2)]));
+      const free = new Set(await api.page.evaluate(async () => { const m = await import('/src/data/maps.ts'); return m.getBuildableTiles(m.getMapById(window.__stage.store().currentMap)).map((q) => `${q.x}-${q.y}`); }));
+      const spots = []; for (let y = 0; y < 10; y++) for (let x = 0; x < 15; x++) if (g[y][x] === '.' && free.has(`${x}-${y}`) && (g[y - 1]?.[x] === '#' || g[y + 1]?.[x] === '#')) spots.push([x, y]);
+      await placeAll(api, TEAM.tft, [0, 1, 2, 3, 4, 5].map((i) => spots[Math.floor((i * (spots.length - 1)) / 5)]));
       console.log('  f-rank towers', await levelAll(api, 12)); // Lv 13: under every first step (파이리·개구마르 16, 딥상어동 24, 고오스 25, 이상해씨 16)
     },
     async pre(api) {
@@ -245,14 +250,15 @@ export const SHOTS = [
     // beat k: at ROLL_AT(k) the last one is lifted off (no sale, no gold pop-up) and the next is in hand; the hand lands 0.22 s later
     ROLL.forEach(([id], k) => {
       events.push({ at: ROLL_AT(k), run: async (api) => { await api.store((s, S) => { S.set({ towers: [] }); }); await api.page.evaluate((i) => window.__stage.hold(i), id); } });
-      cursor.push({ at: ROLL_AT(k), fresh: true, from: [760, 600], to: (api) => api.tile(7, 3), dur: 0.22, click: true, hold: 60 });
+      // the hand comes in over the lawn (crossing the lane flashed the red 'cannot place' tile) and leaves once the species has landed
+      cursor.push({ at: ROLL_AT(k), fresh: true, from: [700, 392], to: (api) => api.tile(7, 3), dur: 0.14, click: true, hold: 60 }, { at: ROLL_AT(k) + 0.24, hide: true });
     });
     return {
       id: 'c-roll', cue: 'C', dur: ROLL_AT(ROLL.length) + 0.3, quiet: true,
-      async setup(api) { await api.boot(); await api.single(MAPS.grass.map); await api.page.evaluate((ids) => window.__stage.preload(ids), ROLL.map((r) => r[0])); await api.page.evaluate(() => window.__stage.tough(40)); await setWave(api, 8, 5000); await startWave(api); },
+      async setup(api) { await api.boot(); await api.single(MAPS.grass.map); await api.page.evaluate((ids) => window.__stage.preload(ids), ROLL.map((r) => r[0])); await api.page.evaluate(() => { window.__stage.tough(40); window.__stage.harmless(); }); await setWave(api, 8, 5000); await startWave(api); },
       // the wave is already walking through the window when the first species lands (game px: the window starts ~267 px in)
       async pre(api) { await api.skipUntil(`(window.__stage?.store().enemies ?? []).some((e) => e.position.x > 230)`, 60, 3); },
-      events, cursor, cursorFrom: [760, 600],
+      events, cursor, cursorFrom: [700, 392],
       // a 640×360 window on tile (7, 3) and the lane under it — the drop of each species reads at 3× (dsf 3)
       h: { clip: { x: 532, y: 228, w: 640, h: 360 } },
       // the vertical cut's window: 759×427 around the same tile (its 9:16 crop is 240 css wide), drawn at 3.8× for the 2880 px frame
@@ -307,10 +313,10 @@ export const SHOTS = [
     h: { clip: { x: 380, y: 245, w: 1140, h: 641 }, dsf: 3.5 },
   },
   // ── E: four maps, each at its busiest ─────────────────────────────────────────────────────────────────────────────────────
-  { id: 'e-desert', cue: 'E1', dur: 2.4, ...battle({ ...MAPS.desert, team: TEAM.desert, wave: 24, lv: 36, busy: 22, after: 2 }), h: { clip: fieldH(75) }, w: {} },
-  { id: 'e-snow', cue: 'E2', dur: 2.4, ...battle({ ...MAPS.snow, team: TEAM.snow, wave: 24, lv: 36, busy: 22, after: 2 }), h: { clip: fieldH(75) }, w: {} },
-  { id: 'e-cave', cue: 'E3', dur: 2.4, ...battle({ ...MAPS.cave, team: TEAM.cave, wave: 24, lv: 36, busy: 22, after: 3 }), h: { clip: { x: 132, y: 72.5, w: 1200, h: 675 } }, w: {} },
-  { id: 'e-water', cue: 'E4', dur: 2.4, ...battle({ ...MAPS.water, team: TEAM.water, wave: 24, lv: 36, busy: 22, after: 3 }), h: { clip: fieldH(108) }, w: {} },
+  { id: 'e-desert', cue: 'E1', dur: 2.4, ...battle({ ...MAPS.desert, team: TEAM.desert, wave: 18, lv: 36, busy: 13, after: 2 }), h: { clip: fieldH(75) }, w: {} },
+  { id: 'e-snow', cue: 'E2', dur: 2.4, time: 'night', ...battle({ ...MAPS.snow, team: TEAM.snow, wave: 18, lv: 36, busy: 13, after: 2 }), h: { clip: fieldH(75) }, w: {} },
+  { id: 'e-cave', cue: 'E3', dur: 2.4, ...battle({ ...MAPS.cave, team: TEAM.cave, wave: 18, lv: 36, busy: 13, after: 3 }), h: { clip: { x: 132, y: 72.5, w: 1200, h: 675 } }, w: {} },
+  { id: 'e-water', cue: 'E4', dur: 2.4, ...battle({ ...MAPS.water, team: TEAM.water, wave: 18, lv: 36, busy: 13, after: 3 }), h: { clip: fieldH(108) }, w: {} },
   // ── F: the AI match — the auto-battle arena (the game has no two-board screen: each side defends its own board, then the arenas meet) ──
   {
     id: 'f-arena', cue: 'F', dur: 11, quiet: true, loadMs: 3000,
@@ -320,8 +326,10 @@ export const SHOTS = [
       await api.page.waitForURL(/\/game$/, { timeout: 180000 }); await api.sleep(3000);
       await api.stage();
       const g = (await api.page.evaluate(() => window.__stage.grid())).rows;
-      const spots = []; for (let y = 0; y < 10; y++) for (let x = 0; x < 15; x++) if (g[y][x] === '.' && (g[y - 1]?.[x] === '#' || g[y + 1]?.[x] === '#')) spots.push([x, y]);
-      const pick = [0, 3, 6, 9, 12, 15].map((i) => spots[Math.min(spots.length - 1, i * 2)]);
+      // trees, rocks and water are not free tiles (v3.3 obstacle table) — ask the game's own rule
+      const free = new Set(await api.page.evaluate(async () => { const m = await import('/src/data/maps.ts'); return m.getBuildableTiles(m.getMapById(window.__stage.store().currentMap)).map((q) => `${q.x}-${q.y}`); }));
+      const spots = []; for (let y = 0; y < 10; y++) for (let x = 0; x < 15; x++) if (g[y][x] === '.' && free.has(`${x}-${y}`) && (g[y - 1]?.[x] === '#' || g[y + 1]?.[x] === '#')) spots.push([x, y]);
+      const pick = [0, 1, 2, 3, 4, 5].map((i) => spots[Math.floor((i * (spots.length - 1)) / 5)]);
       await placeAll(api, TEAM.tft, pick);
       console.log('  f-arena towers', await levelAll(api, Number(process.env.ARENA_LV ?? 5)));
     },
@@ -341,22 +349,25 @@ export const SHOTS = [
   {
     // the last third of the broad lane (cols 5–15, rows 1–6.6): the defence stands at its end, the boss walks into it
     // the whole lane at 2× (2880 px): the edit zooms into its last third (cols 5–15) for the approach and opens out for the wave-clear card
-    id: 'g-boss', cue: 'G', dur: 10, quiet: true, h: { clip: fieldH(75), dsf: 2 }, w: {},
+    id: 'g-boss', cue: 'G', dur: 10, time: 'night', quiet: true, h: { clip: fieldH(75), dsf: 2 }, w: {},
     async setup(api) {
       await api.boot(); await api.single(MAPS.meadow.map);
       await placeAll(api, TEAM.boss, [[7, 2], [9, 2], [10, 2], [7, 6], [9, 6], [10, 6]]); // (11, 2) · (11, 6) are facility tiles
       console.log('  g-boss towers', await levelAll(api, Number(process.env.BOSS_LV ?? 50)));
       await setWave(api, 20);
-      await api.page.evaluate(() => window.__stage.tough(20));
+      await api.page.evaluate(() => window.__stage.tough(50)); // nothing leaks on camera: a falling life count reads as losing
       await api.page.evaluate((n) => window.__stage.bossHold(n), Number(process.env.BOSS_LAST ?? 420));
       await startWave(api);
     },
+    events: [{ at: 9.8, run: async (api) => console.log('  g-boss hits', JSON.stringify(await api.page.evaluate(() => window.__stage.hpLog))) }],
     // the boss may not die before it is close: its HP is held at 40 % until 4 tiles from the objective, then it is left at 4 % so the next volley decides it
     async pre(api) {
       const on = await api.skipUntil(bossOn, 120, 5);
       const st = () => api.page.evaluate(`(() => { const s = window.__stage.store(), b = s.enemies.find((e) => e.isBoss); return { wave: s.wave, n: s.enemies.length, lives: s.lives, boss: b ? [Math.round(b.hp), Math.round(b.maxHp), Math.round(${bossLeft})] : null }; })()`);
       console.log('  g-boss boss on', on, JSON.stringify(await st()));
       const near = await api.skipUntil(`(${bossLeft}) < ${Number(process.env.BOSS_NEAR ?? 640)}`, 120, 4);
+      await api.store((s, S) => { S.set({ enemies: s.enemies.filter((e) => e.isBoss), lives: 50 }); }); // the escort has been dealt with: the boss alone is what the cut is about
+      console.log('  g-boss own max HP', await api.page.evaluate((n) => window.__stage.bossFree(n), Number(process.env.BOSS_HP ?? 700)));
       console.log('  g-boss boss near', near, JSON.stringify(await st()));
     },
   },

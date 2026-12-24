@@ -1,10 +1,11 @@
 // src/components/modals/EvolutionConfirmModal.tsx
 
 import React from 'react';
+import { LiveSprite } from '../shared/LiveSprite';
 import styled from 'styled-components';
 import { lMedia } from '../../utils/responsive.utils';
 import { Emoji } from '../shared/Emoji';
-import { useTranslation } from '../../i18n';
+import { useTranslation, pickJosa } from '../../i18n';
 import { C, FONT, SP } from '../../styles/tokens';
 import { btn, pixelBold, shadowLg, focusRing } from '../../styles/pixel';
 import { useGameStore } from '../../store/gameStore';
@@ -45,7 +46,7 @@ export const EvolutionConfirmModal: React.FC = () => {
         <Title><Emoji glyph="✨" size={16} /> {t('evoConfirm.title')}</Title>
         <Sprite src={tower.sprite} alt={tower.displayName} />
         <Message>
-          <strong>{tower.displayName}</strong>{t('evoConfirm.messageSuffix')}
+          <strong>{tower.displayName}</strong>{pickJosa(tower.displayName + t('evoConfirm.messageSuffix')).slice(tower.displayName.length)}
         </Message>
 
         <Options>
@@ -85,7 +86,7 @@ const Title = styled(ModalPlainHeader).attrs({ as: 'h2' })`
   ${LSm}  { font-size: ${FONT.sm}; }
 `;
 
-const Sprite = styled.img`
+const Sprite = styled(LiveSprite)`
   width: 120px;
   height: 120px;
   display: block;

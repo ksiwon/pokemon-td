@@ -5,6 +5,7 @@
 import { useState, useEffect, useRef, Fragment } from 'react';
 import { useModalEscape } from '../../hooks/useModalEscape';
 import styled, { css } from 'styled-components';
+import { seatName } from '../../utils/aiSeat';
 import { Emoji } from '../shared/Emoji';
 import { Screen as Root, ScreenBack, ScreenBody, ScreenTitle, ScreenTopBar, SectionLabel } from '../shared/screen';
 import { media, lMedia } from '../../utils/responsive.utils';
@@ -428,7 +429,7 @@ export const MultiplayerLobby = ({ onBack, onStartGame }: MultiplayerLobbyProps)
                       <PlayerInfo>
                         <PlayerNameRow>
                           {/* 사람만 이름표를 단다 — 값은 남이 쓴 것이라 sanitizeLook 으로 거른다. */}
-                          {p.isAI ? p.userName : <NamePlate name={p.userName} {...sanitizeLook(p)} maxNameWidth={160} />}
+                          {p.isAI ? seatName(p.userName, t) : <NamePlate name={p.userName} {...sanitizeLook(p)} maxNameWidth={160} />}
                           {p.userId === currentRoom.hostId && <HostBadge><Emoji glyph="👑" size={11} /> HOST</HostBadge>}
                           {p.isAI && <AIBadge><Emoji glyph="🤖" size={11} /> AI</AIBadge>}
                         </PlayerNameRow>

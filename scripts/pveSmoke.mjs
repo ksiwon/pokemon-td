@@ -86,7 +86,9 @@ try {
     await page.locator('button', { hasText: /\(20(원|G)\)/ }).first().click();
     await sleep(2200);
     await page.getByText(/^총합/).first().click();
-    await sleep(700);
+    // 기술 정보를 받아 오는 동안 창이 떠 있다 — 손에 들릴 때(「취소 (환불)」)까지 기다렸다가 판을 누른다.
+    await page.getByText(/취소 \(환불\)/).first().waitFor({ timeout: 15000 });
+    await sleep(300);
     const [x, y] = await stageToPage(gx, gy);
     await page.mouse.click(x, y);
     await sleep(700);

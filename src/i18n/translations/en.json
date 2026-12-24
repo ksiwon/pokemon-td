@@ -401,17 +401,17 @@
     "loopError": "The game stopped because of an error. Please refresh the page."
   },
   "synergy": {
-    "specialDesc": "({count}) Stats {mult}x",
+    "specialDesc": "{count} Pokémon · Stats {mult}x",
     "title": "Current Synergies",
     "empty": "No active synergies.",
     "level": "(Lv.{level})",
     "genName": "Gen {gen}",
-    "typeDesc6": "(6) Stats 1.3x, 0.5x damage from weaknesses of this type",
-    "typeDesc4": "(4) Stats 1.3x",
-    "typeDesc2": "(2) Stats 1.1x",
-    "genDesc6": "(6) Stats 1.3x",
-    "genDesc4": "(4) Stats 1.2x",
-    "genDesc2": "(2) Stats 1.1x",
+    "typeDesc6": "6 Pokémon · Stats 1.3x, 0.5x damage from weaknesses of this type",
+    "typeDesc4": "4 Pokémon · Stats 1.3x",
+    "typeDesc2": "2 Pokémon · Stats 1.1x",
+    "genDesc6": "6 Pokémon · Stats 1.3x",
+    "genDesc4": "4 Pokémon · Stats 1.2x",
+    "genDesc2": "2 Pokémon · Stats 1.1x",
     "emptyHintL1": "Place Pokémon to",
     "emptyHintL2": "activate synergies",
     "barLabel": "Synergy",
@@ -1056,6 +1056,7 @@
     "liveSync": "Live sync"
   },
   "storyUI": {
+    "skip": "SKIP",
     "unlockFirst": "Unlocked when you start the game.",
     "unlockAfter": "Unlocked by clearing Chapter {n}.",
     "clearGrade": "Clear Grade",
@@ -1516,6 +1517,17 @@
       "added": "New",
       "changed": "Changed",
       "fixed": "Fixed"
+    },
+    "v3_6": {
+      "sprites": "Pokémon now use animated sprites with bolder colors.",
+      "maps": "All 8 maps are redrawn in a classic Pokémon pixel style.",
+      "dayNight": "Day and night now show on the map, and each map has its own weather.",
+      "fx": "Move effects and boss entrances are redrawn.",
+      "plates": "Square plates are gone; Pokémon, Tera and shop tiles now have their own shapes.",
+      "arena": "The 1v1 battle arena is redrawn.",
+      "expert": "Expert enemies now have less HP and attack.",
+      "story": "Story mode is easier.",
+      "perf": "Battles run smoother on slower devices."
     },
     "v3_4": {
       "menu": "The main menu now shows five modes: Single, TFT PvE, TFT PvP, Story and Cosmetics.",

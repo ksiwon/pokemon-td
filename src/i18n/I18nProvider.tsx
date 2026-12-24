@@ -22,6 +22,13 @@ const translations = { ko, en };
  * 문제를 만든다. 호스트의 UI가 한국어인데 영어 방을 열었다면 지문이 영어로 나가야 한다 —
  * useTranslation의 t는 UI 언어에 묶여 있어 쓸 수 없다.
  */
+/** 「리자드(이)가」 → 「리자드가」. 바로 앞이 한글이면 받침을 보고 고르고, 숫자·괄호·영문 뒤는 그대로 둔다. */
+export const pickJosa = (s: string): string =>
+  s.replace(/([가-힣])((?:<\/\w+>)?)(?:\(이\)가|이\(가\)|을\(를\)|은\(는\))/g, (m, c: string, tag: string) => {
+    const closed = (c.charCodeAt(0) - 0xac00) % 28 > 0;
+    return c + tag + (m.endsWith('을(를)') ? (closed ? '을' : '를') : m.endsWith('은(는)') ? (closed ? '은' : '는') : closed ? '이' : '가');
+  });
+
 export const translateIn = (
   lang: Language, key: string, params?: Record<string, string | number>,
 ): string => {
@@ -33,7 +40,8 @@ export const translateIn = (
     return key;
   }
   if (!params) return value;
-  return value.replace(/\{(\w+)\}/g, (m, p) => params[p]?.toString() ?? m);
+  const out = value.replace(/\{(\w+)\}/g, (m, p) => params[p]?.toString() ?? m);
+  return lang === 'ko' ? pickJosa(out) : out;
 };
 
 export const I18nProvider: React.FC<{ children: ReactNode }> = ({ children }) => {

@@ -6,6 +6,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMe
 import styled, { keyframes } from 'styled-components';
 import { Emoji } from '../shared/Emoji';
 import { TypeBadge } from '../shared/TypeBadge';
+import { LiveSprite, headGap } from '../shared/LiveSprite';
 import { multiplayerService } from '../../services/MultiplayerService';
 import { TowerDetail, PvPBattleResult } from '../../types/multiplayer';
 import { calculateActiveSynergies } from '../../utils/synergyManager';
@@ -22,6 +23,8 @@ import {
   mulberry32, Unit, FloatTxt, L_POS, R_POS,
   buildUnits, simulateTick, sortTeamDeterministic, ArenaAttackEvent,
 } from '../../game/arenaSim';
+import { PixelSurface } from '../../game/render/pixel';
+import { paintArenaFloor } from '../../game/render/arenaFloor';
 import { CombatFx, LUNGE_WINDUP_MS, LUNGE_HIT_MS, CHARGE_MS } from '../../game/combatFx';
 
 const PREP_TIME = 30;
@@ -125,6 +128,9 @@ export const TFTBattleArena: React.FC<TFTBattleArenaProps> = ({
   // [FIX-SCALE] 보드 스케일 — CenterArea 크기에 맞게 동적으로 계산
   const centerRef = useRef<HTMLDivElement>(null);
   const [boardScale, setBoardScale] = useState(1);
+  const boardScaleRef = useRef(boardScale); boardScaleRef.current = boardScale;
+  const floorRef = useRef<HTMLCanvasElement>(null);
+  useLayoutEffect(() => { if (floorRef.current) paintArenaFloor(floorRef.current, myPosition === 'L'); }, [myPosition]);
 
   // [FIX-JITTER-1] onBattleComplete을 ref로 관리 — 부모 리렌더마다 새 함수 참조가 들어와도
   // fighting useEffect의 dependency로 쓰이지 않으므로 setInterval이 재시작되지 않음
@@ -139,7 +145,7 @@ export const TFTBattleArena: React.FC<TFTBattleArenaProps> = ({
     const update = () => {
       const W = el.clientWidth;
       const H = el.clientHeight;
-      const scale = Math.min(W / BOARD_SIZE, H / BOARD_SIZE, 1);
+      const scale = Math.min(W / BOARD_SIZE, H / BOARD_SIZE, 1.5); // 큰 화면에서는 1.5배까지 키운다
       setBoardScale(scale > 0 ? scale : 1);
     };
     update();
@@ -159,6 +165,7 @@ export const TFTBattleArena: React.FC<TFTBattleArenaProps> = ({
   }, [roomId]);
 
   const myCols = myPosition === 'L' ? [0, 1] : [4, 5];
+  const barShift = stackBars(units);
 
   const benchUnits = units.filter(u => u.team === 'my' && u.x === -1 && !u.fainted);
 
@@ -530,6 +537,7 @@ export const TFTBattleArena: React.FC<TFTBattleArenaProps> = ({
   // 그릴 게 없으면(준비 단계·전투 종료 뒤) 지우지도 그리지도 스타일을 건드리지도 않는다.
   useEffect(() => {
     let raf = 0, last = performance.now(), dirty = false, styled = false, shaking = false;
+    let sf: PixelSurface | null = null;
     const moved = new Map<string, { x: number; y: number; t: number }>();
     const lastTf = new Map<string, string>();
     const lastFilter = new Map<string, string>();
@@ -555,18 +563,20 @@ export const TFTBattleArena: React.FC<TFTBattleArenaProps> = ({
 
       const cv = fxCanvasRef.current;
       if (cv && (live || dirty)) {
-        const ctx = cv.getContext('2d');
-        if (ctx) {
-          ctx.clearRect(0, 0, cv.width, cv.height);
-          if (live) {
-            fx.draw(ctx, now, now - last);
-            if (anyStatus) {
-              for (const u of units) {
-                if (u.x < 0 || u.fainted || !u.statusEffect) continue;
-                fx.status(ctx, u.id, u.x * CELL + CELL / 2, u.y * CELL + CELL / 2, u.statusEffect.type, now, 60);
-              }
+        if (!sf || sf.canvas !== cv) sf = new PixelSurface(cv, COLS * CELL, ROWS * CELL);
+        sf.resize(boardScaleRef.current * (window.devicePixelRatio || 1));
+        sf.clear();
+        if (live) {
+          fx.drawDecals(sf, now);
+          fx.draw(sf, now, now - last);
+          if (anyStatus) {
+            for (const u of units) {
+              if (u.x < 0 || u.fainted || !u.statusEffect) continue;
+              fx.status(sf, u.id, u.x * CELL + CELL / 2, u.y * CELL + CELL / 2, u.statusEffect.type, now, 60);
             }
           }
+          sf.blit();
+          fx.takeLights(); // 빛은 싱글 맵에서만 쓴다 — 쌓이지 않게 비운다
         }
         dirty = live;
       }
@@ -689,11 +699,12 @@ export const TFTBattleArena: React.FC<TFTBattleArenaProps> = ({
           )}
         </TitleRow>
         <VersusRow>
-          <PosLabel $isMe={true}>{t('battle.you')} ({myPosition})</PosLabel>
+          {/* 이름 순서를 판의 좌우와 맞춘다 — 내 진영이 오른쪽이면 내 이름도 오른쪽 */}
+          <PosLabel $isMe={myPosition === 'L'}>{myPosition === 'L' ? t('battle.you') : opponentName}</PosLabel>
           <PosVS>{t('battle.vs')}</PosVS>
           {/* [FIX-3] 타이머 — 모든 화면에서 항상 표시 */}
           {isPrep && <CountdownBadge>{countdown}s</CountdownBadge>}
-          <PosLabel $isMe={false}>{opponentName} ({myPosition === 'L' ? 'R' : 'L'})</PosLabel>
+          <PosLabel $isMe={myPosition === 'R'}>{myPosition === 'R' ? t('battle.you') : opponentName}</PosLabel>
         </VersusRow>
       </Header>
 
@@ -764,36 +775,43 @@ export const TFTBattleArena: React.FC<TFTBattleArenaProps> = ({
                 <Board ref={boardRef} $isPrep={isPrep} style={{
                   transform: `scale(${boardScale})`,
                   transformOrigin: 'top center',
-                  // 스케일 축소 시 하단 여백 보정
-                  marginBottom: boardScale < 1 ? `${(ROWS * CELL) * (boardScale - 1)}px` : undefined,
+                  // 줄이거나 키운 만큼 하단 여백 보정
+                  marginBottom: boardScale !== 1 ? `${(ROWS * CELL) * (boardScale - 1)}px` : undefined,
                 }}>
+                  <Floor ref={floorRef} />
                   {[...Array(ROWS)].map((_, r) => [...Array(COLS)].map((_, c) => (
                     <Cell key={`${r}-${c}`} $col={c} $row={r} $isMy={myCols.includes(c)}
                       $isTarget={!!(selectedBenchId || dragId) && myCols.includes(c)}
                       onClick={() => handleCellClick(c, r)}
                     />
                   )))}
-                  <ZoneLbl style={{ left: '2%', top: '2%' }}>{myPosition === 'L' ? t('battle.myZone') : t('battle.opponentZone')}</ZoneLbl>
-                  <ZoneLbl style={{ right: '2%', top: '2%' }}>{myPosition === 'R' ? t('battle.myZone') : t('battle.opponentZone')}</ZoneLbl>
+                  <ZoneLbl style={{ left: '34%', top: 4 }}>{myPosition === 'L' ? t('battle.myZone') : t('battle.opponentZone')}</ZoneLbl>
+                  <ZoneLbl style={{ right: '34%', top: 4 }}>{myPosition === 'R' ? t('battle.myZone') : t('battle.opponentZone')}</ZoneLbl>
                   {units.filter(u => u.x >= 0).map(u => (
                     <UnitWrap key={u.id} $team={u.team} $fainted={u.fainted} $sel={dragId === u.id}
-                      style={{ left: u.x * CELL + CELL / 2, top: u.y * CELL + CELL / 2, transform: 'translate(-50%, -50%)' }}
+                      style={{ left: u.x * CELL + CELL / 2, top: u.y * CELL + CELL / 2, transform: 'translate(-50%, -60%)', zIndex: dragId === u.id ? 29 : 10 + Math.round(u.y * 3) }}
                       onMouseDown={() => isPrep && u.team === 'my' && setDragId(u.id)}
                       onContextMenu={(e) => { e.preventDefault(); handleReturnToBench(u.id); }}
                     >
-                      <HpBg $hidden={u.fainted}><HpFill style={{ width: `${(u.hp / u.maxHp) * 100}%`, background: u.team === 'my' ? C.green : C.red }} /></HpBg>
+                      <BarSlot />
                       {(() => {
                         // 스프라이트 원본은 왼쪽을 본다 → 왼쪽 진영은 뒤집어 상대(오른쪽)를 보게 한다.
                         const onRight = (u.team === 'my') === (myPosition === 'R');
                         return (
-                          <UnitBody ref={setBodyRef(u.id)} data-face={u.detail.sprite ? (onRight ? -1 : 1) : undefined}>
-                            {u.detail.sprite ? <Sprite src={u.detail.sprite} $fainted={u.fainted} $flip={!onRight} /> : <Fallback $team={u.team}>{u.detail.name?.slice(0, 2)}</Fallback>}
-                          </UnitBody>
+                          <><UnitBody ref={setBodyRef(u.id)} data-face={u.detail.sprite ? (onRight ? -1 : 1) : undefined}>
+                            {u.detail.sprite ? <Sprite src={u.detail.sprite} still={u.fainted} $fainted={u.fainted} $flip={!onRight} /> : <Fallback $team={u.team}>{u.detail.name?.slice(0, 2)}</Fallback>}
+                          </UnitBody><Shade $team={u.team} /></>
                         );
                       })()}
                     </UnitWrap>
                   ))}
-                  <FxCanvas ref={fxCanvasRef} width={COLS * CELL} height={ROWS * CELL} />
+                  {/* 체력바는 몸과 발판을 다 그린 뒤에 — 한 몸에 묶어 그리면 옆 포켓몬의 발판이 막대를 덮어 체력이 적어 보인다. */}
+                  {units.filter(u => u.x >= 0).map(u => (
+                    <BarWrap key={u.id} style={{ left: u.x * CELL + CELL / 2, top: u.y * CELL + CELL / 2, transform: 'translate(-50%, -60%)' }}>
+                      <HpBg $hidden={u.fainted} style={{ transform: `translateY(${barShift.get(u.id) ?? 0}px)` }}><HpFill style={{ width: `${(u.hp / u.maxHp) * 100}%`, background: u.team === 'my' ? C.green : C.red }} /></HpBg>
+                    </BarWrap>
+                  ))}
+                  <FxCanvas ref={fxCanvasRef} />
                   {/* 같은 대상에 연달아 꽂히는 숫자가 한 점에 겹치지 않게 번호로 좌우를 벌린다(화면에서만). */}
                   {floats.map(f => <FloatEl key={f.id} $crit={f.crit} style={{ left: f.x + ((f.id % 5) - 2) * 9, top: f.y, color: f.color }}>{f.text}</FloatEl>)}
                   {isReveal && <RevealOverlay><RevealText>{!isOpponentReady ? t('battle.waitingOpponent') : t('battle.startIn', { countdown })}</RevealText></RevealOverlay>}
@@ -983,7 +1001,7 @@ const OpponentInfoPanel = styled.div`
   ${LPHONE} { padding: ${SP.sm}; }
 `;
 
-/** 전투 보드 — 맵 이미지 위에 도트 유닛이 선다. 번지는 그림자를 걷어냈다. */
+/** 전투 보드 — 코드로 그린 경기장 바닥(render/arenaFloor) 위에 움직이는 도트가 선다. */
 const Board = styled.div<{ $isPrep: boolean }>`
   position: relative;
   width: ${COLS * CELL}px; height: ${ROWS * CELL}px;
@@ -991,19 +1009,16 @@ const Board = styled.div<{ $isPrep: boolean }>`
   border: ${SCALE}px solid ${C.ink};
   box-shadow: inset 0 0 0 ${SCALE}px ${C.divider};
   overflow: hidden; flex-shrink: 0;
-  &::before {
-    content: ''; position: absolute; inset: 0;
-    background-image: url('/images/maps/battle_field.webp');
-    background-size: cover; background-position: center;
-    image-rendering: pixelated;
-    opacity: 0.6; pointer-events: none; z-index: 0;
-  }
+`;
+const Floor = styled.canvas`
+  position: absolute; left: 0; top: 0; width: ${COLS * CELL}px; height: ${ROWS * CELL}px;
+  pointer-events: none; image-rendering: pixelated;
 `;
 const Cell = styled.div<{ $col: number; $row: number; $isMy: boolean; $isTarget: boolean }>`
   position: absolute;
   left: ${p => p.$col * CELL}px; top: ${p => p.$row * CELL}px;
   width: ${CELL}px; height: ${CELL}px;
-  border: 1px solid rgba(22, 27, 40, 0.35);
+  border: 1px solid rgba(22, 27, 40, 0.16);
   background: ${p => (p.$isTarget ? 'rgba(127, 208, 112, 0.14)' : 'transparent')};
   @media (hover: hover) {
     &:hover { background: ${p => (p.$isTarget ? 'rgba(127, 208, 112, 0.26)' : 'rgba(255,255,255,0.04)')}; }
@@ -1011,8 +1026,8 @@ const Cell = styled.div<{ $col: number; $row: number; $isMy: boolean; $isTarget:
 `;
 const ZoneLbl = styled.div`
   ${pixelBold}
-  position: absolute; font-size: ${FONT.sm}; color: ${C.textSub};
-  text-shadow: 1px 1px 0 ${C.ink};
+  position: absolute; font-size: ${FONT.sm}; color: ${C.text};
+  text-shadow: 1px 0 0 ${C.ink}, -1px 0 0 ${C.ink}, 0 1px 0 ${C.ink}, 0 -1px 0 ${C.ink};
   pointer-events: none; z-index: 3;
 `;
 const UnitWrap = styled.div<{ $team: 'my' | 'opp'; $fainted: boolean; $sel: boolean }>`
@@ -1034,17 +1049,64 @@ const UnitWrap = styled.div<{ $team: 'my' | 'opp'; $fainted: boolean; $sel: bool
 const UnitBody = styled.div`
   transform-origin: 50% 85%;
   will-change: transform;
+  position: relative; z-index: 1;
+`;
+/** 도트 타원(clip-path) — 가로 w·세로 h, 한 칸 2px 계단. 전투판 발판과 같은 모양이다. */
+const pixelOval = (w: number, h: number) => {
+  const right: string[] = [], left: string[] = [];
+  for (let y = 0; y < h; y += 2) {
+    const d = (y + 1 - h / 2) / (h / 2), half = Math.round((w / 2) * Math.sqrt(1 - d * d) / 2) * 2;
+    right.push(`${w / 2 + half}px ${y}px`, `${w / 2 + half}px ${y + 2}px`);
+    left.unshift(`${w / 2 - half}px ${y + 2}px`, `${w / 2 - half}px ${y}px`);
+  }
+  return `polygon(${[...right, ...left].join(', ')})`;
+};
+/** 발밑 발판 — 어두운 외곽선, 진영 색 테두리, 안쪽 바닥. 몸통이 돌진해도 제자리에 남는다. */
+const Shade = styled.span<{ $team: 'my' | 'opp' }>`
+  position: absolute; bottom: -6px; left: 50%; margin-left: -28px;
+  width: 56px; height: 20px; clip-path: ${pixelOval(56, 20)};
+  background: ${C.ink};
+  &::before { content: ''; position: absolute; left: 2px; top: 2px; width: 52px; height: 16px; clip-path: ${pixelOval(52, 16)}; background: ${p => (p.$team === 'my' ? C.blue : C.red)}; }
+  &::after { content: ''; position: absolute; left: 6px; top: 4px; width: 44px; height: 12px; clip-path: ${pixelOval(44, 12)}; background: #4f8a68; }
 `;
 /** 연출 캔버스 — 유닛(10) 위, 데미지 숫자(50) 아래. */
 const FxCanvas = styled.canvas`
   /* 크기를 못박는다 — inset:0/100% 는 보드 테두리(3px×2)를 뺀 522px 에 528px 비트맵을 욱여넣어 먼 칸에서 5px 넘게 어긋났다. */
   position: absolute; left: 0; top: 0; width: ${COLS * CELL}px; height: ${ROWS * CELL}px;
-  pointer-events: none; z-index: 40;
+  pointer-events: none; z-index: 40; image-rendering: auto;
 `;
 
+/** 유닛 상자 위쪽 8px — 체력바(6px)와 틈(2px)의 자리. 막대는 BarWrap 이 같은 자리에 따로 그린다. */
+const BarSlot = styled.div`height: 8px;`;
+/** UnitWrap 과 같은 크기(68×76)·같은 이동. 유닛(10) 위, 연출(40) 아래. */
+const BarWrap = styled.div`
+  position: absolute; width: 68px; height: 76px; z-index: 30; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center;
+  transition: left ${TICK_MS}ms linear, top ${TICK_MS}ms linear;
+`;
+
+const BAR_W = 48, BAR_H = 6;
+/**
+ * 체력바를 상자 꼭대기에서 얼마나 내릴지 — 기본은 머리 바로 위(꼭대기에 두면 작은 포켓몬의 막대가 윗칸 것처럼 보인다).
+ * 유닛은 칸에 묶이지 않고 붙어 싸우므로 막대끼리 겹칠 수 있다. 앞(아래)에 선 유닛부터 자리를 잡고,
+ * 겹치면 뒤 유닛의 막대를 위로 쌓는다 — 뒤에 선 몸일수록 막대가 위라 주인을 읽을 수 있다. 화면에서만 옮긴다.
+ */
+const stackBars = (units: Unit[]): Map<string, number> => {
+  const out = new Map<string, number>(), put: { x: number; y: number }[] = [];
+  for (const u of units.filter(v => v.x >= 0 && !v.fainted).sort((a, b) => b.y - a.y || (a.id < b.id ? -1 : 1))) {
+    const x = u.x * CELL, base = u.y * CELL, gap = Math.round(headGap(u.detail.sprite) * 68);
+    let y = base + gap;
+    for (let hit = true, n = 0; hit && n < put.length; n++) {
+      hit = false;
+      for (const q of put) if (Math.abs(q.x - x) < BAR_W + 1 && Math.abs(q.y - y) < BAR_H + 1) { y = q.y - BAR_H - 1; hit = true; }
+    }
+    put.push({ x, y }); out.set(u.id, y - base);
+  }
+  return out;
+};
 /** HP 게이지 — 각진 트랙 + 각진 막대. */
 const HpBg = styled.div<{ $hidden: boolean }>`
-  width: 90%; height: 5px;
+  width: ${BAR_W}px; height: ${BAR_H}px; position: relative; z-index: 2;
   background: ${C.panelSunk};
   border: 1px solid ${C.ink};
   overflow: hidden; margin-bottom: 2px;
@@ -1053,8 +1115,8 @@ const HpBg = styled.div<{ $hidden: boolean }>`
 `;
 /* HP 는 틱에서 이미 깎였지만 막대는 공격이 닿을 즈음(물리 120ms)부터 줄어든다. */
 const HpFill = styled.div`height: 100%; transition: width 0.2s linear ${HIT_MS_PHYSICAL}ms;`;
-const Sprite = styled.img<{ $fainted: boolean; $flip: boolean }>`
-  width: 60px; height: 60px; image-rendering: pixelated;
+const Sprite = styled(LiveSprite)<{ $fainted: boolean; $flip: boolean }>`
+  width: 68px; height: 68px;
   ${p => p.$fainted && `filter:grayscale(1) brightness(0.5); transition: filter 120ms linear ${FAINT_FADE_DELAY_MS}ms;`}
   ${p => p.$flip && 'transform:scaleX(-1);'}
 `;

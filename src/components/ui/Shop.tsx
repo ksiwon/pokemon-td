@@ -8,6 +8,7 @@ import { useShallow } from "zustand/react/shallow";
 import { media, lMedia, isMobileOrTablet } from "../../utils/responsive.utils";
 import { useTranslation } from "../../i18n";
 import { useGameStore } from "../../store/gameStore";
+import { useSteadyTowers } from '../../hooks/useSteadyTowers';
 import { canEvolveWithItem, getEvolvableWithItem } from "../../data/evolution";
 import { Emoji } from "../shared/Emoji";
 import { showToast } from "../shared/Toast";
@@ -40,13 +41,13 @@ export const Shop: React.FC<Props> = ({ embedded = false }) => {
   const { t } = useTranslation();
   // [FIX-PERF] 객체를 새로 만드는 셀렉터는 비교 함수가 없으면 스토어가 바뀔 때마다(게임 루프가
   //   프레임마다 일으킨다) 리렌더된다. useShallow 로 얕은 비교해 값이 같으면 건너뛴다.
-  const { money, useItem, towers, evolvePokemon, isWaveActive } = useGameStore(useShallow(s => ({
+  const { money, useItem, evolvePokemon, isWaveActive } = useGameStore(useShallow(s => ({
     money:       s.money,
     useItem:     s.useItem,
-    towers:      s.towers,
     evolvePokemon: s.evolvePokemon,
     isWaveActive: s.isWaveActive,
   })));
+  const towers = useSteadyTowers();
 
   const [itemMode,    setItemMode]    = useState<ItemMode>("none");
   // 진화 요청이 끝나기 전의 재클릭·취소를 막는다(통계·업적 중복 집계, 환불 이중 지급 방지).

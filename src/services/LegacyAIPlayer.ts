@@ -97,7 +97,7 @@ interface WaveSim {
 
 function runWaveSim(towers: GamePokemon[], wave: number, difficulty: string): WaveSim {
   const dm = getDiffMult(difficulty);
-  const scale = Math.pow(1.08, wave - 1);
+  const scale = Math.pow(1.07, wave - 1); // WaveSystem 과 같은 곡선
   const enemyCount = Math.floor(5 + wave * 1.5);
   const hasBoss = wave % 3 === 0; // [FIX] WaveSystem과 동일하게 3의 배수
 

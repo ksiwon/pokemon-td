@@ -163,8 +163,8 @@ const VEIL: Record<BackdropTone, number> = { scene: 52, quiet: 74 };
 
 /** 원본 맵의 크기(px). 배경은 이 그림을 1배로 깐다. */
 // 맵 배경 원본 크기(v2 = 1536×1024). 1배로 깔아야 도트가 고르게 보인다 — 아래 backdrop 머리말.
-const MAP_W = 1536;
-const MAP_H = 1024;
+const MAP_W = 1440;
+const MAP_H = 960;
 /** 카메라가 한쪽으로 움직이는 거리(px). */
 const PAN = 48;
 
@@ -183,15 +183,15 @@ export interface BackdropFocus { x: string; y: string; mobileX?: string; mobileY
 export const LANDING_MAP = 'extreme_aggro_shortcut';
 
 /**
- * 메뉴 뒤에 까는 맵은 **길을 지운 풍경판**을 따로 쓴다(assets-src/backdrops — 맵 그림에서 길만 지워 만든 것).
+ * 메뉴 뒤에 까는 맵은 **길을 지운 풍경판**을 따로 쓴다(scripts/genMaps.mjs 가 맵과 함께 그린다).
  * v2 맵은 길이 그림에 박혀 있고 가장자리 윤곽선이 굵어서, 메뉴 뒤에 2배로 깔면 길 테두리가 카드 뒤를
  * 가로지르는 UI 구분선처럼 읽혔다. 여기 없는 맵은 게임 배경을 그대로 쓴다.
  * 경로는 조립하지 말고 통째로 적는다(빌드가 못 찾는 404를 SPA 폴백이 숨긴다).
  */
 const BACKDROP_SCENERY: Record<string, string> = {
-  extreme_aggro_shortcut: '/images/backdrops/extreme_aggro_shortcut.webp',
-  medium_merge: '/images/backdrops/medium_merge.webp',
-  medium_multi_s: '/images/backdrops/medium_multi_s.webp',
+  extreme_aggro_shortcut: '/images/backdrops/extreme_aggro_shortcut-v2.svg',
+  medium_merge: '/images/backdrops/medium_merge-v2.svg',
+  medium_multi_s: '/images/backdrops/medium_multi_s-v2.svg',
 };
 const backdropImage = (map: string) => BACKDROP_SCENERY[map] ?? mapBackgroundById(map);
 export const LANDING_FOCUS: BackdropFocus = { x: '50%', y: '100%', mobileX: '36%', mobileY: '100%' };
@@ -211,12 +211,8 @@ const backdropPan = keyframes`
  *
  * 장식용 파티클(별똥별) 대신 실제 게임 자산을 쓴다. 포케로그도 메뉴 뒤에 게임 화면을 보여준다.
  *
- * 그림은 **원본 맵(1536×1024)을 1배 그대로** 깐다(아주 큰 화면만 2배).
- *  · `cover` 로 깔면 2.67배, 3.3배 같은 어중간한 배율이 되어 도트가 칸마다 다른 굵기로 뭉개진다.
- *  · 썸네일(480px)을 정수 배율로 키우는 것도 해 봤다. 썸네일은 원본을 4분의 1로 줄인 그림이라
- *    도트가 이미 뭉개져 있어서, 키우면 나무·풀이 번진 얼룩으로 남는다 — 저해상도 사진처럼 보였고
- *    그게 "대충 만든 배경"으로 읽혔다.
- *  · 원본 해상도 그림이라 도트가 또렷하다. 길 없는 풍경판(BACKDROP_SCENERY)이 있으면 그걸 깐다.
+ * 그림은 480×320 도트 SVG 를 **정수 배(3·4·6배)로만** 깐다. `cover` 로 깔면 어중간한 배율이 되어
+ * 도트가 칸마다 다른 굵기로 뭉개진다. 길 없는 풍경판(BACKDROP_SCENERY)이 있으면 그걸 깐다.
  *
  * 화면 Root에 붙여 쓴다. `focus` 를 안 주면 기본 장면은 LANDING_FOCUS, 다른 맵은 한가운데.
  */
@@ -242,7 +238,8 @@ export const backdrop = (map = LANDING_MAP, tone: BackdropTone = 'quiet', focus?
     }
     background: ${C.bg} url('${backdropImage(map)}') var(--bx) var(--by) no-repeat;
     background-size: ${MAP_W}px auto;
-    @media (min-width: ${MAP_W - PAN * 2 + 1}px), (min-height: ${MAP_H + 1}px) { background-size: ${MAP_W * 2}px auto; }
+    @media (min-width: ${MAP_W - PAN * 2 + 1}px), (min-height: ${MAP_H + 1}px) { background-size: ${MAP_W / 3 * 4}px auto; }
+    @media (min-width: ${MAP_W / 3 * 4 - PAN * 2 + 1}px), (min-height: ${MAP_H / 3 * 4 + 1}px) { background-size: ${MAP_W * 2}px auto; }
     image-rendering: pixelated;
     @media (prefers-reduced-motion: no-preference) {
       animation: ${backdropPan} 64s ease-in-out infinite alternate;

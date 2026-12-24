@@ -912,7 +912,7 @@ export class GameManager {
     // 연출: 엔진은 이 프레임에 적을 지우므로, 마지막 모습(흰 섬광 → 밀려나며 사라짐 → 연기)은 연출 캔버스가 그린다.
     //   스프라이트 원본은 왼쪽을 본다 → 오른쪽으로 걷던 적은 뒤집어서.
     combatFx.corpse(enemy.sprite, { ...enemy.position }, hitFrom, {
-      size: enemy.isBoss ? 96 : 64, flip: combatFx.facing(id) === 1,
+      boss: enemy.isBoss, flip: combatFx.facing(id) === 1, lift: combatFx.lift(id),
     });
     if (enemy.isBoss) combatFx.shake(6, undefined, true);
     combatFx.forget(id);

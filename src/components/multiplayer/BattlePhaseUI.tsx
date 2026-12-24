@@ -32,6 +32,7 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import styled, { keyframes } from 'styled-components';
+import { seatName } from '../../utils/aiSeat';
 import { Emoji } from '../shared/Emoji';
 import { lMedia} from '../../utils/responsive.utils';
 import { multiplayerService } from '../../services/MultiplayerService';
@@ -306,7 +307,7 @@ const RoundSummaryModal: React.FC<RoundSummaryModalProps> = ({ gameState, myUser
     if (a.isAlive !== b.isAlive) return a.isAlive ? -1 : 1;
     return b.lives - a.lives;
   });
-  const getPlayerName = (id: string) => gameState.players.find(p => p.userId === id)?.userName ?? id;
+  const getPlayerName = (id: string) => (seatName(gameState.players.find(p => p.userId === id)?.userName, t) || id) + (id === myUserId ? t('battle.meBracket') : '');
 
   return (
     <SummaryOverlay onClick={onClose}>
@@ -365,7 +366,7 @@ const RoundSummaryModal: React.FC<RoundSummaryModalProps> = ({ gameState, myUser
             <StandingRow key={player.userId} $isMe={player.userId === myUserId}>
               <StandingRank>{idx < 3 ? <Emoji glyph={idx === 0 ? '🥇' : idx === 1 ? '🥈' : '🥉'} size={15} /> : `#${idx + 1}`}</StandingRank>
               <StandingName $isMe={player.userId === myUserId}>
-                {player.userName}{player.userId === myUserId ? t('battle.meBracket') : ''}{!player.isAlive ? <> <Emoji glyph="💀" size={11} /></> : ''}
+                {seatName(player.userName, t)}{player.userId === myUserId ? t('battle.meBracket') : ''}{!player.isAlive ? <> <Emoji glyph="💀" size={11} /></> : ''}
               </StandingName>
               <StandingLives><Emoji glyph="❤️" size={12} /> {player.lives}</StandingLives>
               <StandingGold><Emoji glyph="💰" size={12} /> {player.money}G</StandingGold>
@@ -1010,7 +1011,7 @@ export const BattlePhaseUI: React.FC<BattlePhaseUIProps> = ({ roomId }) => {
             opponentId={opponentId}
             myTeam={myTeam}
             opponentTeam={opponentTeam}
-            opponentName={opponent?.userName || 'Opponent'}
+            opponentName={seatName(opponent?.userName, t) || 'Opponent'}
             myPosition={myArenaPosition}
             phase={arenaPhase}
             battleSeed={battleSeed}
@@ -1042,7 +1043,7 @@ export const BattlePhaseUI: React.FC<BattlePhaseUIProps> = ({ roomId }) => {
           <MatchupContainer>
             <PlayerCard $isMe>
               <PlayerAvatar>{user?.displayName?.slice(0, 1) || 'Me'}</PlayerAvatar>
-              <PlayerName>{user?.displayName}{t('battle.meSuffix') ? ` (${t('battle.meSuffix')})` : ''}</PlayerName>
+              <PlayerName>{user?.displayName}{t('battle.meBracket')}</PlayerName>
               {battleResult && (
                 <ResultText $win={battleResult.winnerId === user?.uid}>
                   {battleResult.winnerId === user?.uid ? t('battle.win') : t('battle.lose')}
@@ -1052,7 +1053,7 @@ export const BattlePhaseUI: React.FC<BattlePhaseUIProps> = ({ roomId }) => {
             <VSBadge>VS</VSBadge>
             <PlayerCard $isMe={false}>
               <PlayerAvatar>{opponent?.userName?.slice(0, 1) || '?'}</PlayerAvatar>
-              <PlayerName>{opponent?.userName}</PlayerName>
+              <PlayerName>{seatName(opponent?.userName, t)}</PlayerName>
               {battleResult && (
                 <ResultText $win={battleResult.winnerId === opponentId}>
                   {battleResult.winnerId === opponentId ? t('battle.win') : t('battle.lose')}

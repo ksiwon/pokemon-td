@@ -86,13 +86,37 @@ window.__stage.tough = (lives = 0) => {
   });
   return true;
 };
+// Quiet shots: level-up move prompts and achievement toasts are dropped inside the store update, before React can paint them
+// (clearing them once per captured frame left the panel on for one frame).
+window.__stage.hush = () => {
+  const S = window.__stage;
+  if (S.unhush || !S.m) return;
+  const drop = (s) => { if (s.skillChoiceQueue?.length || s.achievementToast) S.set({ skillChoiceQueue: [], achievementToast: null }); };
+  S.unhush = S.m.store.useGameStore.subscribe(drop); drop(S.store());
+};
+// Enemies walk but never strike: for shots that swap the species on one tile, where a number from the last one would hang over the next.
+window.__stage.harmless = () => {
+  const S = window.__stage;
+  S.m.store.useGameStore.subscribe((s) => { for (const e of s.enemies) if (e.range) s.updateEnemy(e.id, { range: 0 }); });
+};
+// From here the boss is an ordinary enemy: its own max HP, `hp` left of it, and only the damage on screen takes it down.
+window.__stage.bossFree = (hp) => {
+  const S = window.__stage;
+  if (S.unboss) { S.unboss(); S.unboss = null; }
+  const b = S.store().enemies.find((e) => e.isBoss), max = Math.round(b.maxHp / S.bossBulk);
+  S.store().updateEnemy(b.id, { maxHp: max, hp: Math.min(max, hp) });
+  S.hpLog = [];
+  let last = Math.min(max, hp);
+  S.m.store.useGameStore.subscribe((s) => { const e = s.enemies.find((x) => x.id === b.id), h = e ? Math.round(e.hp) : 0; if (h !== last) { S.hpLog.push(last - h); last = h; } });
+  return max;
+};
 // The boss wave as the plan wants it (cue G): the boss may not fall before it is `last` game px (64 per tile) from the objective — its HP is
 // held at 40 % — and from there it is left at 4 % once, so the next volley decides it on camera. A store subscription, so it also holds
 // through the fast skip before the capture.
 window.__stage.bossHold = (last, bulk = 8) => {
   const S = window.__stage;
   if (S.unboss) S.unboss();
-  S.bossFin = false;
+  S.bossFin = false; S.bossHp = undefined; S.bossBulk = bulk;
   // pathIndex = the waypoint last passed: what is left is the way to the next one, then the rest of the path
   const left = (b) => { const p = b.path, n = Math.min(b.pathIndex + 1, p.length - 1); let d = Math.hypot(b.position.x - p[n].x, b.position.y - p[n].y); for (let i = n; i < p.length - 1; i++) d += Math.hypot(p[i + 1].x - p[i].x, p[i + 1].y - p[i].y); return d; };
   S.unboss = S.m.store.useGameStore.subscribe((s) => {
@@ -101,7 +125,8 @@ window.__stage.bossHold = (last, bulk = 8) => {
     if (S.bossId !== b.id) { S.bossId = b.id; s.updateEnemy(b.id, { maxHp: b.maxHp * bulk, hp: b.maxHp * bulk }); return; }
     // its HP may fall only as fast as it walks: a floor that runs from 100 % at 1100 px out down to 6 % at `last`
     const k = Math.min(1, Math.max(0, (left(b) - last) / (1100 - last))), floor = b.maxHp * (0.06 + 0.94 * k);
-    if (left(b) > last) { if (b.hp < floor) s.updateEnemy(b.id, { hp: floor }); }
+    // …and every hit brings it down to that line, so the bar moves with the damage numbers instead of standing full and then dropping at once
+    if (left(b) > last) { const was = S.bossHp ?? b.maxHp, to = Math.min(was, floor); if (b.hp < was && Math.abs(b.hp - to) > 0.5) { S.bossHp = to; s.updateEnemy(b.id, { hp: to }); } }
     else if (!S.bossFin) { S.bossFin = true; s.updateEnemy(b.id, { hp: Math.max(1, b.maxHp * 0.03) }); }
   });
   return true;

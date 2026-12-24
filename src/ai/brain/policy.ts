@@ -322,7 +322,7 @@ function bulkOf(tw: GamePokemon): number {
 
 /** 난이도 배율 (WaveSystem DIFFICULTY_MULTIPLIERS와 동일) — 후퇴 시점 스케일용 */
 const DIFF_MULT: Record<string, number> = {
-  easiest: 0.4, easy: 0.55, medium: 0.7, hard: 0.85, expert: 1.0,
+  easiest: 0.4, easy: 0.55, medium: 0.7, hard: 0.85, expert: 0.85,
 };
 
 /** 딜러 후퇴 시작 웨이브 — 적 공격이 강한 맵일수록 이르다 */
@@ -488,7 +488,7 @@ export async function finalBstOf(pokemonId: number): Promise<number> {
   }
 }
 
-async function drawCandidates(): Promise<Candidate[]> {
+export async function drawCandidates(): Promise<Candidate[]> {
   // PokemonPicker.loadChoices 재현: 콘테스트 홀 스카우트의 고레어 부스트 포함
   const st = useGameStore.getState();
   const contestTiles = getFacilityTiles(getMapById(st.currentMap)).contestTiles;
@@ -534,7 +534,7 @@ export function synergyBonus(candidateTypes: string[], towers: GamePokemon[]): n
 }
 
 /** 구매 확정: GameCanvas.addTower와 동일한 GamePokemon 생성 + 배치 */
-async function purchaseAndPlace(c: Candidate, knobs: SkillKnobs): Promise<boolean> {
+export async function purchaseAndPlace(c: Candidate, knobs: SkillKnobs): Promise<boolean> {
   const store = useGameStore.getState();
   if (store.towers.length >= 6) return false;
   // 새 유닛의 내구가 팀 하위 절반이면 frail 취급 (안전 띠 후보)

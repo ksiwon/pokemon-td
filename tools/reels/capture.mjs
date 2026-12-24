@@ -171,7 +171,7 @@ async function shoot(shot, cur) {
     }
     if (cpos) await page.evaluate(([x, y, d]) => window.__reels.cursor(x, y, d), [cpos[0], cpos[1], down]);
     // gameplay shots: level-up move prompts (queued by kills during the wave) never cover the board
-    if (shot.quiet) await page.evaluate(() => { const S = window.__stage; if (S?.m && S.store().skillChoiceQueue?.length) S.set({ skillChoiceQueue: [] }); });
+    if (shot.quiet) await page.evaluate(() => { const S = window.__stage; S?.hush?.(); });
     if (shot.frame) await shot.frame(api, f / FPS, f);
     await api.advance(2, shot.stride ?? 2);
     await page.evaluate(() => window.__reels.settle());

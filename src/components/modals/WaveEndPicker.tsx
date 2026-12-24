@@ -94,7 +94,7 @@ export const WaveEndPicker: React.FC = () => {
 
   if (selectedItem) {
     return (
-      <ModalOverlay>
+      <PickOverlay>
         <ModalPlainBox $size="xl" $accent={MODAL_ACCENT.green} $animate="slideUp" $scroll>
           <Header>
             <Title><Emoji glyph="🎯" size={16} /> {t('waveEnd.targetTitle', { name: getItemName(selectedItem) })}</Title>
@@ -129,12 +129,12 @@ export const WaveEndPicker: React.FC = () => {
           </TowerGrid>
           <CancelBtn onClick={handleCancelTarget}><ChevronLeft size={ICON.md} aria-hidden /> {t('common.back')}</CancelBtn>
         </ModalPlainBox>
-      </ModalOverlay>
+      </PickOverlay>
     );
   }
 
   return (
-    <ModalOverlay>
+    <PickOverlay>
       <ModalPlainBox $size="xl" $accent={MODAL_ACCENT.green} $animate="slideUp" $scroll>
         <Header>
           <Title><Emoji glyph="🎉" size={16} /> {t('waveEnd.clearTitle', { wave })}</Title>
@@ -156,7 +156,7 @@ export const WaveEndPicker: React.FC = () => {
         </Grid>
         <CancelBtn onClick={handleSkip}><Emoji glyph="❌" size={13} /> {t('waveEnd.skip')}</CancelBtn>
       </ModalPlainBox>
-    </ModalOverlay>
+    </PickOverlay>
   );
 };
 
@@ -166,6 +166,13 @@ export const WaveEndPicker: React.FC = () => {
 //           둥근 모서리, 11~12px 미만 글자.
 
 // ── 반응형 헬퍼 (landscape 전용) ─────────────────────────────────
+
+/** 마지막 적이 쓰러지는 장면을 보고 나서 뜬다 — 바로 뜨면 창이 처치 폭발을 덮는다. */
+const PickOverlay = styled(ModalOverlay)`
+  animation-delay: 0.7s;
+  animation-fill-mode: both;
+  @media (prefers-reduced-motion: reduce) { animation-delay: 0s; }
+`;
 
 const Header = styled(ModalPlainHeader)`
   text-align: center;
