@@ -32,7 +32,7 @@ const T = {
   open: 0.3, // o-open: the wave is in the window from the first frame
   // s-shop: picker up 0.87 s, reroll click 1.85 s, 가디 taken 2.95 s, put down 3.75 s, the cursor on 「불꽃 (4)」 from ~4.4 s, the two
   // synergy panels (현재 시너지 · 불꽃 (4)'s four members) open at 4.8 s (frame 144)
-  shop: { open: 0.72, roll: 1.15, place: 3.53, syn: 4.35 },
+  shop: { open: 0.62, roll: 1.15, place: 3.53, syn: 4.35 },
   rank: 0.1, // f-rank: the battle summary is up from the first frame
   // the evolutions: still frames and cuts only (user 12-08: no decorative push-ins) — the choice window with the click in it, then a hard
   // cut to a still close crop of the new form. at: the window cut; form: the close cut; click: when the click lands. Crops are [fx, fy, fw]

@@ -439,6 +439,7 @@ export const TFTBattleArena: React.FC<TFTBattleArenaProps> = ({
             const delay = recent && ev && fi >= ev.floatStart
               ? (ev.damageClass === 'physical' ? HIT_MS_PHYSICAL : HIT_MS_SPECIAL) : 0;
             const f = res.floats[fi];
+            if (/^(-|💥)0$/.test(f.text)) continue; // 0으로 반올림된 피해는 숫자를 띄우지 않는다
             const crit = f.text.startsWith('💥');
             const view: FloatView = { ...f, id: ++floatIdRef.current, text: crit ? `-${f.text.slice('💥'.length)}` : f.text, crit };
             const g = floatGroups.get(delay);
