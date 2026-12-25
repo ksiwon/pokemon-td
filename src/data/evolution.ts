@@ -463,7 +463,7 @@ export const EVOLUTION_CHAINS: EvolutionData[] = [
   { from: 203, to: 981, item: 'special-evolution' }, // 키링키 -> 키키링 (트윈빔)
   { from: 206, to: 982, item: 'special-evolution' }, // 노고치 -> 노고고치 (하이퍼드릴)
   { from: 625, to: 983, item: 'special-evolution' }, // 절각참 -> 대도각참 (대장의징표)
-  { from: 840, to: 1011, item: 'syrupy-apple' }, // 과사삭벌레 -> 과미드라 (DLC)
+  { from: 840, to: 1011, item: 'syrupy-apple' }, // 과사삭벌레 -> 과미르 (DLC)
   { from: 1012, to: 1013, item: 'special-evolution' }, // 차데스 -> 그우린차 (범작/걸작 찻잔)
   { from: 884, to: 1018, item: 'metal-alloy' }, // 두랄루돈 -> 브리두라스 (DLC)
   { from: 1011, to: 1019, item: 'special-evolution' }, // 과미르 -> 과미드라 (드래곤옐)

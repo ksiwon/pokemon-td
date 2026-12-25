@@ -20,7 +20,7 @@ const FS = `
 precision highp float;
 varying vec2 v;
 uniform sampler2D uTex, uMask;
-uniform float uT, uNight, uDusk, uCloud, uGloom, uDanger, uQ;
+uniform float uT, uNight, uDusk, uCloud, uGloom, uDanger, uQ, uSplit;
 uniform int uN;
 uniform vec4 uL[${MAX_L}];
 uniform vec3 uC[${MAX_L}];
@@ -77,8 +77,10 @@ void main(){
   float lum = dot(col, vec3(.3, .59, .11));
   vec3 dusk = mix(col, vec3(lum), .1) * vec3(1.12, .86, .74) + vec3(.05, .015, .03);
   // 밝은 바닥(눈·모래)은 더 누른다 — 같은 비율로 물들이면 눈밭이 새파랗게 뜬다
-  float hi = smoothstep(.78, .92, lum);
+  // 바닥이 온통 밝은 맵(uSplit > 0)은 길도 그 문턱에 걸치게 한다. 바닥만 눌리면 길과 같은 색이 된다.
+  float hi = uSplit > 0. ? smoothstep(.6, .8, lum) : smoothstep(.78, .92, lum);
   vec3 night = mix(col, vec3(lum), .06 + .25 * hi) * mix(vec3(.62, .73, .90), vec3(.60, .67, .84), hi) + vec3(.01, .02, .05);
+  if (uSplit > 0.) night += (clamp(lum, uSplit - .12, uSplit + .12) - uSplit) * .5 * smoothstep(.5, .65, lum); // 길은 더 어둡게, 바닥은 더 밝게
   vec3 dark = mix(col, vec3(lum), .12) * vec3(.62, .6, .74);
   vec3 g = mix(mix(col, dusk, uDusk), night, uNight);
   g = mix(g, min(g, dark), uGloom);
@@ -127,7 +129,7 @@ export class MapScene {
       gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
       const loc = gl.getAttribLocation(p, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-      for (const n of ['uTex', 'uMask', 'uT', 'uNight', 'uDusk', 'uCloud', 'uGloom', 'uDanger', 'uQ', 'uN', 'uL', 'uC']) this.u[n] = gl.getUniformLocation(p, n);
+      for (const n of ['uTex', 'uMask', 'uT', 'uNight', 'uDusk', 'uCloud', 'uGloom', 'uDanger', 'uQ', 'uSplit', 'uN', 'uL', 'uC']) this.u[n] = gl.getUniformLocation(p, n);
       gl.uniform1i(this.u.uTex, 0); gl.uniform1i(this.u.uMask, 1);
       canvas.addEventListener('webglcontextlost', this.onLost);
       this.ok = true;
@@ -171,7 +173,7 @@ export class MapScene {
     const gl = this.gl; if (!gl || !this.ready || !this.theme) return;
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     gl.uniform1f(this.u.uT, f.t); gl.uniform1f(this.u.uNight, f.night); gl.uniform1f(this.u.uDusk, f.dusk);
-    gl.uniform1f(this.u.uCloud, this.theme.cloud); gl.uniform1f(this.u.uGloom, this.theme.gloom);
+    gl.uniform1f(this.u.uCloud, this.theme.cloud); gl.uniform1f(this.u.uGloom, this.theme.gloom); gl.uniform1f(this.u.uSplit, this.theme.nightSplit ?? 0);
     gl.uniform1f(this.u.uDanger, f.danger); gl.uniform1f(this.u.uQ, this.q);
     const n = Math.min(MAX_L, f.lights.length);
     for (let i = 0; i < n; i++) {

@@ -10,6 +10,7 @@ import {
 } from "react-konva";
 import styled, { keyframes } from "styled-components";
 import { useTranslation } from "../../i18n";
+import { achievementService } from '../../services/AchievementService';
 import { useGameStore } from "../../store/gameStore";
 import { useShallow } from "zustand/react/shallow";
 import { GameManager } from "../../game/GameManager";
@@ -27,6 +28,7 @@ import { lMedia, isMobileOrTablet, isTouchDevice } from "../../utils/responsive.
 import { buyableHeldItems, shopTier, wavesToNextTier, getHeldItem } from "../../data/heldItems";
 import { getAchievementById, resolveAchievementText } from "../../data/achievements";
 import { Emoji } from "../shared/Emoji";
+import { abilityEffectText } from '../../utils/abilities';
 import { TypeBadge } from "../shared/TypeBadge";
 import { showToast } from "../shared/Toast";
 import { captureError } from "../../utils/sentry";
@@ -534,6 +536,7 @@ export const GameCanvas: React.FC = () => {
       sellValue: Math.floor((poke.originalCost || 100) * 0.5), kills: 0, damageDealt: 0,
       gender: poke.gender, ability: poke.ability, targetEnemyId: null,
     });
+    achievementService.onPlaced({ pokemonId: poke.id, types: poke.types });
     setPokemonToPlace(null);
   };
 
@@ -649,6 +652,7 @@ export const GameCanvas: React.FC = () => {
             <TooltipStatRow>{t('picker.spAttack')}: {hoveredTower.specialAttack} | {t('picker.spDefense')}: {hoveredTower.specialDefense}</TooltipStatRow>
             <TooltipStatRow>{t('picker.speed')}: {hoveredTower.speed}</TooltipStatRow>
             {hoveredTower.equippedMoves[0] && <TooltipMove><Emoji glyph="⚔️" size={12} /> {hoveredTower.equippedMoves[0].displayName} ({hoveredTower.equippedMoves[0].power})</TooltipMove>}
+            {hoveredTower.ability?.effect && <TooltipStatRow>{t('picker.ability')}: {hoveredTower.ability.displayName} ({abilityEffectText(hoveredTower.ability, t)})</TooltipStatRow>}
             {hoveredTower.teraType && (
               <TooltipMove style={{ color: typeColor(hoveredTower.teraType) }}>
                 <Emoji glyph="💎" size={12} /> {t('facility.teraInline', { type: typeLabel(hoveredTower.teraType) })}

@@ -46,6 +46,23 @@ type PatchNote = {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    id: 'v3_7', version: 'v3.7', date: '2026-12-25',
+    items: [
+      { kind: 'added',    key: 'resume' },
+      { kind: 'added',    key: 'sfx' },
+      { kind: 'added',    key: 'result' },
+      { kind: 'changed',  key: 'picker' },
+      { kind: 'changed',  key: 'spdef' },
+      { kind: 'changed',  key: 'merge' },
+      { kind: 'changed',  key: 'storyText' },
+      { kind: 'fixed',    key: 'achievements' },
+      { kind: 'fixed',    key: 'pvp' },
+      { kind: 'fixed',    key: 'dot' },
+      { kind: 'fixed',    key: 'night' },
+      { kind: 'changed', key: 'keep' },
+    ],
+  },
+  {
     id: 'v3_6', version: 'v3.6', date: '2026-12-25',
     items: [
       { kind: 'added',   key: 'sprites' },

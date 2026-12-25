@@ -5,6 +5,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import styled, { css, keyframes } from 'styled-components';
 import { useNavigate } from 'react-router-dom';
+import { ResumeRun } from '../ui/ResumeRun';
+import type { SavedRun } from '../../services/RunSaveService';
 import { AEGIS_STORY_CHAPTERS, StoryChapter } from '../../data/storyChapters';
 import { Screen, ScreenBack, ScreenTitle, ScreenTopBar, SectionLabel, GEAR_CLEARANCE } from '../shared/screen';
 import { SpritePortrait } from '../shared/scene';
@@ -17,7 +19,8 @@ import { Emoji } from '../shared/Emoji';
 import { media, lMedia } from '../../utils/responsive.utils';
 import { StoryOpening } from './StoryOpening';
 import { useTranslation } from '../../i18n';
-import { C, FONT, SP, SCALE, TYPE_COLOR, ICON } from '../../styles/tokens';
+import { TypeBadge } from '../shared/TypeBadge';
+import { C, FONT, SP, SCALE, ICON } from '../../styles/tokens';
 import { winThin, btn, sunken, backdrop, pixelBold, shadowLg, focusRing } from '../../styles/pixel';
 
 export interface StoryStartData {
@@ -32,6 +35,7 @@ export interface StoryStartData {
 }
 
 interface StorySelectorProps {
+  onResume: (run: SavedRun) => void;
   onStart: (data: StoryStartData) => void;
 }
 
@@ -52,7 +56,7 @@ const StarRating: React.FC<{ stars: number; max?: number }> = ({
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
-export const StorySelector: React.FC<StorySelectorProps> = ({ onStart }) => {
+export const StorySelector: React.FC<StorySelectorProps> = ({ onStart, onResume }) => {
   const navigate = useNavigate();
   const { t, language } = useTranslation();
   // 언어별 챕터 텍스트 헬퍼 (En 없으면 Ko 폴백)
@@ -195,11 +199,7 @@ export const StorySelector: React.FC<StorySelectorProps> = ({ onStart }) => {
           <Section>
             <SectionLabel>{t('storyUI.gymType')}</SectionLabel>
             <TypeBadgeRow>
-              {selected.enemyTypes.map((t) => (
-                <TypeBadge key={t} $type={t}>
-                  {t}
-                </TypeBadge>
-              ))}
+              {selected.enemyTypes.map((type) => <TypeBadge key={type} type={type} />)}
             </TypeBadgeRow>
           </Section>
 
@@ -270,6 +270,8 @@ export const StorySelector: React.FC<StorySelectorProps> = ({ onStart }) => {
           $pct={maxStars > 0 ? (totalStars / maxStars) * 100 : 0}
         />
       </GlobalProgressBar>
+
+      {!showIntro && <ResumeSlot><ResumeRun kind="story" onResume={onResume} note /></ResumeSlot>}
 
       <MainLayout $visible={!showIntro}>
         {/* Chapter list */}
@@ -482,6 +484,10 @@ const GlobalProgressFill = styled.div<{ $pct: number }>`
   height: 100%;
   width: ${p => p.$pct}%;
   background: ${C.gold};
+`;
+
+const ResumeSlot = styled.div`
+  &:not(:empty) { padding: ${SP.sm} ${SP.lg}; }
 `;
 
 const MainLayout = styled.div<{ $visible: boolean }>`
@@ -800,17 +806,6 @@ const TypeBadgeRow = styled.div`
   display: flex;
   flex-wrap: wrap;
   gap: ${SP.xs};
-`;
-
-/** 타입 배지 — 타입 색은 정체성이라 면으로 칠한다. 색은 TYPE_COLOR 단일 출처. */
-const TypeBadge = styled.div<{ $type: string }>`
-  ${pixelBold}
-  background: ${(p) => TYPE_COLOR[p.$type] ?? C.plain};
-  border: 2px solid ${C.ink};
-  color: ${C.text};
-  padding: ${SP.xs} ${SP.sm};
-  font-size: ${FONT.sm};
-  line-height: 1.5;
 `;
 
 const BossName = styled.div`

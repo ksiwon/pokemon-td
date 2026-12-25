@@ -20,6 +20,7 @@
 import { authService } from './AuthService';
 import { walletService, DEVICE_ACCOUNT_KEY } from './WalletService';
 import { cosmeticsService } from './CosmeticsService';
+import { runSaveService } from './RunSaveService';
 
 /** 이 기기에서 마지막으로 실제 로그인한 uid. */
 export const ACCOUNT_OWNER_KEY = 'pokemon-td-account-owner';
@@ -60,5 +61,6 @@ export function startAccountScope(): () => void {
     const key = resolveAccountKey(user, authService.isOfflineMode(), storage);
     walletService.bindAccount(key);
     cosmeticsService.bindAccount(key);
+    runSaveService.bindAccount(key);
   });
 }

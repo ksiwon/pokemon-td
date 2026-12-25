@@ -52,6 +52,7 @@ import { BattlePhaseUI } from "../multiplayer/BattlePhaseUI";
 import { SkillPicker } from "../modals/SkillPicker";
 import { WaveEndPicker } from "../modals/WaveEndPicker";
 import { Wave50ClearModal } from "../modals/Wave50ClearModal";
+import { RunResultModal } from "../modals/RunResultModal";
 import { StoryEnding } from "../story/StoryEnding";
 import { BossCutIn } from "./BossCutIn";
 import { WaveBanner } from "./WaveBanner";
@@ -62,6 +63,7 @@ import { AEGIS_STORY_CHAPTERS } from "../../data/storyChapters";
 import { EvolutionConfirmModal } from "../modals/EvolutionConfirmModal";
 import { WorkMilestoneModal } from "../modals/WorkMilestoneModal";
 
+import { runSaveService } from "../../services/RunSaveService";
 import { authService } from "../../services/AuthService";
 import { PlayerGameState, GamePhase } from "../../types/multiplayer";
 import { aiPlayerManager } from "../../services/AIPlayer";
@@ -78,7 +80,10 @@ import { showToast } from "../shared/Toast";
 import { Store, Award, Pause, Play } from "lucide-react";
 
 interface GameLayoutProps {
-  onLeaveGame: () => void;
+  /** @param to 싱글·스토리에서 나갈 화면(기본 맵 선택). */
+  onLeaveGame: (to?: string) => void;
+  /** 같은 맵(스토리는 같은 챕터)을 처음부터 다시. */
+  onRetry: (story?: object) => void;
 }
 
 // ── Helpers ──────────────────────────────────────────────────────
@@ -140,7 +145,7 @@ const PORTRAIT_GUARD_QUERIES = [
 
 // ── Component ─────────────────────────────────────────────────────
 
-export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
+export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame, onRetry }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const locationState = (location.state ?? {}) as {
@@ -210,6 +215,8 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
   const [showHamMenu,       setShowHamMenu]       = useState(false);
   const [finalPlayers,      setFinalPlayers]      = useState<PlayerGameState[]>([]);
   const [finalRankings,     setFinalRankings]     = useState<string[]>([]);
+  /** 치르던 판이 서버에서 사라졌다. rated = 순위가 이미 정해져 있어 레이팅에 반영했다. */
+  const [vanished,          setVanished]          = useState<{ rated: boolean } | null>(null);
 
   // ── Multiplayer ───────────────────────────────────────────────
   const multiRoomId   = multiplayerService.getCurrentRoomId();
@@ -386,9 +393,23 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
   // ─── 페이즈 구독 (웨이브·배틀 전환, AI 시작, Bye 보너스 등) ─────
   useEffect(() => {
     if (!multiRoomId) return;
+    let sawMatch = false;
 
     const unsub = multiplayerService.onGameStateUpdateWithPhase(multiRoomId, state => {
-      if (!state) return;
+      if (!state) {
+        // 보고 있던 판이 통째로 사라졌다. 예전엔 아무 처리도 하지 않아 화면이 멈춘 채 남았다.
+        if (!sawMatch || gameEndedRef.current) return;
+        multiplayerService.settleVanishedMatch(multiRoomId).then(outcome => {
+          if (outcome === "alive" || gameEndedRef.current) return;
+          gameEndedRef.current = true;
+          defeatedRef.current = true; // 사라진 판에 상태를 더 올리지 않는다
+          aiPlayerManager.stopAll();
+          useGameStore.setState({ isPaused: true });
+          setVanished({ rated: outcome === "decided" });
+        }).catch(err => console.warn("[GameLayout] settleVanishedMatch failed:", err));
+        return;
+      }
+      sawMatch = true;
       const currentPhase = state.currentPhase as GamePhase;
       const currentRound = state.currentRound as number;
 
@@ -925,12 +946,23 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
       useGameStore.setState({
         storyChapterNumber,
         storyTotalWaves,
-        storyClear: false,
         storyEnemyTypes: enemyTypes,
       });
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isStoryMode, storyChapterNumber, storyTotalWaves]);
+
+  // ─── 이어하기 저장 — 싱글·스토리의 웨이브 사이 상태를 따라 적는다 ────────
+  const runKind = isStoryMode ? "story" : "single";
+  useEffect(() => {
+    if (isMultiplayer) return;
+    return runSaveService.track(runKind, isStoryMode ? locationState : null);
+  // 판 하나 동안 바뀌지 않는다(location.state 는 입장할 때 한 번 정해진다).
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isMultiplayer, runKind]);
+
+  /** 끝난 판에서 나간다 — 이어 할 것이 없으니 저장본을 지운다. */
+  const handleFinishRun = () => { runSaveService.clear(runKind); handleResetAndLeave(); };
 
   // ─── 스토리 챕터 클리어 처리 ─────────────────────────────────────────────
   const handleStoryClearComplete = useCallback(() => {
@@ -943,6 +975,7 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
     });
     // 챕터별 스토리 업적 달성
     achievementService.onStoryClear(storyChapterNumber);
+    runSaveService.clear("story");
     // storyClear 플래그 초기화 후 /story 복귀
     useGameStore.setState({ storyClear: false, storyChapterNumber: null, storyTotalWaves: null });
     navigate('/story');
@@ -1261,16 +1294,24 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame }) => {
       {wave50Clear && (
         <Wave50ClearModal
           onContinue={() => useGameStore.setState({ wave50Clear: false, isPaused: false })}
-          onRestart={handleResetAndLeave}
+          onRestart={handleFinishRun}
         />
       )}
 
       {gameOver && !isMultiplayer && (
+        <RunResultModal
+          story={isStoryMode}
+          onRetry={() => { runSaveService.clear(runKind); onRetry(isStoryMode ? locationState : undefined); }}
+          onLeave={() => { runSaveService.clear(runKind); onLeaveGame(isStoryMode ? "/story" : undefined); }}
+        />
+      )}
+
+      {vanished && (
         <GameOverOverlay>
-          <GameOverModal>
-            <GameOverTitle>{t("gameLayout.gameOverTitle")}</GameOverTitle>
-            <p>{t("gameLayout.waveReached", { wave: useGameStore.getState().wave })}</p>
-            <RestartBtn onClick={handleResetAndLeave}>{t("gameLayout.restartBtn")}</RestartBtn>
+          <GameOverModal role="alertdialog" aria-labelledby="vanished-title">
+            <GameOverTitle id="vanished-title">{t("gameLayout.vanishedTitle")}</GameOverTitle>
+            <p>{t(vanished.rated ? "gameLayout.vanishedRated" : "gameLayout.vanishedVoid")}</p>
+            <RestartBtn autoFocus onClick={handleResetAndLeave}>{t("gameLayout.vanishedLeave")}</RestartBtn>
           </GameOverModal>
         </GameOverOverlay>
       )}

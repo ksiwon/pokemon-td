@@ -222,20 +222,20 @@ export const EVOLUTION_ITEMS: Record<string, EvolutionItem> = {
   'sweet-apple': {
     id: 'sweet-apple',
     name: '달콤한사과',
-    description: '과사삭벌레를 단지래플으로 진화시키는 사과',
+    description: '과사삭벌레를 단지래플로 진화시키는 사과',
     price: 500,
     category: 'special'
   },
   'galarica-cuff': {
     id: 'galarica-cuff',
-    name: '가라르팔찌',
+    name: '가라두구팔찌',
     description: '가라르 야돈을 야도란으로 진화시키는 팔찌',
     price: 500,
     category: 'special'
   },
   'galarica-wreath': {
     id: 'galarica-wreath',
-    name: '가라르목걸이',
+    name: '가라두구머리장식',
     description: '가라르 야돈을 야도킹으로 진화시키는 목걸이',
     price: 500,
     category: 'special'
@@ -249,28 +249,28 @@ export const EVOLUTION_ITEMS: Record<string, EvolutionItem> = {
   },
   'auspicious-armor': {
     id: 'auspicious-armor',
-    name: '길조의 갑옷',
+    name: '축복받은갑옷',
     description: '카르본을 카디나르마로 진화시키는 갑옷',
     price: 500,
     category: 'special'
   },
   'malicious-armor': {
     id: 'malicious-armor',
-    name: '흉조의 갑옷',
+    name: '저주받은갑옷',
     description: '카르본을 파라블레이즈로 진화시키는 갑옷',
     price: 500,
     category: 'special'
   },
   'syrupy-apple': {
     id: 'syrupy-apple',
-    name: '과즙한 사과',
-    description: '과사삭벌레를 과미드라로 진화시키는 사과',
+    name: '꿀맛사과',
+    description: '과사삭벌레를 과미르로 진화시키는 사과',
     price: 500,
     category: 'special'
   },
   'metal-alloy': {
     id: 'metal-alloy',
-    name: '금속합금',
+    name: '복합금속',
     description: '두랄루돈을 브리두라스로 진화시키는 합금',
     price: 500,
     category: 'special'

@@ -23,6 +23,10 @@ const DIFFICULTY_MULTIPLIERS: Record<string, WaveMult> = {
   expert:  { hp: 0.85, attack: 0.85, reward: 1.2 },
 };
 
+// 같은 등급 안에서 유난히 어려운 맵만 따로 낮춘다(체력·공격). 합류 지점은 두 갈래가 동시에 나와
+// 0.7 에서 봇 180판 승률이 1%였다 — 같은 등급의 지름길은 13%. 0.55 에서 8%. 표: docs/BALANCE.md §2
+const MAP_MULTIPLIERS: Record<string, number> = { medium_merge: 0.55 };
+
 // ─── 스토리 모드 챕터별 난이도 배율 ────────────────────────────────────────────
 // 30웨이브 기준. 같은 맵의 싱글보다 낮게 둔다 — 1장만 같다(사용자 확정 2026-12-25).
 // 실효 난이도 = 챕터배율 × 1.07^(wave-1) (싱글과 같은 곡선). 비교표: docs/BALANCE.md
@@ -31,7 +35,7 @@ export const STORY_CHAPTER_MULTIPLIERS: Record<number, WaveMult> = {
   2: { hp: 0.50, attack: 0.50, reward: 1.0 }, // 0.55
   3: { hp: 0.60, attack: 0.60, reward: 1.0 }, // 0.7
   4: { hp: 0.60, attack: 0.60, reward: 1.0 }, // 0.7
-  5: { hp: 0.60, attack: 0.60, reward: 1.0 }, // 0.7
+  5: { hp: 0.50, attack: 0.50, reward: 1.0 }, // 0.55 (합류 지점)
   6: { hp: 0.70, attack: 0.70, reward: 1.0 }, // 0.85
   7: { hp: 0.70, attack: 0.70, reward: 1.0 }, // 0.85
   8: { hp: 0.70, attack: 0.70, reward: 1.0 }, // 0.85
@@ -143,6 +147,8 @@ export class WaveSystem {
     let mult: WaveMult = (storyChapterNumber !== null && STORY_CHAPTER_MULTIPLIERS[storyChapterNumber])
       ? STORY_CHAPTER_MULTIPLIERS[storyChapterNumber]
       : (DIFFICULTY_MULTIPLIERS[map.difficulty] ?? DIFFICULTY_MULTIPLIERS['medium']);
+    const mapMult = MAP_MULTIPLIERS[map.id];
+    if (mapMult !== undefined && storyChapterNumber === null) mult = { hp: mapMult, attack: mapMult, reward: mult.reward };
     // 시뮬 밸런스 실험 오버라이드 (스토리 제외) — 프로덕션은 미설정이라 원값 유지
     const ovrMult = BALANCE_OVERRIDES.difficultyMult?.[map.difficulty];
     if (ovrMult !== undefined && storyChapterNumber === null) {

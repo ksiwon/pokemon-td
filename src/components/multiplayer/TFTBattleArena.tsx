@@ -508,7 +508,7 @@ export const TFTBattleArena: React.FC<TFTBattleArenaProps> = ({
         for (const sid of ev.splashIds) { const sp = pos(sid); if (sp) fx.hit(sid, sp, B, { light: true }); }
       };
       // 쓰러진 유닛의 연기는 흐려지기 시작하는 순간에 맞춘다.
-      for (const fid of ev.faintedIds) fx.later(FAINT_FADE_DELAY_MS, () => { const fp = pos(fid); if (fp) fx.faint(fp); });
+      for (const fid of ev.faintedIds) fx.later(FAINT_FADE_DELAY_MS, () => { const fp = pos(fid); if (fp) fx.faint(fp, true); });
 
       if (ev.isMiss) {
         // 비켜서는 쪽(fx.dodge 와 같은 규칙: 진행 방향의 수직, 아래쪽 우선)의 반대편으로 22px 빗겨 지나간다.
@@ -529,7 +529,7 @@ export const TFTBattleArena: React.FC<TFTBattleArenaProps> = ({
       }
     }
     // 화상·독으로 쓰러진 유닛 — 공격 기록이 없으므로 여기서 연기를 낸다.
-    for (const id of died) fx.later(FAINT_FADE_DELAY_MS, () => { const dp = pos(id); if (dp) fx.faint(dp); });
+    for (const id of died) fx.later(FAINT_FADE_DELAY_MS, () => { const dp = pos(id); if (dp) fx.faint(dp, true); });
   };
 
   fightingRef.current = battleState === 'fighting';
@@ -683,6 +683,15 @@ export const TFTBattleArena: React.FC<TFTBattleArenaProps> = ({
     setDragId(null);
   };
 
+  // 손가락에는 오른쪽 단추가 없다 — 길게 누르면 회수. (안드로이드는 길게 누르면 contextmenu 도 오지만 iOS 는 안 온다)
+  const longPressRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelLongPress = () => { if (longPressRef.current) { clearTimeout(longPressRef.current); longPressRef.current = null; } };
+  const startLongPress = (id: string) => {
+    cancelLongPress();
+    longPressRef.current = setTimeout(() => { longPressRef.current = null; handleReturnToBench(id); }, LONG_PRESS_MS);
+  };
+  useEffect(() => cancelLongPress, []);
+
   const isPrep = phase === 'prep' && battleState === 'idle';
   const isReveal = battleState === 'reveal';
 
@@ -715,6 +724,7 @@ export const TFTBattleArena: React.FC<TFTBattleArenaProps> = ({
           const myBenchPanel = (
             <BenchArea>
               <PanelTitle>{t('battle.myBenchCount', { count: benchUnits.length })}</PanelTitle>
+              {isPrep && <Hint dangerouslySetInnerHTML={{ __html: t(COARSE ? 'battle.placementHintTouch' : 'battle.placementHint') }} />}
               <BenchGrid>
                 {benchUnits.map(u => (
                   <TowerCard key={u.id} $selected={selectedBenchId === u.id} onClick={() => handleBenchClick(u.id)}>
@@ -738,7 +748,6 @@ export const TFTBattleArena: React.FC<TFTBattleArenaProps> = ({
                 ))}
                 {benchUnits.length === 0 && <EmptyMsg>{t('battle.allPlaced')}</EmptyMsg>}
               </BenchGrid>
-              <Hint dangerouslySetInnerHTML={{ __html: t('battle.placementHint') }} />
             </BenchArea>
           );
 
@@ -793,6 +802,8 @@ export const TFTBattleArena: React.FC<TFTBattleArenaProps> = ({
                       style={{ left: u.x * CELL + CELL / 2, top: u.y * CELL + CELL / 2, transform: 'translate(-50%, -60%)', zIndex: dragId === u.id ? 29 : 10 + Math.round(u.y * 3) }}
                       onMouseDown={() => isPrep && u.team === 'my' && setDragId(u.id)}
                       onContextMenu={(e) => { e.preventDefault(); handleReturnToBench(u.id); }}
+                      onPointerDown={(e) => { if (e.pointerType !== 'mouse' && isPrep && u.team === 'my') startLongPress(u.id); }}
+                      onPointerUp={cancelLongPress} onPointerLeave={cancelLongPress} onPointerCancel={cancelLongPress}
                     >
                       <BarSlot />
                       {(() => {
@@ -856,6 +867,9 @@ const AchievementToastDisplay: React.FC = () => {
 
 // ── [FIX] 반응형 헬퍼 → responsive.utils의 lMedia 사용 ──────────
 const LPHONE = lMedia.phoneSm;
+/** 주된 입력이 손가락인가 — 조작 안내 문구를 고른다. */
+const COARSE = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
+const LONG_PRESS_MS = 450;
 
 const Wrap = styled.div`
   width: 100%; height: 100%; display: flex; flex-direction: column;
@@ -923,12 +937,14 @@ const MainGrid = styled.div`
 const LeftSidebar  = styled.div`
   width: 260px; display: flex; flex-direction: column; gap: ${SP.lg}; min-height: 0;
   ${lMedia.tablet}  { width: 168px; gap: ${SP.sm}; }
-  ${LPHONE} { width: 148px; gap: ${SP.xs}; }
+  ${LPHONE} { width: clamp(148px, 24vw, 200px); gap: ${SP.xs}; }
 `;
+/** 오른쪽 아래 구석에는 메뉴·설정 단추가 떠 있다(GameLayout UtilRow). 그 높이만큼 비운다. */
 const RightSidebar = styled.div`
   width: 260px; display: flex; flex-direction: column; gap: ${SP.lg}; min-height: 0;
+  padding-bottom: 40px;
   ${lMedia.tablet}  { width: 168px; gap: ${SP.sm}; }
-  ${LPHONE} { width: 148px; gap: ${SP.xs}; }
+  ${LPHONE} { width: clamp(148px, 24vw, 200px); gap: ${SP.xs}; }
 `;
 
 /* [FIX-2] CenterArea: 보드가 항상 정사각형으로 보이도록 overflow:visible (scale은 JS로 처리) */
@@ -947,6 +963,7 @@ const PanelTitle = styled.div`
 const BenchArea = styled.div`
   ${win('plain')}
   flex: 1; display: flex; flex-direction: column; min-height: 0;
+  ${lMedia.tablet} { padding: ${SP.sm}; }
   ${LPHONE} { padding: ${SP.sm}; }
 `;
 const BenchGrid = styled.div`
@@ -964,6 +981,7 @@ const TowerCard = styled.div<{ $selected?: boolean }>`
   align-items: center;
   gap: ${SP.sm};
   cursor: pointer;
+  ${lMedia.tablet} { gap: ${SP.xs}; }
   ${LPHONE} { gap: ${SP.xs}; }
 `;
 const CardSprite = styled.img`
@@ -982,16 +1000,17 @@ const CardFallback = styled.div`
 `;
 /* 이름/레벨: 모든 화면에서 표시 */
 const CardInfo = styled.div`flex: 1; min-width: 0;`;
-const CardNameRow = styled.div`display: flex; justify-content: space-between; align-items: baseline; gap: ${SP.xs};`;
+/* 옆줄이 좁으면 이름을 자르지 않고 레벨을 다음 줄로 내린다. */
+const CardNameRow = styled.div`display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: ${SP.xs};`;
 const CardName = styled.div`
   ${pixelBold}
   font-size: ${FONT.sm}; color: ${C.text};
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 `;
 const CardLevel = styled.div`
-  font-size: ${FONT.sm}; color: ${C.textDim}; flex-shrink: 0; margin-left: ${SP.xs};
+  font-size: ${FONT.sm}; color: ${C.textDim}; flex-shrink: 0;
 `;
-const CardTypes = styled.div`display: flex; gap: ${SP.xs}; ${LPHONE} { display: none; }`;
+const CardTypes = styled.div`display: flex; flex-wrap: wrap; gap: ${SP.xs}; ${LPHONE} { display: none; }`;
 /* CardNameSmall: 더 이상 폰에서 사용하지 않음 (CardInfo 표시로 대체) */
 const CardNameSmall = styled.div`display: none;`;
 const CardLevelSmall = styled.span`font-size: ${FONT.sm}; color: ${C.textDim};`;
@@ -999,6 +1018,7 @@ const CardLevelSmall = styled.span`font-size: ${FONT.sm}; color: ${C.textDim};`;
 const OpponentInfoPanel = styled.div`
   ${win('plain')}
   flex: 1; display: flex; flex-direction: column; min-height: 0;
+  ${lMedia.tablet} { padding: ${SP.sm}; }
   ${LPHONE} { padding: ${SP.sm}; }
 `;
 
@@ -1032,6 +1052,7 @@ const ZoneLbl = styled.div`
   pointer-events: none; z-index: 3;
 `;
 const UnitWrap = styled.div<{ $team: 'my' | 'opp'; $fainted: boolean; $sel: boolean }>`
+  -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; touch-action: manipulation;
   position: absolute;
   display: flex;
   flex-direction: column;
@@ -1146,9 +1167,9 @@ const EmptyMsg = styled.div`
   ${LPHONE} { padding: ${SP.sm} ${SP.xs}; }
 `;
 const Hint = styled.div`
-  margin-top: ${SP.sm}; font-size: ${FONT.sm}; color: ${C.textDim};
-  text-align: center; padding: 0 ${SP.sm};
-  ${LPHONE} { margin-top: ${SP.xs}; padding: 0 ${SP.xs}; }
+  margin-bottom: ${SP.sm}; font-size: ${FONT.sm}; color: ${C.textSub};
+  word-break: keep-all;
+  ${LPHONE} { margin-bottom: ${SP.xs}; }
 `;
 
 const RevealOverlay = styled.div`

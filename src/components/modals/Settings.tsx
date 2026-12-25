@@ -11,6 +11,7 @@ import {
 import { useTranslation } from '../../i18n';
 import { saveService, SETTINGS_CHANGED_EVENT } from '../../services/SaveService';
 import { soundService } from '../../services/SoundService';
+import { sfx } from '../../services/sfx';
 import { combatFx } from '../../game/combatFx';
 import { BugReport } from './BugReport';
 import { C, FONT, SP, SCALE, ICON } from '../../styles/tokens';
@@ -22,6 +23,7 @@ export const Settings: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 
   const saved = saveService.load().settings;
   const [musicVolume, setMusicVolume] = useState(saved.musicVolume);
+  const [sfxVolume, setSfxVolume]     = useState(sfx.getVolume());
   const [showDamage, setShowDamage]   = useState(saved.showDamageNumbers);
   const [showGrid, setShowGrid]       = useState(saved.showGrid === true);
   const [showBugReport, setShowBugReport] = useState(false);
@@ -30,6 +32,13 @@ export const Settings: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     setMusicVolume(v);
     soundService.setMusicVolume(v);
     saveService.save({ settings: { ...saveService.load().settings, musicVolume: v } });
+  };
+
+  const handleSfxVolume = (v: number) => {
+    setSfxVolume(v);
+    sfx.setVolume(v);
+    sfx.play('hit'); // 바꾼 크기를 바로 들려준다
+    saveService.save({ settings: { ...saveService.load().settings, sfxVolume: v } });
   };
 
   const handleShowDamage = (v: boolean) => {
@@ -75,6 +84,23 @@ export const Settings: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             </SliderWrapper>
           </SettingItem>
 
+          <SettingItem>
+            <SettingLabel>
+              <LabelIcon><Emoji glyph="🔊" size={15} /></LabelIcon>
+              <LabelText>{t('settings.sfxVolume')}</LabelText>
+            </SettingLabel>
+            <SliderWrapper>
+              <SliderTrack>
+                <input
+                  type="range" min="0" max="1" step="0.1" aria-label={t('settings.sfxVolume')}
+                  style={{ '--pct': `${Math.round(sfxVolume * 100)}%` } as React.CSSProperties}
+                  value={sfxVolume}
+                  onChange={(e) => handleSfxVolume(parseFloat(e.target.value))}
+                />
+              </SliderTrack>
+              <SliderVal>{Math.round(sfxVolume * 100)}%</SliderVal>
+            </SliderWrapper>
+          </SettingItem>
 
           <SettingItem>
             <SettingLabel>

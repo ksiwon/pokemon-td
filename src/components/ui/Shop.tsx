@@ -7,7 +7,7 @@ import styled, { css } from "styled-components";
 import { useShallow } from "zustand/react/shallow";
 import { media, lMedia, isMobileOrTablet } from "../../utils/responsive.utils";
 import { useTranslation } from "../../i18n";
-import { useGameStore } from "../../store/gameStore";
+import { useGameStore, noteItemUsed } from "../../store/gameStore";
 import { useSteadyTowers } from '../../hooks/useSteadyTowers';
 import { canEvolveWithItem, getEvolvableWithItem } from "../../data/evolution";
 import { Emoji } from "../shared/Emoji";
@@ -121,7 +121,7 @@ export const Shop: React.FC<Props> = ({ embedded = false }) => {
         cost = higher.length ? higher[0] * 50 : 0;
       }
       if (cost > 0 && money < cost) { showToast(t("alerts.notEnoughMoney")); return; }
-      useItem(itemMode, towerId);
+      if (useItem(itemMode, towerId)) noteItemUsed();
       setItemMode("none");
     } else {
       const result = canEvolveWithItem(tower.pokemonId, itemMode);

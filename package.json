@@ -1,7 +1,7 @@
 {
   "name": "pokemon-aegis",
   "private": true,
-  "version": "4.11.0",
+  "version": "3.7.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -44,6 +44,8 @@
     "sim:balance": "cross-env SIM_BALANCE=1 vitest run --config vitest.sim.config.ts sim/tools/balance.sim.ts",
     "sim:gimmick": "cross-env SIM_GIMMICK=maps vitest run --config vitest.sim.config.ts sim/tools/gimmick.sim.ts",
     "sim:gold": "cross-env SIM_GOLD=1 vitest run --config vitest.sim.config.ts sim/tools/goldValue.sim.ts",
+    "rules:gen": "node scripts/genDbRules.mjs",
+    "rules:e2e": "firebase emulators:exec --only database --project demo-rulecheck \"npx vitest run --config vitest.e2e.config.ts\"",
     "rules:check": "firebase emulators:exec --only database --project demo-rulecheck \"node scripts/rulesCheck.mjs\"",
     "e2e:pve": "node scripts/pveSmoke.mjs",
     "data:stats": "node scripts/genPokemonStats.mjs"

@@ -16,11 +16,11 @@ export interface HeldItemDef {
 export const HELD_ITEMS: HeldItemDef[] = [
   // ── Lv1: 일회성 열매 (싸다) ──────────────────────────────────────
   { id: 'sitrus-berry', name: '자뭉열매', icon: '🍒', grade: 1, cost: 100, consumable: true, desc: 'HP 50% 이하로 떨어지면 20% 회복(1회)' },
-  { id: 'liechi-berry', name: '리샘열매', icon: '🔴', grade: 1, cost: 120, consumable: true, desc: '다음 공격 1회의 위력 ×1.5(1회)' },
-  { id: 'enigma-berry', name: '한카포열매', icon: '🟣', grade: 1, cost: 130, consumable: true, desc: '효과가 굉장한 공격을 맞으면 HP 25% 회복(1회)' },
+  { id: 'liechi-berry', name: '치리열매', icon: '🔴', grade: 1, cost: 120, consumable: true, desc: '다음 공격 1회의 위력 ×1.5(1회)' },
+  { id: 'enigma-berry', name: '의문열매', icon: '🟣', grade: 1, cost: 130, consumable: true, desc: '효과가 굉장한 공격을 맞으면 HP 25% 회복(1회)' },
   // ── Lv2: 딜 증가(영속) ───────────────────────────────────────────
-  { id: 'muscle-band',  name: '근육밴드',   icon: '🥊', grade: 2, cost: 320, desc: '물리 기술 위력 ×1.06' },
-  { id: 'wise-glasses', name: '신비의구슬', icon: '👓', grade: 2, cost: 320, desc: '특수 기술 위력 ×1.06' },
+  { id: 'muscle-band',  name: '힘의머리띠',   icon: '🥊', grade: 2, cost: 320, desc: '물리 기술 위력 ×1.06' },
+  { id: 'wise-glasses', name: '박식안경', icon: '👓', grade: 2, cost: 320, desc: '특수 기술 위력 ×1.06' },
   { id: 'expert-belt',  name: '달인의띠',   icon: '🎯', grade: 2, cost: 400, desc: '효과가 굉장한(상성 우위) 기술 위력 ×1.1' },
   { id: 'scope-lens',   name: '초점렌즈',   icon: '🔍', grade: 2, cost: 380, desc: '크리티컬 확률 +8%' },
   // ── Lv3: 피흡·고급 (비싸다) ──────────────────────────────────────

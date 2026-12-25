@@ -55,7 +55,7 @@ export type DocsTab = TabId;
 const TABS: TabId[] = ['single', 'multi'];
 
 /** 최종 갱신일. 수치를 고치면 여기도 같이 올린다. */
-const UPDATED = '2026-12-01';
+const UPDATED = '2026-12-25';
 
 // ─── 내용 ────────────────────────────────────────────────────────────────────
 // 수치 출처: docs/BALANCE.md(밸런스 단일 출처 요약본)와 각 소스 파일.
@@ -65,7 +65,7 @@ const singleSections = (): Section[] => [
     k: 'docs.single.damage', src: 'utils/typeEffectiveness.ts',
     rows: [
       { k: 'docs.single.dmgLevel',  v: '50' },
-      { k: 'docs.single.dmgEff',    v: '×0 / ×0.25 / ×0.5 / ×1 / ×2 / ×4' },
+      { k: 'docs.single.dmgEff',    v: '×0.1 / ×0.25 / ×0.5 / ×1 / ×2 / ×4' },
       { k: 'docs.single.dmgStab',   v: '×1.5' },
       { k: 'docs.single.dmgTera',   v: '×2.0' },
       { k: 'docs.single.dmgCrit',   v: '1/24 · ×1.5' },
@@ -103,6 +103,7 @@ const singleSections = (): Section[] => [
       { k: 'docs.single.enemyScale', v: '1.07 ^ (W−1)' },
       { k: 'docs.single.storyScale', v: '1.07 ^ (W−1)' },
       { k: 'docs.single.diffMult',   v: '0.4 / 0.55 / 0.7 / 0.85 / 0.85' },
+      { k: 'docs.single.mergeMult',  v: '0.55' },
       { k: 'docs.single.boss',       v: '×4 · ×2' },
       { k: 'docs.single.bossLife',   v: '−3' },
     ],

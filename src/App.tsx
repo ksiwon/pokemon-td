@@ -46,6 +46,7 @@ function gameEntryFallbackPath(state: unknown): string {
   return '/map-select';
 }
 
+import { runSaveService, type SavedRun } from "./services/RunSaveService";
 import { Emoji } from "./components/shared/Emoji";
 import { LoginScreen } from "./components/auth/LoginScreen";
 import { MainMenu } from "./components/menu/MainMenu";
@@ -181,7 +182,7 @@ function App() {
   }, [navigate]);
 
   const handlePreloadAndNavigate = useCallback(
-    async (mapId: string, gameMode: 'single' | 'multi', storyData?: object) => {
+    async (mapId: string, gameMode: 'single' | 'multi', storyData?: object, resume?: SavedRun) => {
       resetGame();
       useGameStore.getState().setMap(mapId);
 
@@ -202,6 +203,7 @@ function App() {
         await preloadMapBackground(mapId);
 
         setLoadingStage('done');
+        if (resume) runSaveService.restore(resume);
         gameEnteredRef.current = true; // [FIX-AUTH-READY] 정상 입장 표시(/game 가드)
         navigate('/game', { state: storyData ? { ...storyData, mode: 'story' } : undefined });
         setIsGamePreloading(false);
@@ -210,12 +212,17 @@ function App() {
         setIsGamePreloading(false);
         // 네트워크 일시 장애 대응: 새로고침 없이 즉시 재시도 가능하게
         if (window.confirm(t('loading.retryConfirm'))) {
-          return handlePreloadAndNavigate(mapId, gameMode, storyData);
+          return handlePreloadAndNavigate(mapId, gameMode, storyData, resume);
         }
       }
     },
     [resetGame, navigate, t]
   );
+
+  /** 「이어하기」 — 저장해 둔 싱글·스토리 판으로 들어간다. */
+  const handleResume = useCallback((run: SavedRun) => {
+    handlePreloadAndNavigate(run.state.currentMap, 'single', run.story ?? undefined, run);
+  }, [handlePreloadAndNavigate]);
 
   /**
    * [V5-FIX-APP-1] 게임에서 나갈 때 — 멀티는 leaveRoom 호출
@@ -227,7 +234,7 @@ function App() {
    *   따라서 별도 cleanupGame 호출 불필요. 단, 게임이 finished 상태일 때만
    *   서비스가 알아서 cleanupGame을 트리거.
    */
-  const handleLeaveGame = useCallback(async () => {
+  const handleLeaveGame = useCallback(async (to?: string) => {
     gameEnteredRef.current = false; // [FIX-AUTH-READY] 나가는 판으로 다시 들어오지 않게(/game 가드)
     const multiRoomId = multiplayerService.getCurrentRoomId();
     // AI 대전에서 나가면 유저 대전 로비가 아니라 메인 메뉴로 돌아간다
@@ -236,7 +243,7 @@ function App() {
     if (!multiRoomId) {
       resetGame();
       multiplayerService.clearCurrentRoom();
-      navigate('/map-select');
+      navigate(to ?? '/map-select');
       return;
     }
     // [순서가 중요하다] leaveRoom 을 **먼저** 부르고 그 다음에 스토어를 비운다.
@@ -301,7 +308,7 @@ function App() {
 
       <Route path="/" element={
         <ProtectedRoute>
-          <MainMenu />
+          <MainMenu onResume={handleResume} />
         </ProtectedRoute>
       } />
 
@@ -334,6 +341,7 @@ function App() {
       <Route path="/map-select" element={
         <ProtectedRoute>
           <MapSelector
+            onResume={handleResume}
             onSelect={(mapId) => {
               handlePreloadAndNavigate(mapId, 'single');
             }}
@@ -344,6 +352,7 @@ function App() {
       <Route path="/story" element={
         <ProtectedRoute>
           <StorySelector
+            onResume={handleResume}
             onStart={(data) => {
               handlePreloadAndNavigate(data.mapId, 'single', data);
             }}
@@ -354,7 +363,7 @@ function App() {
       <Route path="/game" element={
         gameEnteredRef.current ? (
           <ProtectedRoute>
-            <GameLayout onLeaveGame={handleLeaveGame} />
+            <GameLayout onLeaveGame={handleLeaveGame} onRetry={(story) => handlePreloadAndNavigate(useGameStore.getState().currentMap, 'single', story)} />
           </ProtectedRoute>
         ) : (
           // [FIX-AUTH-READY] 프리로드를 거치지 않은 진입(새로고침·주소 직접 입력·뒤로 가기) — 판을 고르는 곳으로.

@@ -16,6 +16,8 @@
 
 import { saveService } from './SaveService';
 import { authService } from './AuthService';
+import { MAPS } from '../data/maps';
+import type { RunLog } from '../types/game';
 
 /** 계정별 누적 횟수를 1 올리고 새 값을 돌려준다. 저장소가 막혀 있으면 이 탭 메모리에서만 센다. */
 const memoryCounters = new Map<string, number>();
@@ -26,6 +28,19 @@ function bumpCounter(key: string): number {
   memoryCounters.set(key, cur);
   try { localStorage.setItem(key, String(cur)); } catch { /* 저장소 차단 — 메모리 값만 */ }
   return cur;
+}
+
+const memorySets = new Map<string, string[]>();
+
+/** 싱글·스토리에서 한 웨이브를 넘긴 순간. */
+export interface WaveResult {
+  wave: number; lives: number; initialLives: number; gameTime: number; difficulty: string;
+  towers: Array<{ level: number; pokemonId: number }>;
+  run: RunLog;
+  /** 보상을 받기 전의 골드. */
+  money: number;
+  /** 이 웨이브에서 쓰러뜨린 적. */
+  combo: number;
 }
 
 class AchievementService {
@@ -127,19 +142,14 @@ class AchievementService {
     }
   }
 
-  onLevel100() {
-    saveService.updateAchievement('level100', 1);
-  }
-
-  onTeamAllLevel50() {
-    saveService.updateAchievement('max_team', 1);
-  }
 
   // ─── 시너지 업적 ──────────────────────────────────────────────────────
 
   onSynergyUpdate(activeSynergies: Array<{ id: string; level: number; count: number }>) {
     // 복합 시너지 수 체크
     const synergyCount = activeSynergies.length;
+    if (synergyCount >= 1) saveService.updateAchievement('synergy_any', 1);
+    if (activeSynergies.some(s => s.count >= 6)) saveService.updateAchievement('synergy_lv3', 1);
     if (synergyCount >= 3) saveService.updateAchievement('synergy_multi3', synergyCount);
     if (synergyCount >= 5) saveService.updateAchievement('synergy_multi5', synergyCount);
 
@@ -172,7 +182,8 @@ class AchievementService {
 
   // [BUG-2 FIX] 웨이브 업적 임계값 — achievements.ts의 wave3/5/10/20/30/40/50에 맞춤
   // 기존: [5, 10, 20, 30, 50] → wave3·wave40 달성 불가
-  onWaveComplete(wave: number, lives: number, initialLives: number, gameTime: number, difficulty: string, towers: Array<{ isFainted: boolean }>) {
+  onWaveComplete(o: WaveResult) {
+    const { wave, lives, initialLives, gameTime, difficulty, towers, run, money, combo } = o;
     const waveThresholds = [3, 5, 10, 20, 30, 40, 50];
     for (const threshold of waveThresholds) {
       saveService.updateAchievement(`wave${threshold}`, wave);
@@ -183,6 +194,19 @@ class AchievementService {
     if (wave === 10 && lives >= initialLives) {
       saveService.updateAchievement('perfect', 1);
     }
+    if (wave === 30 && lives >= initialLives) saveService.updateAchievement('perfect30', 1);
+    if (wave === 50 && lives >= initialLives) saveService.updateAchievement('perfect50', 1);
+
+    // 한 웨이브에서 쓰러뜨린 적
+    if (combo >= 10) saveService.updateAchievement('combo10', combo);
+    if (combo >= 20) saveService.updateAchievement('combo20', combo);
+
+    if (wave === 5 && money < 100) saveService.updateAchievement('thrifty', 1);
+    if (wave === 10 && run.faints === 0) saveService.updateAchievement('nofaint10', 1);
+    if (wave === 20 && run.items === 0) saveService.updateAchievement('no_item', 1);
+    if (wave === 20 && (run.mono?.length ?? 0) > 0) saveService.updateAchievement('solo_type', 1);
+    if (towers.length >= 6 && towers.every(t => t.level >= 50)) saveService.updateAchievement('max_team', 1);
+    if ([144, 145, 146].every(id => towers.some(t => t.pokemonId === id))) saveService.updateAchievement('legendary_trio', 1);
 
     // 스피드런 (웨이브 20을 30분 내)
     if (wave === 20 && gameTime <= 30 * 60 * 1000) {
@@ -190,7 +214,7 @@ class AchievementService {
     }
 
     // 불패신화 (기절 없이 웨이브 30)
-    if (wave === 30 && towers.every(t => !t.isFainted)) {
+    if (wave === 30 && run.faints === 0) {
       saveService.updateAchievement('nolosses', 1);
     }
 
@@ -206,8 +230,41 @@ class AchievementService {
     }
   }
 
-  onAllMapsClear() {
-    saveService.updateAchievement('all_maps', 1);
+  /** 싱글에서 깬 웨이브를 맵별 최고 기록에 남긴다. @returns 이 판 전까지의 최고 기록(없으면 0) */
+  recordMapWave(mapId: string, wave: number): number {
+    const best = saveService.load().stats.mapBest ?? {};
+    const prev = best[mapId] ?? 0;
+    if (wave > prev) {
+      const next = { ...best, [mapId]: wave };
+      saveService.updateStats({ mapBest: next });
+      if (MAPS.every(m => (next[m.id] ?? 0) >= 20)) saveService.updateAchievement('all_maps', 1);
+    }
+    return prev;
+  }
+
+  // ─── 수집 업적 ────────────────────────────────────────────────────────
+
+  /** 사람이 포켓몬을 내려놓았을 때. 여러 판에 걸쳐 모은다. */
+  onPlaced(p: { basePokemonId?: number; pokemonId: number; types: string[] }) {
+    const mons = this.collect('ach_starters', [1, 4, 7].includes(p.basePokemonId ?? p.pokemonId) ? [String(p.basePokemonId ?? p.pokemonId)] : []);
+    if (mons.length >= 3) saveService.updateAchievement('allstarters', 1);
+    const types = this.collect('ach_types', p.types);
+    if (types.length >= 18) saveService.updateAchievement('all_types', 1);
+  }
+
+  /** 계정별로 모은 것의 목록에 더하고 돌려준다. */
+  private collect(baseKey: string, add: string[]): string[] {
+    const key = this.getUserKey(baseKey);
+    let have: string[] = memorySets.get(key) ?? [];
+    try { const v = JSON.parse(localStorage.getItem(key) ?? '[]'); if (Array.isArray(v)) have = v; } catch { /* 저장소 차단·손상 — 메모리 값 */ }
+    const next = [...new Set([...have, ...add])];
+    memorySets.set(key, next);
+    if (next.length > have.length) { try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* 저장소 차단 */ } }
+    return next;
+  }
+
+  onCritBossKill() {
+    saveService.updateAchievement('crit_kill', 1);
   }
 
   // ─── 스토리 업적 ──────────────────────────────────────────────────────

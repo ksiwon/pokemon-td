@@ -28,10 +28,10 @@
     넘어가 원하는 빈 칸을 직접 찍는다. **근무 타일을 벗어나면 누적 웨이브는 0으로 초기화**된다
     (빼서 싸우고 다시 꽂는 무손실 운용 방지)
   - ⚠️ 알바는 **싱글/스토리 전용**이다. 멀티플레이(TFT식 PvP)에는 시설 타일 자체가 없다
-- **지닌도구 시스템**: 일회성 열매/딜 증가/피흡 등 12종 지닌도구를 인벤토리로 관리하고 웨이브 사이 자유 장착·교체·회수
+- **지닌도구 시스템**: 일회성 열매/딜 증가/피흡 등 10종 지닌도구를 인벤토리로 관리하고 웨이브 사이 자유 장착·교체·회수
 - **완벽한 포켓몬 구현**: PokeAPI 기반 실제 종족값, 타입 상성(18종), 특성(5종), 기술 구현
 - **레어도 시스템**: 종족값 총합 기준 6단계 (Bronze / Silver / Gold / Diamond / Master / Legend)
-- **상태이상**: 화상, 독, 마비, 냉동, 잠듦, 혼란 6종 — 적과 아군 모두 적용
+- **상태이상**: 화상, 독, 마비, 냉동, 잠듦, 혼란 6종 — 싱글·스토리에서는 적에게만, 아레나에서는 양쪽에 적용(혼란은 싱글 전용)
 - **진화 & 성장**: 레벨업 진화, 돌/친밀도/통신 등 아이템 진화(상점), **메가진화(48종)**, **거다이맥스(31종)**, **합체(6종)**
 - **로그라이크 요소**: 매 웨이브 종료 후 **스킬 선택(Skill Picker)** 및 **아이템 보상(WaveEndPicker)** 제공
 - **시너지 시스템**: TFT 스타일의 타입(18종) × 세대(9세대) × 특수 조합(23종) 삼중 시너지 효과
@@ -80,7 +80,7 @@
 - **배틀 페이즈 관전**: `BattlePhaseUI`에서 자신의 매치 TFT 전투를 실시간 관전(사람 매치 완주 보장·워치독 포함)
 - **ELO 레이팅**: 기본값 1000, 승패·상대 레이팅에 따라 등락
 - **연승/연패 보너스**: 2/3/4연속 시 추가 골드 지급으로 역전 기회 제공
-- **스마트 AI 봇**: Easy / Medium / Hard — 인원 부족 시 호스트가 추가 가능
+- **스마트 AI 봇**: Easy / Medium / Hard — AI 대전에서 고른다. 유저 대전에는 넣을 수 없고 나간 사람의 자리만 이어받는다
 - **매치업 공정성**: 과거 대전 기록(`encounterRecord`) 기반으로 중복 매칭 최소화
 
 ### 🏆 도전과 경쟁
@@ -188,7 +188,7 @@ src/
 │   ├── achievements.ts      # 178종 업적 정의 (5티어, 9카테고리 — 시너지분은 생성)
 │   ├── evolution.ts         # 진화 체인 + 메가진화(48종) + 거다이맥스(31종) + 합체(6종)
 │   ├── evolutionItems.ts    # 진화 아이템 정의
-│   ├── heldItems.ts         # 지닌도구 12종 정의 (열매/딜증가/피흡)
+│   ├── heldItems.ts         # 지닌도구 10종 정의 (열매/딜증가/피흡)
 │   ├── maps.ts              # 8종 맵 데이터 (경로, 스폰, 테라 타일, 알바 칸)
 │   └── storyChapters.ts     # 스토리 모드 챕터, 대사, 보상, 난이도 데이터
 ├── game/
@@ -265,7 +265,7 @@ assets-src/                   # 원본 PNG·BGM 보관 (public 밖 = 배포 제�
 > ⚠️ 화면에서 `` `/images/maps/${id}.png` `` 처럼 경로를 직접 조립하지 말 것.
 > `maps.ts`의 `mapThumbnailById()` / `MapData.backgroundImage`를 쓴다.
 > 예전에 문자열 조립 3곳이 확장자 전환에서 누락돼 이미지가 조용히 깨진 적이 있다
-> (Netlify SPA 폴백 때문에 404가 아니라 `index.html`이 200으로 온다).
+> (SPA 폴백 때문에 404가 아니라 `index.html`이 200으로 온다).
 
 ---
 
@@ -340,27 +340,26 @@ npm run shots       # dev 서버를 돌며 주요 화면을 shots/ 에 캡처 (P
 
 ## ☁️ 배포 (Deployment)
 
-프론트엔드는 **Netlify**, 백엔드 보안 규칙은 **Firebase CLI**로 배포합니다.
-(`firebase.json`은 Firestore·RTDB 규칙만 관리하며 호스팅은 Netlify가 담당합니다.)
+프론트엔드는 **Cloudflare Workers 정적 자산**(`wrangler.jsonc`), 백엔드 보안 규칙은 **Firebase CLI**로 배포합니다.
+(`firebase.json`은 Firestore·RTDB 규칙만 관리합니다.)
 
-> ⚠️ **배포 순서(중요)**: 반드시 **① 프론트엔드 → ② RTDB 규칙** 순서로.
-> 새 RTDB 규칙은 방 문서의 `memberIds`(멤버십 맵)를 참조하는데 이 필드는 최신 클라이언트만
-> 생성합니다. 규칙을 먼저 올리면 구버전 번들 사용자와 진행 중인 멀티 게임이 권한 오류로 멈춥니다.
-> 프론트 배포 후 몇 분 지나 규칙을 올리세요. (한산한 시간대 권장)
+> **배포 순서**: 규칙이 바뀌는 판은 무엇이 바뀌었는지에 따라 다르다.
+> 대전 규칙은 [`docs/MULTIPLAYER_RULES.md`](docs/MULTIPLAYER_RULES.md) 맨 아래에 판마다 적어 둔다.
+> 아래 2절의 일반 원칙과 어긋나면 그 문서가 우선이다.
 
-### 1. 프론트엔드 — Netlify
-`netlify.toml`에 SPA 리다이렉트, 팝업 로그인용 COOP 헤더, **캐시 정책**이 포함되어 있습니다.
+### 1. 프론트엔드 — Cloudflare
+`wrangler.jsonc`가 `dist/`와 도메인을, `public/_headers`가 팝업 로그인용 COOP 헤더와 **캐시 정책**을 정합니다.
+(`netlify.toml`은 옛 호스팅의 설정으로 지금은 쓰지 않습니다.)
 - `/assets/*` — 해시 파일명이라 `immutable` 1년
 - `/images/*`, `/sounds/*`, `/fonts/*` — 30일 + `stale-while-revalidate`
-  > ⚠️ 이미지·사운드·폰트는 파일명이 고정입니다. 교체할 땐 **파일명을 바꾸거나** Netlify 캐시를
+  > ⚠️ 이미지·사운드·폰트는 파일명이 고정입니다. 교체할 땐 **파일명을 바꾸거나** CDN 캐시를
   > 비워야 유저에게 반영됩니다.
-- **Git 연동(자동 배포)**: Netlify가 자체 빌드하므로 `VITE_FIREBASE_*` 변수를
-  **Site configuration → Environment variables**에 등록해야 합니다(미등록 시 로그인 깨짐).
-  Build command `npm run build`, Publish directory `dist`.
-- **수동 배포**: 로컬 `dist/`를 업로드 — `npx netlify deploy --dir=dist --prod`
+- **Git 연동(자동 배포)**: Cloudflare가 자체 빌드하므로 `VITE_FIREBASE_*` 변수를
+  빌드 환경 변수에 등록해야 합니다(미등록 시 로그인 깨짐). 빌드 명령 `npm run build`, 산출물 `dist`.
+- **수동 배포**: 로컬 `dist/`를 업로드 — `npx wrangler deploy`
 - **번들 점검**: `npm run build`가 빌드 끝에 `scripts/checkBundle.mjs`를 돌린다 — `dist/`에 App Check 디버그 토큰·`.env`에만 있는 비밀값·서비스 계정 키가 있으면 빌드가 실패해 자동 배포도 멈춘다. 따로 돌릴 땐 `npm run build:check`.
 
-> **배포 순간 탭을 열어둔 유저**: Netlify는 새 스냅샷으로 통째 교체하므로 이전 배포의 청크
+> **배포 순간 탭을 열어둔 유저**: 새 스냅샷으로 통째 교체하므로 이전 배포의 청크
 > (`assets/MapSelector-<해시>.js`)가 사라집니다. 그 탭이 지연 로드를 시도하면
 > `Failed to fetch dynamically imported module`로 실패합니다(SPA 폴백 탓에 404가 아니라
 > `index.html`이 200으로 와서 모듈 파싱이 깨지는 것). 실제로 2026-08-03 배포 67분 뒤 발생.
@@ -389,7 +388,7 @@ firebase deploy --only firestore   # Firestore 규칙 (firestore.rules) — 변�
 > `firebase use --add`로 기본 프로젝트를 설정하세요.
 
 ### 3. Firebase Console 설정
-- **Authentication → Settings → Authorized domains**에 배포 도메인(예: `*.netlify.app`) 추가
+- **Authentication → Settings → Authorized domains**에 배포 도메인(`aegis.siwon.it.kr`) 추가
   (누락 시 Google/게스트 로그인이 `auth/unauthorized-domain`으로 실패)
 
 ---

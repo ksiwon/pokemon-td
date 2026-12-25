@@ -35,7 +35,8 @@ import {
 } from '../utils/facility.utils';
 import { pokeAPI } from '../api/pokeapi';
 import { multiplayerService } from '../services/MultiplayerService';
-import { achievementService } from '../services/AchievementService';
+import { achievementService, type WaveResult } from '../services/AchievementService';
+import { nextMono } from './runLog';
 import { WaveSystem } from './WaveSystem'; // [버그3 수정] 추가
 
 // ─── 싱글 TD 상태이상 수치 [FIX-STATUS] ──────────────────────────────────────
@@ -67,6 +68,8 @@ function damageNumberColor(isCrit: boolean, eff: number): string {
   if (eff <= 0.5) return '#6dbdf2';         // 반감
   return '#ffffff';
 }
+
+const noteFaint = () => useGameStore.setState(s => ({ runLog: { ...s.runLog, faints: s.runLog.faints + 1 } }));
 
 export class GameManager {
   private static instance: GameManager;
@@ -115,6 +118,31 @@ export class GameManager {
   }
 
   isHeld(): boolean { return this.holds.size > 0; }
+
+  /** 한 웨이브를 넘긴 뒤의 업적. 전설 여부는 서버에 물을 수 있어 기다리지 않는다. */
+  private checkWaveAchievements(r: WaveResult): void {
+    try {
+      achievementService.onWaveComplete(r);
+      achievementService.onMoneyEarned(this.earnedThisRun());
+      achievementService.onSynergyUpdate(useGameStore.getState().activeSynergies);
+    } catch (err) {
+      console.error('Failed to check achievements:', err);
+    }
+    void Promise.all(r.towers.map(t => pokeAPI.getRarity(t.pokemonId)))
+      .then(list => { if (list.includes('Legend')) saveService.updateAchievement('legendary', 1); })
+      .catch(err => console.warn('[GameManager] 전설 업적 확인 실패:', err));
+  }
+
+  /** 이 판에서 지금까지 번 골드. */
+  earnedThisRun(): number {
+    return saveService.load().stats.totalMoneyEarned + this.pendingStats.totalMoneyEarned - this.initialTotalMoney;
+  }
+
+  /** 저장해 둔 판을 이어 한다 — 앞서 번 골드만큼 출발점을 당긴다. */
+  resumeRun(earned: number): void {
+    this.resetState();
+    this.initialTotalMoney -= earned;
+  }
 
   static getInstance() {
     if (!GameManager.instance) {
@@ -329,6 +357,7 @@ export class GameManager {
     if (lives <= 0) return;
 
     let lifeLost = 0;
+    const leaked: Enemy[] = [];
     const toRemoveIds = new Set<string>();
     const enemyUpdates = new Map<string, Partial<Enemy>>();
 
@@ -351,6 +380,7 @@ export class GameManager {
         // 목표 지점 도달
         toRemoveIds.add(enemy.id);
         lifeLost += enemy.livesTaken ?? 1;
+        leaked.push(enemy);
         isRemoved = true;
       }
 
@@ -399,7 +429,15 @@ export class GameManager {
           }
         }
 
+        let runLog = state.runLog;
+        if (leaked.length > 0) {
+          const leaks = { ...runLog.leaks };
+          for (const e of leaked) leaks[e.pokemonId] = { name: e.name, lives: (leaks[e.pokemonId]?.lives ?? 0) + (e.livesTaken ?? 1) };
+          runLog = { ...runLog, leaks };
+        }
+
         return {
+          runLog,
           lives: newLives,
           gameOver: isGameOver,
           isWaveActive: isWaveActive,
@@ -497,10 +535,13 @@ export class GameManager {
     }
 
     // [통일] 데미지 난수 — 아레나·AI서비스·카드는 모두 0.85~1.0을 굴리는데 싱글TD만 없었다.
-    // [FIX-STATUS] 화상: 적의 공격력 절반(아레나 calcDmg 의 burnPenalty 와 같은 값).
-    const enemyAttack = enemy.statusEffect?.type === 'burn' ? enemy.attack * BURN_ATTACK_MULT : enemy.attack;
+    // 적은 공격과 특수공격 중 높은 쪽으로 때린다 — 특수로 치는 적은 특방으로 받는다. 난이도 영향은 docs/BALANCE.md §2.
+    const special = enemy.specialAttack > enemy.attack;
+    // [FIX-STATUS] 화상: 물리 공격력 절반(아레나 calcDmg 의 burnPenalty 와 같은 값).
+    const enemyAttack = special ? enemy.specialAttack
+      : enemy.statusEffect?.type === 'burn' ? enemy.attack * BURN_ATTACK_MULT : enemy.attack;
     const dmg = calculateDamage(
-      enemyAttack, buffedStats.defense, 40, eff, false, 1, singleDamageRandom()
+      enemyAttack, special ? buffedStats.specialDefense : buffedStats.defense, 40, eff, false, 1, singleDamageRandom()
     );
     // [BUG-FIX] ability.effect === 'tank' 적용: 피해 감소 특성 반영
     const tankMultiplier = tower.ability?.effect === 'tank' ? (tower.ability.value ?? 0.75) : 1.0;
@@ -525,22 +566,23 @@ export class GameManager {
         combatFx.impact(to, enemyAttackType, cls, { from, eff, scale: 0.5, plain: true });
         combatFx.hit(tower.id, to, from, { eff, enemy: true });
         combatFx.number({ x: to.x, y: to.y - 26 }, String(finalDmg), { color: TOWER_DMG_COLOR, size: eff >= 2 ? 18 : 16 });
-        if (fainted) combatFx.faint(to);
+        if (fainted) combatFx.faint(to, true);
         for (const sh of splashHits) {
           combatFx.number({ x: sh.pos.x, y: sh.pos.y - 26 }, String(sh.dmg), { color: TOWER_DMG_COLOR, size: 14 });
-          if (sh.fainted) combatFx.faint(sh.pos);
+          if (sh.fainted) combatFx.faint(sh.pos, true);
         }
       }, { big: !!enemy.isBoss, scale: 0.7, dim: true, drops: false });
     }
 
     if (newHp <= 0) {
       updateTower(tower.id, { currentHp: 0, isFainted: true });
+      noteFaint();
       useGameStore.getState().updateEnemy(enemy.id, { targetTowerId: undefined });
     } else {
       updateTower(tower.id, { currentHp: newHp });
 
       // ── 지닌 도구(일회성 열매): 피격 반응 ─────────────────────────
-      // 한카포열매: 효과가 굉장한 공격을 맞으면 HP 25% 회복(1회 소모)
+      // 의문열매: 효과가 굉장한 공격을 맞으면 HP 25% 회복(1회 소모)
       if (tower.heldItem === 'enigma-berry' && eff > 1) {
         const healed = Math.min(tower.maxHp, newHp + Math.floor(tower.maxHp * 0.25));
         updateTower(tower.id, { currentHp: healed, heldItem: undefined });
@@ -563,6 +605,7 @@ export class GameManager {
 
         const otherNewHp = Math.max(0, otherTower.currentHp - splashDmg);
         updateTower(otherTower.id, { currentHp: otherNewHp, isFainted: otherNewHp <= 0 });
+        if (otherNewHp <= 0) noteFaint();
 
         // 스플래시 피해 수치 — 투사체가 닿을 때 같이 띄운다(위 onArrive).
         splashHits.push({ pos: { ...otherTower.position }, dmg: splashDmg, fainted: otherNewHp <= 0 });
@@ -692,7 +735,7 @@ export class GameManager {
       from: { ...tower.position },
       to: { ...target.position },
       current: { ...tower.position },
-      // 리샘열매: 이번 1회 공격 위력 ×1.5
+      // 치리열매: 이번 1회 공격 위력 ×1.5
       damage: move.power * (tower.heldItem === 'liechi-berry' ? 1.5 : 1),
       type: move.type,
       effect: move.effect,
@@ -707,7 +750,7 @@ export class GameManager {
     } as any);
 
     // ── 지닌 도구: 발사 시점 효과 ───────────────────────────────────
-    // 리샘열매: 1회 사용 후 소모
+    // 치리열매: 1회 사용 후 소모
     if (tower.heldItem === 'liechi-berry') {
       useGameStore.getState().updateTower(tower.id, { heldItem: undefined });
     }
@@ -817,7 +860,7 @@ export class GameManager {
       proj.attackPower, defense, proj.damage, eff, isCrit, stab, singleDamageRandom()
     );
 
-    // 지닌 도구 데미지 배율 (생명의구슬/달인의띠/근육밴드/신비의구슬)
+    // 지닌 도구 데미지 배율 (생명의구슬/달인의띠/힘의머리띠/박식안경)
     if (held) {
       dmg = Math.floor(dmg * heldDamageMultiplier(held, eff > 1, proj.damageClass));
     }
@@ -867,7 +910,10 @@ export class GameManager {
       }
     }
 
-    if (newHp <= 0) this.killEnemy(enemy.id, proj.from);
+    if (newHp <= 0) {
+      if (isCrit && enemy.isBoss && !this.killedEnemyIds.has(enemy.id) && !multiplayerService.getCurrentRoomId()) achievementService.onCritBossKill();
+      this.killEnemy(enemy.id, proj.from);
+    }
   }
 
   /**
@@ -970,7 +1016,7 @@ export class GameManager {
     this.isCompletingWave = true;
 
     try {
-      const { healAllTowers, setWaveEndItemPick, towers, wave, gameTime, currentMap, lives: currentLives, difficulty } =
+      const { healAllTowers, setWaveEndItemPick, towers, wave, gameTime, currentMap, lives: currentLives, difficulty, money, combo } =
         useGameStore.getState();
 
       const isMultiplayer = !!multiRoomId; // 위에서 선언한 multiRoomId 재사용
@@ -985,6 +1031,10 @@ export class GameManager {
       });
 
       healAllTowers();
+
+      if (!isMultiplayer) {
+        useGameStore.setState(s => ({ runLog: { ...s.runLog, mono: nextMono(s.runLog.mono, s.towers) } }));
+      }
 
       // [알바] 프렌들리숍·콘테스트 홀에 올라간 타워의 누적 근무 웨이브 +1 → 상점 등급/레어도 부스트 해금
       //   (멀티플레이는 알바 시스템 자체가 없어 isOnWorkTile이 항상 false)
@@ -1018,6 +1068,15 @@ export class GameManager {
       //   (미니 포켓 시절부터 같은 액수. 모드는 지웠고 재화는 WalletService로 옮겼다.)
       if (!isMultiplayer) {
         walletService.grantRewards({ coins: 4 + Math.floor(wave / 6) });
+      }
+
+      // 업적은 클리어 처리보다 먼저 본다 — 마지막 웨이브는 아래에서 바로 끝나, 50웨이브 업적(스피드런·무결점)에 닿지 못했다.
+      if (!isMultiplayer) {
+        this.checkWaveAchievements({ wave, lives: currentLives, initialLives: INITIAL_LIVES_SINGLE, gameTime, difficulty, towers, money, combo, run: useGameStore.getState().runLog });
+        if (useGameStore.getState().storyChapterNumber === null) {
+          const prev = achievementService.recordMapWave(currentMap, wave);
+          useGameStore.setState(s => (s.runLog.prevBest === null ? { runLog: { ...s.runLog, prevBest: prev } } : {}));
+        }
       }
 
       // 웨이브 클리어 (싱글플레이 전용)
@@ -1060,36 +1119,7 @@ export class GameManager {
         return;
       }
 
-      // 싱글플레이 업적 체크
       if (!isMultiplayer) {
-        try {
-          // 도전 업적 (퍼펙트/스피드런/불패/난이도/속도) → AchievementService 위임
-          achievementService.onWaveComplete(wave, currentLives, INITIAL_LIVES_SINGLE, gameTime, difficulty, towers);
-
-          // 전설 포켓몬 수집 업적
-          for (const tower of towers) {
-            if (!tower.isFainted) {
-              const rarity = await pokeAPI.getRarity(tower.pokemonId);
-              if (rarity === 'Legend') {
-                saveService.updateAchievement('legendary', 1);
-                break;
-              }
-            }
-          }
-
-          // 누적 골드 업적 (한 게임 기준)
-          const currentTotalMoney = saveService.load().stats.totalMoneyEarned + this.pendingStats.totalMoneyEarned;
-          const inGameMoney = currentTotalMoney - this.initialTotalMoney;
-          achievementService.onMoneyEarned(inGameMoney);
-
-          // 시너지 업적 (현재 활성 시너지 기준)
-          const { activeSynergies } = useGameStore.getState();
-          achievementService.onSynergyUpdate(activeSynergies);
-
-        } catch (err) {
-          console.error('Failed to check achievements:', err);
-        }
-
         // [FREE-TIER] 리더보드 업데이트: 매 웨이브가 아닌 5웨이브마다 1회만 업데이트.
         // 50웨이브 완주 시 50회 → 10회로 Firestore 쓰기 80% 절감.
         if (wave % 5 === 0) {

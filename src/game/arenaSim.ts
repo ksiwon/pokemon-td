@@ -53,6 +53,8 @@ export interface Unit {
     /** 마비 중에 시도한 공격 횟수 — 4번 중 1번을 실패시키는 데 쓴다(paralysisBlocks). */
     attempts?: number;
   };
+  /** 아직 체력에서 빼지 않은 1 미만의 화상·독 피해. 쌓여서 1이 넘을 때 뺀다. */
+  dotCarry?: number;
   /**
    * 6마리 타입 시너지(level 3)로 약점이 반감되는 타입 목록.
    * [FIX] 시너지 설명은 "(6) 스탯 1.3배, 해당 타입 약점 데미지 0.5배"인데 이 방어 효과가
@@ -454,7 +456,11 @@ export function simulateTick(
     // 독/번 틱 데미지
     if (se.type === 'burn' || se.type === 'poison') {
       // 번 1/16 HP/초, 독 1/8 HP/초 — 초당 비율은 DOT_PER_SECOND가 단일 출처(AI서비스와 공유)
-      const tickDmg = Math.max(1, Math.floor(unit.maxHp * DOT_PER_SECOND[se.type]! / FPS));
+      // [감사 12-25 B04] 틱마다 max(1, floor(…)) 로 깎으면 체력 480 이하는 비율보다 훨씬 많이, 그 위는 버림만큼
+      //   적게 들어간다. 소수는 dotCarry 에 쌓는다. 곱셈·덧셈뿐이라 양쪽 화면의 값이 같다.
+      const owed = (unit.dotCarry ?? 0) + unit.maxHp * DOT_PER_SECOND[se.type]! / FPS;
+      const tickDmg = Math.floor(owed);
+      unit.dotCarry = owed - tickDmg;
       unit.hp = Math.max(0, unit.hp - tickDmg);
       if (unit.hp <= 0) { unit.fainted = true; diedIds.push(unit.id); }
     }

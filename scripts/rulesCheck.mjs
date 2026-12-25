@@ -28,6 +28,12 @@ const hostDb = mkDb('host', HOST);
 const p2Db = mkDb('p2', P2);
 const p3Db = mkDb('p3', P3);
 const malDb = mkDb('mallory', MAL);   // 방에 속하지 않은 로그인 유저
+// 토큰 없는 연결 = 에뮬레이터의 관리자. 규칙을 타지 않는다 — **상황을 심는 데만** 쓴다(시험하는 쓰기에는 쓰지 않는다).
+const adminDb = (() => {
+  const db = getDatabase(initializeApp({ projectId: 'demo-rulecheck', databaseURL: DB_URL }, 'admin'));
+  connectDatabaseEmulator(db, EMU_HOST, EMU_PORT, { mockUserToken: 'owner' });
+  return db;
+})();
 
 let pass = 0, fail = 0;
 const results = [];
@@ -339,7 +345,9 @@ console.log('\n─── [F4] 게임 상태 — 자리별 권한 ───');
   const initial = {
     roomId: R, startTime: Date.now(), currentRound: 3, currentPhase: 'battle',
     players: [G(HOST), G(P2), G(P3)], loadingReady: { [HOST]: true, [P2]: true, [P3]: true },
+    battleStartTime: Date.now() - 40_000,
   };
+  const draw = { roundNumber: 3, timestamp: Date.now(), skipPlayerId: P3, matches: [{ player1Id: HOST, player2Id: P2 }] };
   // 앞 실행이 남긴 것 치우기: 방을 먼저 지워야 하위 경로를 지울 수 있다.
   await remove(ref(hostDb, `rooms/${R}`)).catch(() => {});
   for (const p of ['gameStates', 'presence', 'towerDetails']) await remove(ref(hostDb, `${p}/${R}`)).catch(() => {});
@@ -359,6 +367,7 @@ console.log('\n─── [F4] 게임 상태 — 자리별 권한 ───');
   await expect('게임 상태 생성: 방장이 아닌 멤버는 차단', false, () => set(ref(p2Db, `gameStates/${R}`), initial));
   await expect('게임 상태 생성: 비멤버 차단', false, () => set(ref(malDb, `gameStates/${R}`), initial));
   await expect('게임 상태 생성: 방장', true, () => set(ref(hostDb, `gameStates/${R}`), initial));
+  await set(ref(adminDb, `gameStates/${R}/roundMatchups`), draw);   // 대진표는 배틀에 들어갈 때 적힌다 — 여기서는 심는다
 
   // ★ 찬 캐시 트랜잭션 — 이 규칙 설계의 전제. MultiplayerService 의 트랜잭션은 `if (!gs) return gs` 꼴이라
   //   캐시가 비어 있으면 첫 시도가 null 을 쓰려 한다. 서버가 **값 대조(해시)를 규칙보다 먼저** 해서
@@ -390,12 +399,13 @@ console.log('\n─── [F4] 게임 상태 — 자리별 권한 ───');
     })));
   await expect('배틀 종료(startWaitingWavePhase): battleResults 를 잘라내고 페이즈 전환', true, () =>
     committed(ref(p3Db, `gameStates/${R}`), s => s && ({ ...s, battleResults: null, currentPhase: 'waiting_wave', phaseEndTime: Date.now() + 10000 })));
+  await set(ref(adminDb, `gameStates/${R}/phaseEndTime`), Date.now() - 100);   // 준비 시간 10초가 지났다
   await expect('웨이브 시작(startSynchronizedWave): 한 사람이 모든 자리의 wave·waveCompleted 를 쓴다', true, () =>
     committed(ref(p3Db, `gameStates/${R}`), s => s && ({
       ...s, currentRound: s.currentRound + 1, currentPhase: 'wave', phaseEndTime: null,
       players: s.players.map(p => ({ ...p, wave: s.currentRound + 1, waveCompleted: false })),
     })));
-  await expect('setGamePhase 의 update(): 페이즈·타이머만', true, () =>
+  await expect('웨이브 중에 페이즈·타이머만 넘기는 것은 차단', false, () =>
     update(ref(p2Db, `gameStates/${R}`), { currentPhase: 'waiting_battle', phaseEndTime: Date.now() + 10000 }));
 
   // 공격 쓰기 — 통째로도, 자식 경로로 직접 찔러도 막혀야 한다
@@ -440,6 +450,243 @@ console.log('\n─── [F4] 게임 상태 — 자리별 권한 ───');
   await remove(ref(hostDb, `rooms/${R}`)).catch(() => {});
   for (const p of ['gameStates', 'presence', 'towerDetails']) await remove(ref(hostDb, `${p}/${R}`)).catch(() => {});
 }
+
+// ── [B01] 진행 중인 방을 지우는 길 ───────────────────────────────────────────
+// 감사(2026-12-25) B01: 예전 규칙은 "멤버면 방에 무엇이든 쓴다"여서 삭제도 통과했다. 삭제에는 .validate 가
+// 돌지 않으므로 .write 에서 막아야 하고, 방을 못 지워도 "마지막 사람인 척"·"끝난 판인 척" 꾸민 뒤 지우는
+// 길이 남으면 소용이 없다. 그래서 꾸미는 쓰기도 함께 본다.
+console.log('\n─── [B01] 방 삭제 ───');
+const SEAT = (uid, extra = {}) => ({ userId: uid, userName: uid, isReady: true, isAI: false, rating: 1000, ...extra });
+const GSEAT = (uid, extra = {}) => ({
+  userId: uid, userName: uid, wave: 3, lives: 50, money: 300, towers: 2, isAlive: true, rating: 1000, waveCompleted: false,
+  battleRecord: { wins: 0, losses: 0, currentWinStreak: 0, currentLoseStreak: 0 }, ...extra,
+});
+const patchSeat = (s, uid, patch) => ({ ...s, players: s.players.map(p => (p.userId === uid ? { ...p, ...patch } : p)) });
+/** 관리자 연결로 상황을 통째로 심는다(규칙을 타지 않는다). 시험 대상은 그 뒤의 쓰기다. */
+const seed = async (R, { room = {}, gs = {}, noGs = false, presence } = {}) => {
+  const uids = [HOST, P2, P3];
+  await set(ref(adminDb, `rooms/${R}`), {
+    id: R, name: 'Host의 방', mapId: 'map1', mapName: 'Map', hostId: HOST, hostName: 'Host', mode: 'pvp',
+    players: uids.map(u => SEAT(u)), maxPlayers: 8, status: 'playing', createdAt: Date.now() - 600_000,
+    memberIds: Object.fromEntries(uids.map(u => [u, true])), ...room,
+  });
+  await set(ref(adminDb, `gameStates/${R}`), noGs ? null : {
+    roomId: R, startTime: Date.now() - 600_000, currentRound: 3, currentPhase: 'wave',
+    players: uids.map(u => GSEAT(u)), loadingReady: Object.fromEntries(uids.map(u => [u, true])), ...gs,
+  });
+  await set(ref(adminDb, `presence/${R}`), presence ?? Object.fromEntries(uids.map(u => [u, { online: true, joinedAt: 1 }])));
+};
+const wipe = async (R) => { for (const p of ['rooms', 'gameStates', 'presence', 'towerDetails']) await set(ref(adminDb, `${p}/${R}`), null); };
+{
+  const R = 'roomB01';
+  await seed(R);
+  await expect('참가자가 진행 중인 방을 지운다', false, () => remove(ref(p2Db, `rooms/${R}`)));
+  await expect('방장이 진행 중인 방을 지운다(남이 살아 있다)', false, () => remove(ref(hostDb, `rooms/${R}`)));
+  await seed(R);
+  await expect('참가자가 게임 상태를 지운다', false, () => remove(ref(p2Db, `gameStates/${R}`)));
+  await expect('참가자가 방 상태를 finished 로 바꾼다(셋 다 살아 있다)', false, () =>
+    update(ref(p2Db, `rooms/${R}`), { status: 'finished', finishedAt: 1 }));
+  await seed(R);
+  await expect('참가자가 방 상태 칸을 지운다', false, () => remove(ref(p2Db, `rooms/${R}/status`)));
+  await seed(R);
+  await expect('참가자가 명단에서 남을 모두 지운다(마지막 사람인 척)', false, () =>
+    overwrite(p2Db, `rooms/${R}`, r => ({ ...r, players: [SEAT(P2)] })));
+  await seed(R);
+  await expect('참가자가 명단의 한 칸을 지운다', false, () => remove(ref(p2Db, `rooms/${R}/players/0`)));
+  await seed(R);
+  await expect('참가자가 남을 AI로 표시한다', false, () => set(ref(p2Db, `rooms/${R}/players/0/isAI`), true));
+  await seed(R);
+  await expect('참가자가 방장의 멤버십을 지운다(쓰기 권한을 뺏는다)', false, () => remove(ref(p2Db, `rooms/${R}/memberIds/${HOST}`)));
+  await seed(R);
+  await expect('참가자가 멤버십 칸을 통째로 지운다', false, () => remove(ref(p2Db, `rooms/${R}/memberIds`)));
+  await seed(R);
+  await expect('참가자가 만든 시각을 3시간 전으로 바꾼다', false, () => set(ref(p2Db, `rooms/${R}/createdAt`), 1));
+  await seed(R, { gs: { players: [GSEAT(HOST), GSEAT(P2, { isAlive: false, lives: 0, placement: 3 }), GSEAT(P3)], rankings: [P2] } });
+  await expect('먼저 탈락한 참가자가 남은 판을 지운다', false, () => remove(ref(p2Db, `rooms/${R}`)));
+  await seed(R, { gs: {
+    players: [GSEAT(HOST), GSEAT(P2, { isAlive: false, lives: 0, placement: 3 }), GSEAT(P3, { isAlive: false, leftGame: true, placement: 3 }), GSEAT('ai_medium_sub_x', { subOf: P3 })],
+    rankings: [P2, P3] } });
+  await expect('사람 하나가 AI와 겨루는 판을 탈락한 참가자가 지운다', false, () => remove(ref(p2Db, `rooms/${R}`)));
+  await expect('… finished 로 바꾸는 것도 차단', false, () => update(ref(p2Db, `rooms/${R}`), { status: 'finished', finishedAt: 1 }));
+  await expect('그 사람 본인이 나가며 지우는 것은 허용', true, () => remove(ref(hostDb, `rooms/${R}`)));
+
+  // 대기방
+  const waiting = { room: { status: 'waiting' }, noGs: true };
+  await seed(R, waiting);
+  await expect('대기방을 손님이 지운다', false, () => remove(ref(p2Db, `rooms/${R}`)));
+  await seed(R, waiting);
+  await expect('대기방에서 손님이 다른 손님을 명단에서 뺀다', false, () =>
+    overwrite(p2Db, `rooms/${R}`, r => ({ ...r, players: r.players.filter(p => p.userId !== P3) })));
+  await seed(R, waiting);
+  await expect('대기방에서 손님이 다른 손님의 멤버십을 지운다', false, () => remove(ref(p2Db, `rooms/${R}/memberIds/${P3}`)));
+  await seed(R, waiting);
+  await expect('대기방에서 손님이 스스로 나간다', true, () =>
+    overwrite(p2Db, `rooms/${R}`, r => ({ ...r, players: r.players.filter(p => p.userId !== P2) })));
+  await expect('대기방을 방장이 닫는다', true, () => remove(ref(hostDb, `rooms/${R}`)));
+
+  // 정당한 삭제
+  const over = { players: [GSEAT(HOST), GSEAT(P2, { isAlive: false, lives: 0, placement: 2 }), GSEAT(P3, { isAlive: false, lives: 0, placement: 3 })], rankings: [P3, P2] };
+  await seed(R, { gs: over });
+  await expect('끝난 판: 진 사람이 결과 창을 닫으며 finished 로 적는다', true, () =>
+    update(ref(p2Db, `rooms/${R}`), { status: 'finished', finishedAt: Date.now() }));
+  await expect('finished 를 다시 playing 으로 되돌리는 것은 차단', false, () => set(ref(p2Db, `rooms/${R}/status`), 'playing'));
+  await expect('끝난 방: 멤버가 정리한다', true, () => remove(ref(p2Db, `rooms/${R}`)));
+  await seed(R, { gs: over });
+  await expect('마지막 사람(우승자)이 나가며 지운다', true, () => remove(ref(hostDb, `rooms/${R}`)));
+  await seed(R, { gs: { players: over.players.map(p => ({ ...p, isAlive: false })), rankings: [P3, P2, HOST] } });
+  await expect('모두 탈락한 판: 마지막에 나가는 사람이 지운다', true, () => remove(ref(p3Db, `rooms/${R}`)));
+  await seed(R, { noGs: true });
+  await expect('게임 상태가 없는 유령 방: 돌아온 멤버가 지운다(rejoinRoom)', true, () => remove(ref(p2Db, `rooms/${R}`)));
+  await seed(R, { room: { createdAt: Date.now() - 3 * 3600_000 - 60_000 } });
+  await expect('3시간 지난 방: 누구나 정리한다', true, () => remove(ref(malDb, `rooms/${R}`)));
+  await seed(R);
+  await expect('비멤버가 3시간 안 된 방을 지운다', false, () => remove(ref(malDb, `rooms/${R}`)));
+  await seed(R, { presence: { [HOST]: { online: false, lastSeen: Date.now() - 120_000 }, [P2]: { online: true }, [P3]: { online: true } } });
+  await expect('90초 넘게 끊긴 사람을 명단에서 AI로 바꾼다(forfeitToAI)', true, () =>
+    overwrite(p2Db, `rooms/${R}`, r => ({ ...r, players: r.players.map(p => (p.userId === HOST ? SEAT('ai_medium_sub_y', { isAI: true, aiDifficulty: 'medium', subOf: HOST }) : p)) })));
+  await wipe(R);
+}
+
+// ── [B02] 라운드를 넘기며 남의 라이프를 깎는 길 ──────────────────────────────
+// 감사 B02: currentRound +1 과 남의 rewardLedger −15 를 번갈아 쓰면 네 번에 탈락이었다. 이제 라운드는
+// 준비 시간이 끝난 waiting_wave → wave 에서만 오르고, 원장은 배틀 중에 대진표에 있는 매치의 결과와 함께만 움직인다.
+console.log('\n─── [B02] 라운드·보상 원장 ───');
+{
+  const R = 'roomB02';
+  const wins = { wins: 1, losses: 0, currentWinStreak: 1, currentLoseStreak: 0 };
+  const loses = { wins: 0, losses: 1, currentWinStreak: 0, currentLoseStreak: 1 };
+  const matchups = (round, pairs = [[HOST, P2]], skip = P3) => ({
+    roundNumber: round, timestamp: Date.now(), ...(skip ? { skipPlayerId: skip } : {}),
+    matches: pairs.map(([a, b]) => ({ player1Id: a, player2Id: b })),
+  });
+  const result = (round, a, b, winner, extra = {}) => ({
+    matchId: `r${round}_${a}_${b}`, roundNumber: round, player1Id: a, player2Id: b, winnerId: winner,
+    player1RemainingPokemon: winner === a ? 4 : 0, player2RemainingPokemon: winner === b ? 4 : 0, lifeLost: 7, timestamp: Date.now(), ...extra,
+  });
+  const battle = { currentRound: 3, currentPhase: 'battle', battleStartTime: Date.now() - 40_000, roundMatchups: matchups(3) };
+
+  // 감사에서 재현한 그대로
+  await seed(R);
+  let hits = 0;
+  for (let k = 0; k < 5; k++) {
+    try {
+      const cur = (await get(ref(adminDb, `gameStates/${R}`))).val();
+      const led = cur.players[0].rewardLedger ?? { gold: 0, lives: 0, round: 0 };
+      await update(ref(p2Db, `gameStates/${R}`), {
+        currentRound: cur.currentRound + 1,
+        'players/0/rewardLedger': { gold: led.gold, lives: led.lives - 15, round: cur.currentRound + 1 },
+      });
+      hits++;
+    } catch { /* 거절 */ }
+  }
+  await expect('[감사 재현] currentRound +1 과 남의 원장 −15 를 다섯 번 되풀이', false, async () => {
+    if (hits === 0) throw new Error('permission_denied');
+  });
+  hits = 0;
+  for (let k = 0; k < 5; k++) {
+    try {
+      const cur = (await get(ref(adminDb, `gameStates/${R}`))).val();
+      const led = cur.players[0].rewardLedger ?? { gold: 0, lives: 0, round: 0 };
+      await set(ref(p2Db, `gameStates/${R}/currentRound`), cur.currentRound + 1);
+      await set(ref(p2Db, `gameStates/${R}/players/0/rewardLedger`), { gold: led.gold, lives: led.lives - 15, round: cur.currentRound + 1 });
+      hits++;
+    } catch { /* 거절 */ }
+  }
+  await expect('[감사 재현] 같은 것을 두 번에 나눠 쓰기', false, async () => { if (hits === 0) throw new Error('permission_denied'); });
+
+  // 라운드와 페이즈
+  await seed(R, { gs: { currentPhase: 'waiting_wave', phaseEndTime: Date.now() - 1000 } });
+  await expect('페이즈는 두고 라운드만 올린다', false, () => set(ref(p2Db, `gameStates/${R}/currentRound`), 4));
+  await expect('라운드는 두고 페이즈만 wave 로', false, () => set(ref(p2Db, `gameStates/${R}/currentPhase`), 'wave'));
+  await seed(R, { gs: { currentPhase: 'waiting_wave', phaseEndTime: Date.now() + 8000 } });
+  const startWave = s => s && ({ ...s, currentRound: s.currentRound + 1, currentPhase: 'wave', phaseEndTime: null, players: s.players.map(p => ({ ...p, wave: s.currentRound + 1, waveCompleted: false })) });
+  await expect('준비 시간이 8초 남았는데 웨이브를 시작한다', false, () => overwrite(p2Db, `gameStates/${R}`, startWave));
+  await expect('준비 시간이 끝나는 시각을 당긴다', false, () => set(ref(p2Db, `gameStates/${R}/phaseEndTime`), 1));
+  await expect('준비 시간이 끝나는 시각을 미룬다', false, () => set(ref(p2Db, `gameStates/${R}/phaseEndTime`), Date.now() + 9e9));
+  await expect('준비 시간이 끝나는 시각을 지운다', false, () => remove(ref(p2Db, `gameStates/${R}/phaseEndTime`)));
+  await seed(R, { gs: { currentPhase: 'waiting_wave', phaseEndTime: Date.now() - 100 } });
+  await expect('준비 시간이 끝난 뒤 웨이브를 시작한다', true, () => overwrite(p2Db, `gameStates/${R}`, startWave));
+  await expect('아무도 웨이브를 끝내지 않았는데 다음으로 넘긴다', false, () =>
+    update(ref(p2Db, `gameStates/${R}`), { currentPhase: 'waiting_wave', phaseEndTime: Date.now() + 10_000 }));
+  await expect('웨이브에서 바로 배틀로', false, () =>
+    update(ref(p2Db, `gameStates/${R}`), { currentPhase: 'battle', battleStartTime: Date.now(), roundMatchups: matchups(4) }));
+  const done = s => ({ ...s, players: s.players.map(p => ({ ...p, waveCompleted: true })) });
+  await expect('모두 끝낸 4라운드: 배틀 대기로 넘긴다(배틀은 3의 배수에만)', false, () =>
+    overwrite(p2Db, `gameStates/${R}`, s => ({ ...done(s), currentPhase: 'waiting_battle', phaseEndTime: Date.now() + 10_000 })));
+  await expect('모두 끝냈지만 준비 시간을 0초로 적는다', false, () =>
+    overwrite(p2Db, `gameStates/${R}`, s => ({ ...done(s), currentPhase: 'waiting_wave', phaseEndTime: Date.now() })));
+  await expect('모두 끝냈지만 준비 시간을 하루로 적는다', false, () =>
+    overwrite(p2Db, `gameStates/${R}`, s => ({ ...done(s), currentPhase: 'waiting_wave', phaseEndTime: Date.now() + 86_400_000 })));
+  await expect('모두 끝낸 4라운드: 웨이브 대기로(markWaveCompleted)', true, () =>
+    overwrite(p2Db, `gameStates/${R}`, s => ({ ...done(s), currentPhase: 'waiting_wave', phaseEndTime: Date.now() + 10_000 })));
+
+  // 3라운드 → 배틀
+  await seed(R);
+  await expect('모두 끝낸 3라운드: 배틀 대기로', true, () =>
+    overwrite(p2Db, `gameStates/${R}`, s => ({ ...done(s), currentPhase: 'waiting_battle', phaseEndTime: Date.now() + 10_000 })));
+  const startBattle = s => ({ ...s, currentPhase: 'battle', phaseEndTime: null, battleStartTime: Date.now(), roundMatchups: matchups(3) });
+  await expect('대기 시간이 남았는데 배틀을 시작한다', false, () => overwrite(p2Db, `gameStates/${R}`, startBattle));
+  await set(ref(adminDb, `gameStates/${R}/phaseEndTime`), Date.now() - 100);
+  await expect('배틀 시작(startBattlePhase)', true, () => overwrite(p2Db, `gameStates/${R}`, startBattle));
+
+  // 원장
+  const award = (s, a, b, winner, lives, extra = {}) => ({
+    ...patchSeat(patchSeat(s, winner, { rewardLedger: { gold: 60, lives: 0, round: s.currentRound }, battleRecord: wins }),
+      winner === a ? b : a, { rewardLedger: { gold: 0, lives, round: s.currentRound }, battleRecord: loses }),
+    battleResults: [...(s.battleResults ?? []), result(s.currentRound, a, b, winner)], ...extra,
+  });
+  await seed(R, { gs: battle });
+  await expect('결과 없이 남의 원장만 깎는다', false, () =>
+    set(ref(p2Db, `gameStates/${R}/players/0/rewardLedger`), { gold: 0, lives: -9, round: 3 }));
+  await expect('부전승인 사람의 원장을 깎는다', false, () =>
+    overwrite(p2Db, `gameStates/${R}`, s => ({ ...patchSeat(s, P3, { rewardLedger: { gold: 0, lives: -9, round: 3 } }), battleResults: [result(3, HOST, P2, P2)] })));
+  await expect('대진표에 없는 매치의 결과를 적고 깎는다', false, () => overwrite(p2Db, `gameStates/${R}`, s => award(s, P2, P3, P2, -9)));
+  await expect('이긴 사람의 라이프를 깎는다', false, () =>
+    overwrite(p2Db, `gameStates/${R}`, s => ({ ...patchSeat(s, HOST, { rewardLedger: { gold: 0, lives: -9, round: 3 } }), battleResults: [result(3, HOST, P2, HOST)] })));
+  await expect('한 판에 15를 깎는다(실제 최대는 9)', false, () => overwrite(p2Db, `gameStates/${R}`, s => award(s, HOST, P2, P2, -15)));
+  await expect('다른 라운드의 결과를 근거로 깎는다', false, () =>
+    overwrite(p2Db, `gameStates/${R}`, s => ({ ...patchSeat(s, HOST, { rewardLedger: { gold: 0, lives: -9, round: 3 } }), battleResults: [result(2, HOST, P2, P2)] })));
+  await expect('배틀 중에 대진표를 바꾼다', false, () => set(ref(p2Db, `gameStates/${R}/roundMatchups/matches/0/player2Id`), P3));
+  await expect('배틀 중에 대진표를 지운다', false, () => remove(ref(p2Db, `gameStates/${R}/roundMatchups`)));
+  await expect('배틀 결과(submitBattleResult)', true, () => overwrite(p2Db, `gameStates/${R}`, s => award(s, HOST, P2, P2, -7)));
+  await expect('같은 배틀에서 한 번 더 깎는다', false, () =>
+    overwrite(p2Db, `gameStates/${R}`, s => patchSeat(s, HOST, { rewardLedger: { gold: 0, lives: -14, round: 3 } })));
+  await expect('적힌 승자를 뒤집는다', false, () => set(ref(p2Db, `gameStates/${R}/battleResults/0/winnerId`), HOST));
+  await expect('배틀 종료(startWaitingWavePhase)', true, () =>
+    overwrite(p3Db, `gameStates/${R}`, s => ({ ...s, currentPhase: 'waiting_wave', phaseEndTime: Date.now() + 10_000 })));
+  await expect('배틀이 끝난 뒤 결과를 더 적는다', false, () =>
+    overwrite(p2Db, `gameStates/${R}`, s => ({ ...s, battleResults: [...s.battleResults, result(3, HOST, P2, P2)] })));
+
+  // 지난 배틀의 결과가 남은 채로 다음 배틀을 치르고, 끝날 때 앞의 것을 잘라낸다(배열 칸이 앞으로 당겨진다)
+  await seed(R, { gs: { ...battle, currentRound: 6, roundMatchups: matchups(6, [[HOST, P3]], P2), battleResults: [result(3, HOST, P2, P2)] } });
+  await expect('6라운드 결과를 3라운드 결과 뒤에 붙인다', true, () => overwrite(hostDb, `gameStates/${R}`, s => award(s, HOST, P3, P3, -5)));
+  await expect('끝나면서 3라운드 결과를 잘라낸다', true, () =>
+    overwrite(hostDb, `gameStates/${R}`, s => ({ ...s, battleResults: s.battleResults.filter(r => r.roundNumber >= 4), currentPhase: 'waiting_wave', phaseEndTime: Date.now() + 10_000 })));
+
+  // 배틀 도중 이탈 — 결과는 원래 id 로 적고 보상은 이어받은 AI에게 붙는다
+  const SUB = 'ai_medium_sub_z';
+  await seed(R, { gs: { ...battle,
+    players: [GSEAT(HOST), GSEAT(P2, { isAlive: false, leftGame: true, placement: 3 }), GSEAT(P3), GSEAT(SUB, { subOf: P2 })], rankings: [P2] } });
+  await expect('이탈자의 매치 결과: 이긴 사람과 이어받은 AI의 원장', true, () =>
+    overwrite(hostDb, `gameStates/${R}`, s => ({
+      ...patchSeat(patchSeat(s, HOST, { rewardLedger: { gold: 60, lives: 0, round: 3 }, battleRecord: wins }), SUB, { lives: 43, rewardLedger: { gold: 0, lives: -7, round: 3 }, battleRecord: loses }),
+      battleResults: [result(3, HOST, P2, HOST)],
+    })));
+
+  // 로딩 → 준비
+  await seed(R, { gs: { currentPhase: 'loading', currentRound: 0 } });
+  await expect('로딩에서 바로 웨이브로', false, () => update(ref(p2Db, `gameStates/${R}`), { currentPhase: 'wave', currentRound: 1 }));
+  await expect('전원 로딩 완료: 준비 60초', true, () => update(ref(p2Db, `gameStates/${R}`), { currentPhase: 'waiting_wave', phaseEndTime: Date.now() + 60_000 }));
+
+  // 방장이 시작할 때 한쪽만 약하게 만든다
+  const first = (players) => ({ roomId: R, startTime: Date.now(), currentRound: 0, currentPhase: 'loading', players, loadingReady: { [HOST]: false } });
+  await seed(R, { room: { status: 'waiting' }, noGs: true });
+  await expect('방장이 남의 시작 라이프를 1로 만든다', false, () => set(ref(hostDb, `gameStates/${R}`), first([GSEAT(HOST), GSEAT(P2, { lives: 1 }), GSEAT(P3)])));
+  await expect('방장이 남을 탈락한 채로 시작한다', false, () => set(ref(hostDb, `gameStates/${R}`), first([GSEAT(HOST), GSEAT(P2, { isAlive: false }), GSEAT(P3)])));
+  await expect('방장이 똑같은 조건으로 시작한다', true, () => set(ref(hostDb, `gameStates/${R}`), first([GSEAT(HOST), GSEAT(P2), GSEAT(P3)])));
+  await wipe(R);
+}
+
 
 console.log('\n' + results.join('\n'));
 console.log(`\n결과: ${pass} pass / ${fail} fail`);

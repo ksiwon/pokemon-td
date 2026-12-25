@@ -7,12 +7,14 @@ import { MAPS, mapThumbnail } from "../../data/maps";
 import { useGameStore } from "../../store/gameStore";
 import { Difficulty, MapData } from "../../types/game";
 import { useNavigate } from "react-router-dom";
+import { ResumeRun } from "./ResumeRun";
+import type { SavedRun } from "../../services/RunSaveService";
 import { Screen, ScreenBack, ScreenSpacer, ScreenTitle, ScreenTopBar, EmptyState } from "../shared/screen";
 import { DiffBadge, DiffSwatch, DIFFICULTIES, diffColor, type MapDifficulty } from "../shared/DiffBadge";
 import { C, FONT, SP, SCALE } from "../../styles/tokens";
 import { btnThin, pixelBold, shadowLg, focusRing } from "../../styles/pixel";
 
-export const MapSelector: React.FC<{ onSelect: (mapId: string) => void }> = ({ onSelect }) => {
+export const MapSelector: React.FC<{ onSelect: (mapId: string) => void; onResume: (run: SavedRun) => void }> = ({ onSelect, onResume }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const setMap = useGameStore(s => s.setMap);
@@ -66,6 +68,7 @@ export const MapSelector: React.FC<{ onSelect: (mapId: string) => void }> = ({ o
 
       {/* ── Grid ── */}
       <GridArea>
+        <ResumeSlot><ResumeRun kind="single" onResume={onResume} note /></ResumeSlot>
         {shown.length === 0 ? (
           <EmptyState>{t('mapSelector.noMaps')}</EmptyState>
         ) : (
@@ -143,6 +146,15 @@ const GridArea = styled.div`
   display: flex; flex-direction: column; align-items: center;
   ${media.mobile}   { padding: ${SP.lg} ${SP.md} ${SP.xl}; }
   ${lMedia.phoneSm} { padding: ${SP.md} ${SP.md} ${SP.lg}; }
+`;
+
+const ResumeSlot = styled.div`
+  /* 폭은 아래 카드 격자의 좌우 끝선에 맞춘다(280px 네 칸 + 간격 셋). */
+  width: 100%; max-width: calc(280px * 4 + ${SP.lg} * 3);
+  ${media.tablet} { max-width: 640px; }
+  ${media.mobile} { max-width: 400px; }
+  ${lMedia.tablet} { max-width: 1200px; }
+  &:not(:empty) { margin-bottom: ${SP.md}; }
 `;
 
 const Grid = styled.div`

@@ -17,6 +17,7 @@
 //   한 프레임 = surface.clear() → drawProjectile/draw/status → surface.blit() → overlay(숫자).
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { sfx } from '../services/sfx';
 import { PixelSurface, dotText } from './render/pixel';
 import { SpriteEntry, drawSprite, loadSprite, UNIT_SIZE, BOSS_SIZE, FOOT, BOSS_FOOT } from './render/spriteArt';
 import {
@@ -210,6 +211,8 @@ export class CombatFx {
     }
     const m: Motion = { t0: t, dur: this.scaleMs(opts.crit ? 340 : 260), kind: 'hit', ux, uy, mag, a: 0, b: 0, c: 0, ox, oy };
     this.pushMotion(id, m);
+    // 적이 타워를 치는 잔펀치와 광역에 휩쓸린 대상은 소리를 내지 않는다 — 한 번의 공격에 한 번.
+    if (!opts.light && !opts.enemy) sfx.play(opts.crit ? 'crit' : 'hit');
     if (!this.reduced) {
       if (t - (this.flashAt.get(id) ?? -1e9) >= FLASH_GAP_MS) this.flashAt.set(id, t);
       if (!opts.light) {
@@ -372,8 +375,10 @@ export class CombatFx {
   }
 
   /** 연기 펑(스프라이트 없는 기절). */
-  faint(at: V) {
+  /** 연기. `sound` 는 포켓몬이 기절한 자리에서만 — 적이 쓰러질 때도 이 연기를 쓴다(그쪽은 corpse 가 소리를 낸다). */
+  faint(at: V, sound = false) {
     if (!this.enabled) return;
+    if (sound) sfx.play('faint');
     const pk = this.pk;
     this.radial(at, Math.max(3, Math.round(10 * pk)), 20, 70, 'smoke', ['#f0f0f4', '#c8c8d4'], 9, 560, { g: -25, drag: 1.5 });
     this.radial(at, Math.max(2, Math.round(6 * pk)), 50, 110, 'star', ['#ffffff'], 2.4, 400, { drag: 2.5 });
@@ -389,6 +394,7 @@ export class CombatFx {
     const sp = src ? loadSprite(src) : null;
     const t = this.now();
     this.coins(at, opts.boss ? 9 : 2);
+    sfx.play('ko');
     if (!sp || !sp.ready) { this.faint(at); return; }
     let ux = 0, uy = -1;
     if (from) { const dx = at.x - from.x, dy = at.y - from.y, d = Math.hypot(dx, dy) || 1; ux = dx / d; uy = dy / d; }
@@ -439,6 +445,7 @@ export class CombatFx {
     if (!this.enabled) return;
     const t = this.now(), y = at.y + FOOT;
     this.evoAt.set(id, t);
+    sfx.play('evolve');
     this.addEffect({ kind: 'column', x: at.x, y, t0: t, dur: 1100, color: '#ffc83a', color2: '#fff6b0', color3: '#8a5a10', r0: 24, r1: 58, ang: 0, seed: 0 });
     for (let i = 0; i < 3; i++) this.addEffect({ kind: 'dome', x: at.x, y, t0: t + 260 + i * 170, dur: 520, color: '#ffc83a', color2: '#ffffff', color3: '#8a5a10', r0: 8, r1: 66 + i * 14, ang: 0, seed: i, width: 4 });
     this.radial({ x: at.x, y: at.y }, Math.round(18 * Math.max(0.5, this.pk)), 50, 170, 'star', ['#ffffff', '#fff6b0', '#ffc83a'], 3.6, 900, { drag: 1.8, g: -20, delay: 420 });
@@ -461,6 +468,7 @@ export class CombatFx {
   /** 거점이 뚫림 — 붉은 충격파. */
   baseHit(at: V) {
     if (!this.enabled) return;
+    sfx.play('leak');
     const t = this.now();
     this.addEffect({ kind: 'dome', x: at.x, y: at.y + 8, t0: t, dur: 480, color: '#ff4a3a', color2: '#ffd0c0', color3: '#5a1010', r0: 8, r1: 74, ang: 0, seed: 0, width: 6 });
     this.radial(at, Math.max(4, Math.round(9 * this.pk)), 80, 190, 'shard', ['#9fe8ff', '#ffffff', '#4aa8e8'], 4.4, 620, { g: 420, upBias: 100, spin: 9, floor: at.y + 18 });

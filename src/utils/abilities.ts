@@ -115,6 +115,16 @@ export function mapAbilityToGameEffect(abilityData: PokemonAbilityData): Pokemon
   };
 }
 
+/** 특성이 이 게임에서 하는 일 한 줄. 원작 설명문은 이 게임의 효과와 달라 쓰지 않는다. */
+export function abilityEffectText(a: PokemonAbility, t: (key: string, params?: Record<string, string | number>) => string): string {
+  const pct = (v: number) => Math.round(v * 100);
+  switch (a.effect) {
+    case 'lifesteal': return t('abilityEffect.lifesteal', { n: pct(a.value) });
+    case 'tank':      return t('abilityEffect.tank', { n: pct(1 - a.value) });
+    default:          return t(`abilityEffect.${a.effect}`, { n: a.value });
+  }
+}
+
 /**
  * 특성 효과를 적용하여 스탯을 조정
  */

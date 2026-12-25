@@ -17,6 +17,7 @@ import { facilityTilesOfMap, isWorkLocked } from '../utils/facility.utils';
 import { rng } from '../utils/rng';
 import { BALANCE_OVERRIDES } from '../game/balanceOverrides';
 import { ACHIEVEMENTS } from '../data/achievements';
+import { newRunLog } from '../game/runLog';
 import { achievementService } from '../services/AchievementService';
 
 // [V8-FIX-1-7] MAX_LIVES_CAP: 라이프 상한 (addLives에서 사용)
@@ -134,6 +135,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   storyChapterNumber: null as number | null,  // 현재 스토리 챕터 번호
   storyTotalWaves: null as number | null,     // 이 챕터의 목표 웨이브 수
   storyEnemyTypes: null as string[] | null,   // 챕터별 적 타입 편향
+  runLog: newRunLog(),
   timeOfDay: 'day',
   evolutionConfirmQueue: [],
   activeSynergies: [],
@@ -296,6 +298,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       storyChapterNumber: null,
       storyTotalWaves: null,
       storyEnemyTypes: null,
+      runLog: newRunLog(),
       timeOfDay: 'day',
       evolutionConfirmQueue: [],
       activeSynergies: [],
@@ -323,6 +326,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     nextInv.splice(idx, 1);
     if (tower.heldItem) nextInv.push(tower.heldItem);
     set({ heldItemInventory: nextInv });
+    noteItemUsed();
     get().updateTower(towerId, { heldItem: id });
   },
   unequipHeldItem: (towerId) => {
@@ -750,7 +754,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
       // 진화 통계 + 업적
       const stats = saveService.load().stats;
       saveService.updateStats({ evolutionsAchieved: stats.evolutionsAchieved + 1 });
+      if (item) noteItemUsed();
       achievementService.onEvolve('normal');
+      if (item?.startsWith('mega_stone_')) achievementService.onEvolve('mega');
+      else if (item?.startsWith('max_mushroom')) achievementService.onEvolve('gigamax');
 
       // 진화 확정 큐에서 제거
       // [C1-FIX] slice(1)(첫 항목 제거) → towerId 필터.
@@ -973,3 +980,7 @@ function findEmptyBuildableTile(
     y: chosen.y * 64 + 32
   };
 }
+
+/** 도구를 하나 썼다 — 「도구 없이」 업적이 센다(RunLog.items). */
+export const noteItemUsed = () =>
+  useGameStore.setState(s => ({ runLog: { ...s.runLog, items: s.runLog.items + 1 } }));

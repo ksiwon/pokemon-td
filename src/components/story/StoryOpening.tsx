@@ -11,6 +11,7 @@ import { C, FONT, SP, SCALE } from '../../styles/tokens';
 import { btnThin, sunken, pixelText, pixelBold, shadowLg, focusRing } from '../../styles/pixel';
 import { StoryChapter, DialogueLine } from '../../data/storyChapters';
 import { mapBackgroundById } from '../../data/maps';
+import { dialogueSpriteUrl } from '../../utils/storySprite';
 import { useTranslation } from '../../i18n';
 import { useImmersive } from '../ui/FloatingSettings';
 
@@ -22,32 +23,14 @@ interface StoryOpeningProps {
 
 const CHAR_SPEED = 30;
 
-
-const SPEAKER_SPRITES: Record<string, string> = {
-  루카리오:  `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/448.png`,
-  스라크:    `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/123.png`,
-  라티아스:  `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/380.png`,
-  라티오스:  `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/381.png`,
-  레지락:    `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/377.png`,
-  레지아이스:`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/378.png`,
-  프리져:    `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/144.png`,
-  엘레이드:`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/475.png`,
-  군주:      `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/487.png`,
-};
-
 function collectImages(chapter: StoryChapter): string[] {
   const urls = new Set<string>();
   const bg = mapBackgroundById(chapter.mapId);
   if (bg) urls.add(bg);
   const allLines = [...chapter.openingDialogue, ...chapter.endingDialogue];
   for (const line of allLines) {
-    const bySpeaker = SPEAKER_SPRITES[line.speaker];
-    if (bySpeaker) urls.add(bySpeaker);
-    if (line.pokemonId) {
-      urls.add(
-        `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${line.pokemonId}.png`
-      );
-    }
+    const url = dialogueSpriteUrl(line);
+    if (url) urls.add(url);
   }
   return Array.from(urls);
 }
@@ -79,12 +62,7 @@ export const StoryOpening: React.FC<StoryOpeningProps> = ({
     ? (language === 'en' ? currentLine.speakerEn : currentLine.speaker)
     : '';
   const bgSrc = mapBackgroundById(chapter.mapId);
-  const spriteUrl = currentLine
-    ? SPEAKER_SPRITES[currentLine.speaker]
-      ?? (currentLine.pokemonId
-        ? `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${currentLine.pokemonId}.png`
-        : null)
-    : null;
+  const spriteUrl = dialogueSpriteUrl(currentLine);
 
   // ── 이미지 프리로드 ──────────────────────────────────────────────────────────
   useEffect(() => {

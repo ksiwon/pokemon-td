@@ -10,7 +10,8 @@ import { win, btn, pixelText, pixelBold, cursorMark, cursorOn, shadowLg, focusRi
 import { pokeAPI, PokemonData } from '../../api/pokeapi';
 import { useGameStore } from '../../store/gameStore';
 import { useShallow } from 'zustand/react/shallow';
-import { GameMove, Gender } from '../../types/game';
+import { GameMove, Gender, PokemonAbility } from '../../types/game';
+import { abilityEffectText } from '../../utils/abilities';
 import { Rarity, RARITY_COLORS } from '../../data/evolution';
 import { facilityTilesOfMap } from '../../utils/facility.utils';
 import { rarityBoostFromWaves } from '../../data/heldItems';
@@ -27,6 +28,9 @@ const REROLL_COST = 20;
 
 interface PokemonChoice {
   data: PokemonData;
+  /** 고르면 그대로 갖고 나가는 기술과 특성 — 값을 치르기 전에 카드에 보여 준다. */
+  move: GameMove;
+  ability: PokemonAbility | undefined;
   cost: number;
   rarity: Rarity;
   gender: Gender;
@@ -158,12 +162,11 @@ export const PokemonPicker: React.FC<{ onClose: () => void; storyHeroPool?: numb
         const cost = computePokemonCost(statTotalOf(p));
         const rarity = await pokeAPI.getRarity(p.id);
         const gender = determineGender(p.id);
-        return { data: p, cost, rarity, gender };
+        const move = toEquippedMove(await pickUsableMove(p, t('picker.fallbackMove')));
+        return { data: p, cost, rarity, gender, move, ability: pickRandomAbility(p) };
       }));
 
       setChoices(withCostAndRarityAndGender);
-      // 고를 때 쓸 기술 정보를 미리 받아 둔다 — 카드를 누른 뒤 창이 잠깐 멈춰 있던 것. 실패해도 고를 때 다시 받는다.
-      for (const p of data) void pickUsableMove(p).catch(() => {});
     } catch (e) {
       console.error('[PokemonPicker] 포켓몬 후보 로드 실패', e);
       setChoices([]);
@@ -185,11 +188,9 @@ export const PokemonPicker: React.FC<{ onClose: () => void; storyHeroPool?: numb
     setIsLoading(true);
     try {
       const poke = choice.data;
-      // [SIM-EXTRACT] 기술 선택/효과 파싱/특성 배정은 towerFactory로 이동(동작 동일) —
-      //   밸런스 시뮬 봇과 사람 구매가 같은 코드로 만들어지도록 공유한다.
-      const usableMove = await pickUsableMove(poke, t('picker.fallbackMove'));
-      const equippedMoves: GameMove[] = [toEquippedMove(usableMove)];
-      const ability = pickRandomAbility(poke);
+      // 기술·특성은 카드를 만들 때 이미 정해졌다(카드에 적힌 그대로 준다).
+      const equippedMoves: GameMove[] = [choice.move];
+      const ability = choice.ability;
 
       // [NEW] Pay-on-Pick Logic
       // [SECURITY-FIX] 무한 골드 익스플로잇 차단.
@@ -255,8 +256,8 @@ export const PokemonPicker: React.FC<{ onClose: () => void; storyHeroPool?: numb
   }
 
   return (
-    <ModalOverlay>
-      <ModalPlainBox $size="xl" $accent={MODAL_ACCENT.blue} $scroll>
+    <ModalOverlay $zIndex={1150 /* 메뉴·설정 단추(1100)보다 위 — 폰에서 세 번째 카드를 덮었다. ✕ 로 닫을 수 있어 가려도 갇히지 않는다 */}>
+      <PickerBox $size="xl" $accent={MODAL_ACCENT.blue} $scroll>
         <Header>
           <HeaderText>
             <Title>{isLoading ? t('picker.loading') : t('picker.title')}</Title>
@@ -290,6 +291,24 @@ export const PokemonPicker: React.FC<{ onClose: () => void; storyHeroPool?: numb
                     {p.types.map((type: string) => <TypeBadge key={type} type={type} />)}
                   </Types>
                   
+                  <Cost>{t('picker.cost', { cost: choice.cost })}</Cost>
+
+                  <Trait>
+                    <TraitHead><TraitKey>{t('picker.move')}</TraitKey><TraitName>{choice.move.displayName}</TraitName></TraitHead>
+                    <TraitDesc>
+                      <TypeBadge type={choice.move.type} variant="inline" />
+                      <span>{t('picker.movePower', { power: choice.move.power })}</span>
+                      <span>{t(`common.${choice.move.damageClass === 'physical' ? 'physical' : 'special'}`)}</span>
+                      {choice.move.isAOE && <span>{t('skillPicker.aoe')}</span>}
+                    </TraitDesc>
+                  </Trait>
+                  {choice.ability && (
+                    <Trait>
+                      <TraitHead><TraitKey>{t('picker.ability')}</TraitKey><TraitName>{choice.ability.displayName}</TraitName></TraitHead>
+                      <TraitDesc>{abilityEffectText(choice.ability, t)}</TraitDesc>
+                    </Trait>
+                  )}
+
                   <Stats>
                     <div>{t('picker.hp')}: {p.stats.hp}</div>
                     <div>{t('picker.attack')}: {p.stats.attack}</div>
@@ -297,9 +316,8 @@ export const PokemonPicker: React.FC<{ onClose: () => void; storyHeroPool?: numb
                     <div>{t('picker.spAttack')}: {p.stats.specialAttack}</div>
                     <div>{t('picker.spDefense')}: {p.stats.specialDefense}</div>
                     <div>{t('picker.speed')}: {p.stats.speed}</div>
-                     <TotalStats>{t('picker.total')}: {statTotal}</TotalStats>
+                    <TotalStats>{t('picker.total')}: {statTotal}</TotalStats>
                   </Stats>
-                  <Cost>{t('picker.cost', { cost: choice.cost })}</Cost>
                 </Info>
               </Card>
             );
@@ -312,7 +330,7 @@ export const PokemonPicker: React.FC<{ onClose: () => void; storyHeroPool?: numb
             <Emoji glyph="🔄" size={14} /> {t('picker.reroll')}
           </RerollBtn>
         </Actions>
-      </ModalPlainBox>
+      </PickerBox>
     </ModalOverlay>
   );
 };
@@ -389,7 +407,10 @@ const Subtitle = styled.p`
   font-size: ${FONT.sm};
   color: ${C.textSub};
   margin: 0;
+  ${lMedia.phoneSm} { display: none; }
 `;
+
+const PickerBox = styled(ModalPlainBox)`position: relative;`;
 
 const CardGrid = styled.div`
   /* [FIX] 항상 3장 고정 → repeat(3, 1fr) + 중앙 정렬 */
@@ -413,6 +434,7 @@ const Card = styled.div<{ $rarityColor: string }>`
   @media (hover: hover) { &:hover { ${cursorOn} } }
   ${lMedia.tablet} { max-width: 220px; padding: ${SP.sm}; }
   ${lMedia.phone}  { max-width: 180px; padding: ${SP.sm}; }
+  ${lMedia.phoneSm} { position: relative; max-width: 250px; padding: ${SP.xs}; }
 `;
 
 const Sprite = styled(LiveSprite)`
@@ -424,10 +446,12 @@ const Sprite = styled(LiveSprite)`
   ${lMedia.tablet} { width: 90px; height: 90px; }
   ${lMedia.phone}  { width: 70px; height: 70px; }
   ${media.mobile} { width: 72px; height: 72px; }
+  ${lMedia.phoneSm} { position: absolute; left: ${SP.xs}; top: ${SP.xs}; width: 56px; height: 56px; margin: 0; }
 `;
 
 const Info = styled.div`
   margin-top: ${SP.sm};
+  ${lMedia.phoneSm} { margin-top: 0; }
 `;
 
 const NameRow = styled.div`
@@ -437,6 +461,8 @@ const NameRow = styled.div`
   gap: ${SP.sm};
   margin-bottom: ${SP.sm};
   flex-wrap: wrap;
+  /* 폰 가로 — 그림 오른쪽에 이름·타입·값을 세 줄로 붙여 능력치까지 한 화면에 넣는다. */
+  ${lMedia.phoneSm} { justify-content: flex-start; margin: 0 0 2px 60px; flex-wrap: nowrap; }
 `;
 
 const Name = styled.h3`
@@ -459,6 +485,7 @@ const Types = styled.div`
   flex-wrap: wrap;
   min-height: 20px;
   align-items: center;
+  ${lMedia.phoneSm} { justify-content: flex-start; margin: 0 0 2px 60px; flex-wrap: nowrap; }
 `;
 
 const Stats = styled.div`
@@ -466,15 +493,17 @@ const Stats = styled.div`
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: ${SP.xs} ${SP.sm};
-  margin-bottom: ${SP.sm};
+  margin-top: ${SP.sm};
+  padding-top: ${SP.sm};
+  border-top: ${SCALE}px solid ${C.ink};
   color: ${C.textSub};
   & > div { white-space: nowrap; }
+  ${lMedia.phoneSm} { gap: 0 ${SP.sm}; margin-top: ${SP.xs}; padding-top: ${SP.xs}; }
 `;
 
 const TotalStats = styled.div`
   ${pixelBold}
   color: ${C.gold};
-  margin-bottom: ${SP.xs};
 `;
 
 const Cost = styled.div`
@@ -482,9 +511,20 @@ const Cost = styled.div`
   font-size: ${FONT.sm};
   text-align: center;
   color: ${C.gold};
-  padding-top: ${SP.sm};
-  border-top: ${SCALE}px solid ${C.ink};
+  margin-bottom: ${SP.sm};
+  ${lMedia.phoneSm} { text-align: left; margin: 0 0 ${SP.xs} 60px; }
 `;
+
+/** 기술·특성 — [이름표 이름] 아래에 이 게임에서 하는 일 한 줄. */
+const Trait = styled.div`
+  font-size: ${FONT.sm};
+  & + & { margin-top: ${SP.xs}; }
+  ${lMedia.phoneSm} { & + & { margin-top: 0; } }
+`;
+const TraitHead = styled.div`display: flex; gap: ${SP.sm}; align-items: baseline;`;
+const TraitKey = styled.span`color: ${C.textDim}; flex-shrink: 0;`;
+const TraitName = styled.span`${pixelBold} color: ${C.text}; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;`;
+const TraitDesc = styled.div`display: flex; flex-wrap: wrap; align-items: center; column-gap: ${SP.sm}; color: ${C.textSub};`;
 
 const Actions = styled.div`
   display: flex;
@@ -492,6 +532,9 @@ const Actions = styled.div`
   align-items: center;
   gap: ${SP.md};
   padding-top: ${SP.xs};
+  /* 폰 가로는 높이가 390px 안팎이라 창 아래에 두면 화면 밖이고, 오른쪽 아래에는 메뉴·설정 단추가 떠 있다.
+     제목 띠의 빈 자리로 올린다. */
+  ${lMedia.phoneSm} { position: absolute; top: ${SP.lg}; right: 64px; padding: 0; }
 `;
 
 const MoneyDisplay = styled.div`
@@ -507,4 +550,5 @@ const RerollBtn = styled.button`
   font-size: ${FONT.sm};
   color: ${C.text};
   ${focusRing}
+  ${lMedia.phoneSm} { padding: 0 ${SP.sm}; }
 `;

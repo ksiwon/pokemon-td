@@ -45,12 +45,14 @@ import { StyleShop } from '../modals/StyleShop';
 import { Settings } from '../modals/Settings';
 import { NamePlate } from '../shared/NamePlate';
 import { useCosmetics } from '../../hooks/useCosmetics';
+import { ResumeRun } from '../ui/ResumeRun';
+import type { SavedRun } from '../../services/RunSaveService';
 import { showToast } from '../shared/Toast';
 import { useWallet } from '../../hooks/useWallet';
 import { C, FONT, SP, ICON } from '../../styles/tokens';
 import { win, winThin, btn, btnThin, backdrop, LANDING_MAP, pixelBold, cursorMark, cursorOn, BtnColor, pixelText, shadowLg, focusRing } from '../../styles/pixel';
 
-export const MainMenu = () => {
+export const MainMenu: React.FC<{ onResume: (run: SavedRun) => void }> = ({ onResume }) => {
   const navigate = useNavigate();
   const user = authService.getCurrentUser();
   const isOffline = authService.isOfflineMode();
@@ -184,6 +186,8 @@ export const MainMenu = () => {
 
           {/* 위계는 두 단 — 위 줄(큰 버튼·금색 창틀)이 타워 디펜스의 두 주력 모드, 아래 줄(작은 버튼·파랑 창틀)이
               나머지 셋. 색은 '어느 단인가'만 말한다 — 같은 줄 안에서 색을 갈라 쓰면 다섯이 다섯 가지 무게로 읽힌다. */}
+          <ResumeRun kind="single" onResume={onResume} />
+          <ResumeRun kind="story" onResume={onResume} />
           <TopGrid>
             <PrimaryBtn $c="gold" onClick={handleSinglePlay}>
               <SpritePortrait id={FACE.single} size="lg" />

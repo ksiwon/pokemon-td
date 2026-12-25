@@ -211,6 +211,13 @@
       "desc": "All move power ×1.12, but lose 4% max HP per attack"
     }
   },
+  "abilityEffect": {
+    "crit": "Crit chance x{n}",
+    "lifesteal": "Heals {n}% of damage dealt",
+    "aoe": "Area damage x{n}",
+    "speed": "Speed x{n}",
+    "tank": "Takes {n}% less damage"
+  },
   "picker": {
     "loading": "Loading Pokémon...",
     "fallbackMove": "Tackle",
@@ -223,6 +230,8 @@
     "spDefense": "Sp. Def",
     "speed": "Speed",
     "move": "Skill",
+    "movePower": "Power {power}",
+    "ability": "Ability",
     "total": "Total",
     "cost": "{cost}G",
     "currentMoney": "Current: {money}G",
@@ -362,6 +371,7 @@
   "settings": {
     "title": "Settings",
     "musicVolume": "Music Volume",
+    "sfxVolume": "Sound Effects",
     "showDamage": "Show Damage Numbers",
     "showGrid": "Show Grid",
     "resetData": "Reset Data",
@@ -415,7 +425,7 @@
     "emptyHintL1": "Place Pokémon to",
     "emptyHintL2": "activate synergies",
     "barLabel": "Synergy",
-    "barEmpty": "Place Pokémon to activate",
+    "barEmpty": "Starts at 2 of the same type or generation",
     "barMore": "Show {n} more synergies"
   },
   "status": {
@@ -467,7 +477,7 @@
     },
     "extreme_aggro_shortcut": {
       "name": "Dangerous Shortcut",
-      "description": "The base path is very long. Place towers in the center to divert enemies."
+      "description": "The path is very long. Towers in the middle can hit the same enemy more than once."
     },
     "medium_multi_s": {
       "name": "Winding Cave",
@@ -479,7 +489,7 @@
     },
     "hard_straight_wide": {
       "name": "Wide Meadow",
-      "description": "Enemies travel through a thick, 4-tile wide center path."
+      "description": "Enemies march down a wide lane (3 tiles). Towers stacked on one side can't reach the far edge."
     },
     "hard_dual_path": {
       "name": "Divided Snowfield",
@@ -800,7 +810,7 @@
     "byeSubtitle": "You get a bye this round due to an odd number of players.\nPrepare for the next round!",
     "byeBonus": " Bye Bonus: +50G",
     "byeCountdown": "You will advance automatically when battles finish",
-    "summaryRound": "Round {round}  Battle Results",
+    "summaryRound": "Round {round} · Battle Results",
     "summaryTitle": "Battle Summary",
     "summaryByeTurn": "Bye Round",
     "summaryByeDesc": "No battle this round",
@@ -825,7 +835,8 @@
     "myBenchCount": "📦 My Tower Bench ({count})",
     "placedCount": "🟢 Placed: {count}",
     "allPlaced": "✅ All units placed",
-    "placementHint": "Click → Place on board<br />Right-click on board → Return",
+    "placementHint": "Pick from the bench, then click a tile to place<br />Right-click a placed Pokémon to return it",
+    "placementHintTouch": "Pick from the bench, then tap a tile to place<br />Hold a placed Pokémon to return it",
     "prepTime": "Prep Time",
     "you": "YOU",
     "vs": "VS"
@@ -855,16 +866,16 @@
       "slide2": {
         "title": "Type Matchups & Synergies",
         "desc": "Exploit type weaknesses for bonus damage!\nGroup same-type or same-generation Pokémon for synergy buffs!",
-        "d0": "Attacking a weakness deals up to 2× damage",
-        "d1": "2/4/6 same-type Pokémon  stat buffs",
+        "d0": "2× on a weakness, 4× if both types are weak",
+        "d1": "2, 4 or 6 of the same type raise their stats",
         "d2": "Evolve & Mega Evolve for even more power"
       },
       "slide3": {
         "title": "Wave Rewards",
         "desc": "Choose a reward item after clearing each wave.",
         "d0": "Rare Candy: level up one Pokémon",
-        "d1": "Ether: revive a fainted Pokémon at 50% HP",
-        "d2": "Mega Stone/Max Soup: Mega Evolve or Gigantamax"
+        "d1": "Revive: revive a fainted Pokémon at 50% HP",
+        "d2": "Mega Stone / Max Mushroom: Mega Evolve or Gigantamax"
       }
     },
     "multi": {
@@ -878,15 +889,15 @@
       },
       "slide1": {
         "title": "Phase Flow",
-        "desc": "Shop  Wave  Battle repeats every round.",
+        "desc": "After every three rounds of shopping and waves, there is one battle.",
         "d0": "Shop: buy, place freely, and upgrade Pokémon",
         "d1": "Wave: all players run tower defense simultaneously",
         "d2": "Battle: auto-battle your team vs a random opponent"
       },
       "slide2": {
         "title": "Battle & Lives",
-        "desc": "Losing a battle costs lives equal to the opponent's surviving Pokémon.\nReach 0 lives and you're eliminated!",
-        "d0": "Start with 50 lives  reduced each battle loss",
+        "desc": "Losing a battle costs 3 lives plus one for each surviving enemy Pokémon.\nReach 0 lives and you're eliminated!",
+        "d0": "You start with 50 lives and lose some with every defeat",
         "d1": "Last player with lives remaining wins",
         "d2": "Rating changes based on wins and losses"
       },
@@ -895,7 +906,7 @@
         "desc": "During the battle phase, Pokémon move and fight on their own across a 6×6 board in real time!",
         "d0": "Your team goes in the 2 columns on your side (MY ZONE); the opponent holds the far 2 columns",
         "d1": "Reposition Pokémon during prep time before battle",
-        "d2": "Type matchups and stats apply  synergies matter!"
+        "d2": "Type matchups and stats apply as they are, so synergies matter"
       }
     },
     "story": {
@@ -909,16 +920,16 @@
       },
       "slide1": {
         "title": "Captain Yun & Friends",
-        "desc": "Fight alongside Captain Yun and his Pokémon partners.\nEach chapter has its own set of usable Pokémon (heroes).",
-        "d0": "The shop only offers that chapter's hero Pokémon",
+        "desc": "Fight alongside Captain Yun and his Pokémon partners.\nMore friends join as the chapters go by.",
+        "d0": "The shop offers every friend you've met so far",
         "d1": "Story dialogue plays at the start and on clear",
-        "d2": "Type synergies are disabled in Story Mode"
+        "d2": "Type and generation synergies work in Story Mode too"
       },
       "slide2": {
         "title": "Each Gym's Enemy Type",
         "desc": "Each gym is overrun by a specific Pokémon type.\nPrepare the right type matchups in advance!",
         "d0": "Build a team strong against the chapter's enemy type",
-        "d1": "Hit a weakness for up to 2× damage",
+        "d1": "2× on a weakness, 4× if both types are weak",
         "d2": "The boss is that gym ace's rampaging form — very tanky"
       },
       "slide3": {
@@ -962,7 +973,7 @@
     "gameTitle": "Pokémon Aegis",
     "ratingLabel": "⭐ Rating: {rating}",
     "offlineBadge": "Offline Mode",
-    "offlineBannerDesc": "PvP and rankings are temporarily unavailable due to free-server limits. Single Player, Story Mode and vs AI work normally.",
+    "offlineBannerDesc": "You can play Single, Story and vs AI. Sign in for vs Players and rankings.",
     "offlineMultiBlocked": "PvP is not available in offline mode.\nvs AI still works offline.",
     "offlineRankingBlocked": "Rankings / Hall of Fame are not available in offline mode.",
     "shop": "Cosmetics",
@@ -999,9 +1010,24 @@
     "loadingTitle": "Game is Starting...",
     "loadingDesc1": "Please wait until all players have loaded resources.",
     "loadingDesc2": "Once everyone is ready, a 1-minute timer will begin.",
+    "vanishedTitle": "The room is gone",
+    "vanishedRated": "Your placement was already decided, so your rating was updated.",
+    "vanishedVoid": "The match wasn't decided yet, so your rating won't change.",
+    "vanishedLeave": "Back to lobby",
     "gameOverTitle": "GAME OVER",
     "waveReached": "Reached Wave {wave}",
-    "restartBtn": "Restart",
+    "resultNewBest": "New best. Wave {prev} → wave {wave}",
+    "resultFirst": "First record on this map. You held through wave {wave}",
+    "resultBest": "Your best is wave {prev}. This time you held through wave {wave}",
+    "resultNone": "No wave held to the end yet",
+    "resultAce": "Most KOs",
+    "resultKills": "{n} KOs",
+    "resultLeaks": "Took the most lives",
+    "resultLives": "-{n}",
+    "retryMap": "Retry this map",
+    "retryChapter": "Retry this chapter",
+    "toMaps": "Choose a map",
+    "toChapters": "Choose a chapter",
     "toastWin": "Battle Won!",
     "toastLose": "Battle Lost",
     "toastGoldEarned": "+{gold}G Earned",
@@ -1054,6 +1080,11 @@
     "faintedSuffix": " (Fainted)",
     "eliminated": "Eliminated",
     "liveSync": "Live sync"
+  },
+  "resume": {
+    "button": "Continue",
+    "info": "Wave {wave} cleared · {lives} lives",
+    "overwriteNote": "Clearing the first wave of a new run replaces this save."
   },
   "storyUI": {
     "skip": "SKIP",
@@ -1285,11 +1316,11 @@
       },
       "combo10": {
         "name": "Combo God",
-        "desc": "Reach a 10-hit combo within a wave"
+        "desc": "Defeat 10 enemies in one wave"
       },
       "combo20": {
         "name": "Killing Spree",
-        "desc": "Reach a 20-hit combo within a wave"
+        "desc": "Defeat 20 enemies in one wave"
       },
       "money5k": {
         "name": "Penny Pincher",
@@ -1497,7 +1528,7 @@
       },
       "story_ch6": {
         "name": "Olivine City Reclaimed",
-        "desc": "Clear Chapter 6 \"Seven Lights Gather\" (Steel type)"
+        "desc": "Clear Chapter 6 \"Six Lights Gather\" (Steel type)"
       },
       "story_ch7": {
         "name": "Mahogany Town Reclaimed",
@@ -1517,6 +1548,20 @@
       "added": "New",
       "changed": "Changed",
       "fixed": "Fixed"
+    },
+    "v3_7": {
+      "resume": "Single and Story runs can be resumed. They are saved on this device after every wave.",
+      "sfx": "Added battle sound effects, with their own volume in Settings.",
+      "result": "The game over screen now shows your top Pokémon, your past record and who took your lives.",
+      "picker": "Draw cards now show the move and ability you will get.",
+      "spdef": "Enemies with higher Sp. Atk now use special attacks, which are blocked by Sp. Def.",
+      "merge": "Merge Point and Story chapter 5 are easier.",
+      "storyText": "Fixed story lines that did not add up and explained more in the chapter 8 ending.",
+      "achievements": "20 achievements that could not be earned now work.",
+      "pvp": "If a player match room disappears before it is decided, it no longer counts as a loss. Security is also tighter.",
+      "dot": "Burn and poison no longer hit low-HP Pokémon too hard in the arena.",
+      "night": "Paths are easier to see at night on the snow and desert maps.",
+      "keep": "Your achievements, records, story progress and settings are kept."
     },
     "v3_6": {
       "sprites": "Pokémon now use animated sprites with bolder colors.",
@@ -1610,8 +1655,8 @@
       "multi": "Multiplayer"
     },
     "lead": {
-      "single": "Formulas and numbers for tower defense (Single and Story). Story mode differs only in enemy scaling; everything else matches Single.",
-      "multi": "How a multiplayer match runs and how battles pay out. Damage uses the same formula as Single."
+      "single": "Formulas and numbers for tower defense (Single and Story). Story chapters have their own difficulty multipliers; everything else matches Single.",
+      "multi": "How a multiplayer match runs and how battles pay out."
     },
     "single": {
       "damage": "Damage",
@@ -1623,7 +1668,7 @@
       "dmgRandom": "Damage roll",
       "dmgEnemy": "Enemy move power",
       "dmgSplash": "Enemy splash (radius / share)",
-      "damageFoot": "Formula = ((2×50÷5+2) × power × ATK ÷ DEF ÷ 50 + 2) × effectiveness × STAB × roll. Physical moves are taken on DEF, special moves on SP.DEF. Single uses raw base stats, so it is a world where everyone is level 50 — hence the fixed level term.",
+      "damageFoot": "Formula = ((2×50÷5+2) × power × ATK ÷ DEF ÷ 50 + 2) × effectiveness × STAB × roll. Physical moves are taken on DEF, special moves on SP.DEF. Single uses raw base stats, so it is a world where everyone is level 50 — hence the fixed level term. In Single, even a no-effect matchup deals 0.1×.",
       "growth": "Growth",
       "xpPerLevel": "XP per level",
       "levelGain": "Gain per level (all but Speed, compounding)",
@@ -1636,12 +1681,13 @@
       "pickerCost": "Picker entry fee",
       "killGold": "Kill gold (normal / boss)",
       "rewardMult": "Difficulty reward multiplier",
-      "economyFoot": "Buy price = floor(25 + base stat total ÷ 600 × 200). Sell price = max(level × 20, buy price × 0.5) — you cannot sell mid-wave or while a Pokémon is away on a job. Kill gold is multiplied by the difficulty reward multiplier.",
+      "economyFoot": "Buy price = 269 × (base stat total ÷ 600)^1.5, at least 40G. Sell price = max(level × 20, buy price × 0.5) — you cannot sell mid-wave or while a Pokémon is away on a job. Kill gold is multiplied by the difficulty reward multiplier.",
       "enemy": "Enemy scaling",
       "enemyCount": "Enemies per wave",
       "enemyScale": "HP / ATK growth",
-      "storyScale": "Story mode growth",
+      "storyScale": "Story mode growth (chapter multipliers 0.4–0.7)",
       "diffMult": "Difficulty multiplier (HP / ATK)",
+      "mergeMult": "Merge Point multiplier (HP / ATK)",
       "boss": "Boss (HP / stats)",
       "bossLife": "Lives lost if a boss gets through",
       "enemyFoot": "W = wave number. Bosses spawn on every third wave in addition to the normal count. Difficulty multipliers are listed from easiest to hardest.",
@@ -1657,7 +1703,7 @@
       "flow": "Match flow",
       "players": "Max players",
       "startLife": "Starting lives",
-      "flowFoot": "Each round cycles shop, wave, then battle. You are eliminated at 0 lives, and the last player standing wins.",
+      "flowFoot": "There is one battle after every three rounds of shopping and waves. You are eliminated at 0 lives, and the last player standing wins.",
       "reward": "Battle payout",
       "win": "Win",
       "winStreak": "Win streak (2 / 3 / 4)",
@@ -1670,7 +1716,7 @@
       "board": "Board",
       "myZone": "Your rows",
       "aiGrowth": "AI growth efficiency (easy / medium / hard)",
-      "arenaFoot": "Damage, type effectiveness and synergies are identical to Single. AI opponents grow the same way players do (+5% to all stats per level); difficulty only changes how fast.",
+      "arenaFoot": "Type effectiveness and synergies match Single. The damage formula uses each Pokémon's actual level, and the attack interval is 1.3s × max(0.4, 1 − Speed ÷ 400). Burn takes 1/16 of max HP per second and poison 1/8, for 5 seconds. AI opponents grow the same way players do (+5% to all stats per level); difficulty only changes how fast.",
       "modes": "vs AI and vs Players",
       "endCoins": "PvP end-of-match coins (1st → 8th)",
       "endShards": "PvP end-of-match star shards (1st / 2nd–3rd / rest)",

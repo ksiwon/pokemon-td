@@ -12,9 +12,9 @@
 //   에뮬레이터로 확인한다(npm run rules:check — scripts/rulesCheck.mjs 에 같은 케이스가 있다).
 //
 // 규칙이 **막지 못하는 것**(서버가 없어서 — 테스트로도 '허용'임을 적어 둔다):
-//   · 멤버가 페이즈·라운드를 넘기는 것(한 번에 +1 까지), 남의 wave·waveCompleted·battleRecord·placement 를 바꾸는 것
+//   · 남의 wave·waveCompleted·battleRecord·placement 를 바꾸는 것(남의 웨이브를 끝난 것으로 적어 준비 시간마다 넘길 수 있다)
 //   · 자기 자리의 lives·money·rating 조작, AI 자리 전부
-//   · 한 라운드에 한 번, 정상 범위 안에서 남의 보상 원장을 먼저 적는 것
+//   · 배틀마다 한 번, 대진표에 있는 매치의 승자를 거짓으로 적는 것(라이프 최대 −9) · 대진표를 자기에게 유리하게 짜는 것
 //   · 대기방에 들어온 뒤(멤버가 된 뒤) 명단을 고치는 것 — 비멤버 쓰기만 조였다
 
 import { describe, it, expect, afterEach, vi } from 'vitest';
@@ -30,6 +30,7 @@ import { FORFEIT_MS } from '../../src/utils/aiSeat';
 import type { PlayerGameState } from '../../src/types/multiplayer';
 import { buildLeaderboardWrite, MIN_CLEAR_TIME_MS } from '../../src/services/leaderboardEntry';
 import * as fs from 'fs';
+import { execFileSync } from 'child_process';
 import * as path from 'path';
 
 const NOW = 1_760_000_000_000;
@@ -146,7 +147,14 @@ const gseat = (uid: string, extra: Record<string, Json> = {}): Record<string, Js
 });
 const mkGs = (extra: Record<string, Json> = {}): Record<string, Json> => ({
   roomId: R, players: [gseat(H), gseat(P2), gseat(P3)], startTime: NOW - 300_000, currentRound: 3, currentPhase: 'battle',
-  loadingReady: { [H]: true, [P2]: true, [P3]: true }, ...extra,
+  loadingReady: { [H]: true, [P2]: true, [P3]: true },
+  battleStartTime: NOW - 40_000,
+  roundMatchups: { roundNumber: 3, timestamp: NOW - 40_000, skipPlayerId: P3, matches: [{ player1Id: H, player2Id: P2 }] },
+  ...extra,
+});
+const mkResult = (round: number, p1: string, p2: string, winner: string): Record<string, Json> => ({
+  matchId: `r${round}_${p1}_${p2}`, roundNumber: round, player1Id: p1, player2Id: p2, winnerId: winner,
+  player1RemainingPokemon: 4, player2RemainingPokemon: 0, lifeLost: 7, timestamp: NOW,
 });
 const playing = (): Record<string, Json> => mkRoom({
   status: 'playing', players: [rseat(H), rseat(P2), rseat(P3)], memberIds: { [H]: true, [P2]: true, [P3]: true },
@@ -193,12 +201,15 @@ describe('database.rules.json — 고정 데이터로 본 허용/거절', () => 
       allow(H, waiting(), `rooms/${R}`, mkRoom({ players: [rseat(H)], memberIds: { [H]: true }, kickedUserIds: [P2] }));
       allow(H, waiting(), `rooms/${R}/status`, 'starting');
       // 게임 중: 대체 AI 자리 추가 / 끊긴 사람 자리를 AI로 교체 / finished 표시
-      const pl = { rooms: { [R]: playing() } };
+      const pl = inGame() as Record<string, Json>;
       allow(P2, pl, `rooms/${R}`, { ...playing(), players: [rseat(H), rseat(P3), rseat(SUB, { isAI: true, aiDifficulty: 'medium', subOf: P2 })] });
-      allow(P2, pl, `rooms/${R}`, { ...playing(), players: [rseat(SUB, { isAI: true, aiDifficulty: 'medium', subOf: H }), rseat(P2), rseat(P3)] });
-      expect(check(P3, pl, [[`rooms/${R}/status`, 'finished'], [`rooms/${R}/finishedAt`, NOW]])).toBeNull();
-      // 삭제: 멤버는 언제나, 비멤버는 3시간 지난 방만
-      allow(P2, waiting(), `rooms/${R}`, null);
+      allow(P2, { ...pl, presence: { [R]: { [H]: { online: false, lastSeen: NOW - 90_000 } } } }, `rooms/${R}`,
+        { ...playing(), players: [rseat(SUB, { isAI: true, aiDifficulty: 'medium', subOf: H }), rseat(P2), rseat(P3)] });
+      const over = inGame({ ...mkGs({ players: [gseat(H), gseat(P2, { isAlive: false }), gseat(P3, { isAlive: false })] }), rankings: [P2, P3] });
+      expect(check(P3, over, [[`rooms/${R}/status`, 'finished'], [`rooms/${R}/finishedAt`, NOW]])).toBeNull();
+      // 삭제: 대기방은 방장, 게임 중에는 마지막 사람, 비멤버는 3시간 지난 방만
+      allow(H, waiting(), `rooms/${R}`, null);
+      allow(H, over, `rooms/${R}`, null);
       allow(X, { rooms: { [R]: mkRoom({ createdAt: NOW - 4 * 3600_000 }) } }, `rooms/${R}`, null);
     });
 
@@ -236,6 +247,35 @@ describe('database.rules.json — 고정 데이터로 본 허용/거절', () => 
       deny(X, w, `rooms/${R}/players/0/isReady`, false);
       deny(X, w, `rooms/${R}`, null);
       deny(null, w, `rooms/${R}`, joined());
+    });
+
+    it('[감사 12-25 B01] 살아 있는 사람이 남은 방은 누구도 지우지 못하고, 끝난 판인 척 꾸미지도 못한다', () => {
+      const pl = inGame();
+      for (const uid of [H, P2]) deny(uid, pl, `rooms/${R}`, null);
+      deny(P2, waiting(), `rooms/${R}`, null);
+      deny(P2, pl, `rooms/${R}/status`, 'finished');
+      deny(P2, pl, `rooms/${R}/status`, null);
+      deny(P2, pl, `rooms/${R}/players/0`, null);
+      deny(P2, pl, `rooms/${R}/players/0/isAI`, true);
+      deny(P2, pl, `rooms/${R}/memberIds/${H}`, null);
+      deny(P2, pl, `rooms/${R}/memberIds`, null);
+      deny(P2, pl, `rooms/${R}`, { ...playing(), players: [rseat(P2)] });
+      // 탈락한 사람은 남은 판을 지우지 못한다 — 남은 사람이 AI와만 겨루고 있어도.
+      const vsAi = inGame(mkGs({ players: [gseat(H), gseat(P2, { isAlive: false }), gseat(P3, { isAlive: false }), gseat(SUB, { subOf: P3 })] }));
+      deny(P2, vsAi, `rooms/${R}`, null);
+      deny(P2, vsAi, `rooms/${R}/status`, 'finished');
+      allow(H, vsAi, `rooms/${R}`, null);
+      // 한 명 이하 세기: 자리 여덟 중 어느 둘이 살아 있어도 '끝'이 아니다.
+      const uids = ['u_0', 'u_1', 'u_2', 'u_3', 'u_4', 'u_5', 'u_6', 'u_7'];
+      const full = (alive: number[]): Json => ({
+        rooms: { [R]: mkRoom({ status: 'playing', hostId: 'u_0', players: uids.map(u => rseat(u)), memberIds: Object.fromEntries(uids.map(u => [u, true])) }) },
+        gameStates: { [R]: mkGs({ players: uids.map((u, i) => gseat(u, { isAlive: alive.includes(i) })) }) },
+      });
+      for (let a = 0; a < 8; a++) {
+        allow('u_3', full([a]), `rooms/${R}/status`, 'finished');
+        for (let b = a + 1; b < 8; b++) deny('u_3', full([a, b]), `rooms/${R}/status`, 'finished');
+      }
+      allow('u_3', full([]), `rooms/${R}/status`, 'finished');
     });
 
     it('강퇴된 사람은 다시 못 들어오고, 강퇴 목록을 지우면서 들어오는 것도 안 된다', () => {
@@ -296,11 +336,11 @@ describe('database.rules.json — 고정 데이터로 본 허용/거절', () => 
       const gs = mkGs();
       const root = inGame(gs);
       // 생성: 방장
-      allow(H, { rooms: { [R]: playing() } }, `gameStates/${R}`, mkGs({ currentRound: 0, currentPhase: 'loading' }));
+      allow(H, { rooms: { [R]: playing() } }, `gameStates/${R}`, mkGs({ currentRound: 0, currentPhase: 'loading', roundMatchups: null, battleStartTime: null }));
       // 내 상태 업로드(flushPlayerState)
       allow(P2, root, `gameStates/${R}`, withSeat(gs, 1, { money: 120, lives: 33, towers: 4, wave: 4, appliedReward: { gold: 40, lives: 0 } }));
       // 웨이브 시작(startSynchronizedWave): 모든 자리의 wave·waveCompleted 를 한 사람이 쓴다
-      const waitingWave = mkGs({ currentPhase: 'waiting_wave', phaseEndTime: NOW + 5000 });
+      const waitingWave = mkGs({ currentPhase: 'waiting_wave', phaseEndTime: NOW - 100 });
       allow(P3, inGame(waitingWave), `gameStates/${R}`, {
         ...waitingWave, currentRound: 4, currentPhase: 'wave', phaseEndTime: null,
         players: (waitingWave.players as Json[]).map(p => ({ ...(p as object), wave: 4, waveCompleted: false })),
@@ -336,7 +376,7 @@ describe('database.rules.json — 고정 데이터로 본 허용/거절', () => 
       });
       // 결과 정리: 우승자 placement, 모두의 ratingChange 를 한 사람이 적는다
       allow(P2, root, `gameStates/${R}`, withSeat(withSeat(gs, 0, { placement: 1, ratingChange: 16 }), 1, { ratingChange: -16 }));
-      // setGamePhase 의 update()
+      // 배틀 종료의 update() 모양
       expect(check(P2, root, [[`gameStates/${R}/currentPhase`, 'waiting_wave'], [`gameStates/${R}/phaseEndTime`, NOW + 10_000]])).toBeNull();
       // AI 자리는 멤버 누구나(담당이 돌린다)
       const withAi = mkGs({ players: [gseat(H), gseat(P2), gseat(SUB, { subOf: P3 })] });
@@ -405,32 +445,62 @@ describe('database.rules.json — 고정 데이터로 본 허용/거절', () => 
       allow(P2, root, `gameStates/${R}`, { ...withSeat(gs, 1, { isAlive: false, placement: 2 }), rankings: [P3, P2] });
     });
 
-    it('보상 원장: 라운드가 올라갈 때 한 번, 한 판 범위 안에서만', () => {
+    it('보상 원장: 배틀 중에, 대진표에 있는 매치의 결과와 함께, 한 배틀에 한 번', () => {
       const gs = mkGs();
       const root = inGame(gs);
-      const led = (v: Json) => withSeat(gs, 0, { rewardLedger: v });
+      const led = (v: Json, results: Json = [mkResult(3, H, P2, P2)], base = gs) => ({ ...withSeat(base, 0, { rewardLedger: v }), battleResults: results });
       allow(P2, root, `gameStates/${R}`, led({ gold: 0, lives: -9, round: 3 }));
-      deny(P2, root, `gameStates/${R}`, led({ gold: 0, lives: -40, round: 3 }));       // 범위 밖
-      deny(P2, root, `gameStates/${R}`, led({ gold: 99_999, lives: 0, round: 3 }));
+      deny(P2, root, `gameStates/${R}`, led({ gold: 0, lives: -9, round: 3 }, null));                        // 결과 없음
+      deny(P2, root, `gameStates/${R}/players/0/rewardLedger`, { gold: 0, lives: -9, round: 3 });
+      deny(P2, root, `gameStates/${R}`, led({ gold: 0, lives: -9, round: 3 }, [mkResult(3, H, P2, H)]));     // 이긴 사람을 깎음
+      deny(P2, root, `gameStates/${R}`, led({ gold: 60, lives: 0, round: 3 }));                              // 진 사람에게 이긴 몫
+      deny(P2, root, `gameStates/${R}`, led({ gold: 0, lives: -9, round: 3 }, [mkResult(3, H, P3, P3)]));    // 대진표에 없는 매치
+      deny(P2, root, `gameStates/${R}`, led({ gold: 0, lives: -9, round: 3 }, [mkResult(0, H, P2, P2)]));    // 다른 라운드
+      deny(P2, root, `gameStates/${R}`, led({ gold: 0, lives: -10, round: 3 }));       // 범위 밖
+      deny(P2, root, `gameStates/${R}`, led({ gold: 99_999, lives: -9, round: 3 }));
       deny(P2, root, `gameStates/${R}`, led({ gold: 0, lives: 5, round: 3 }));         // 라이프를 올림
-      deny(P2, root, `gameStates/${R}`, led({ gold: -100, lives: 0, round: 3 }));      // 골드를 깎음
+      deny(P2, root, `gameStates/${R}`, led({ gold: -100, lives: -9, round: 3 }));     // 골드를 깎음
       deny(P2, root, `gameStates/${R}`, led({ gold: 0, lives: -9, round: 4 }));        // 아직 오지 않은 라운드
       deny(P2, root, `gameStates/${R}`, led({ gold: 0, lives: -9, round: 0 }));
-      // 같은 라운드에 두 번
+      // 배틀이 아닌 때
+      const wave = mkGs({ currentPhase: 'wave' });
+      deny(P2, inGame(wave), `gameStates/${R}`, led({ gold: 0, lives: -9, round: 3 }, [mkResult(3, H, P2, P2)], wave));
+      // 같은 배틀에 두 번
       const once = led({ gold: 0, lives: -9, round: 3 });
       deny(P2, inGame(once), `gameStates/${R}`, withSeat(once, 0, { rewardLedger: { gold: 0, lives: -18, round: 3 } }));
       deny(P2, inGame(once), `gameStates/${R}/players/0/rewardLedger/lives`, -18);
+      deny(P2, inGame(once), `gameStates/${R}/battleResults/0/winnerId`, H);           // 적힌 승자 뒤집기
       // 다음 배틀 라운드에는 다시 한 번
-      const later = { ...once, currentRound: 6 };
-      allow(P2, inGame(later), `gameStates/${R}`, withSeat(later, 0, { rewardLedger: { gold: 60, lives: -9, round: 6 } }));
-      deny(P2, inGame(later), `gameStates/${R}`, withSeat(later, 0, { rewardLedger: { gold: 60, lives: -9, round: 2 } })); // 라운드 역행
+      const later = { ...once, currentRound: 6, roundMatchups: { roundNumber: 6, timestamp: NOW, matches: [{ player1Id: H, player2Id: P2 }] } };
+      const both = [mkResult(3, H, P2, P2), mkResult(6, H, P2, H)];
+      allow(P2, inGame(later), `gameStates/${R}`, led({ gold: 60, lives: -9, round: 6 }, both, later));
+      deny(P2, inGame(later), `gameStates/${R}`, led({ gold: 60, lives: -9, round: 2 }, both, later)); // 라운드 역행
       // 적힌 원장을 지우는 것(지우고 0에서 다시 적기)도 안 된다
-      const once6 = withSeat(later, 0, { rewardLedger: { gold: 60, lives: -9, round: 6 } });
+      const once6 = led({ gold: 60, lives: -9, round: 6 }, both, later);
       deny(P2, inGame(once6), `gameStates/${R}`, { ...once6, players: (once6.players as Json[]).map((p, k) => (k === 0 ? gseat(H) : p)) });
       deny(P2, inGame(once6), `gameStates/${R}/players/0/rewardLedger`, null);
     });
 
-    it('battleRewards 의 최댓값이 규칙의 원장 범위(골드 0~500, 라이프 −15~0) 안이다', () => {
+    it('[감사 12-25 B02] 라운드는 준비 시간이 끝난 뒤 웨이브를 시작할 때만 오른다', () => {
+      const wave = mkGs({ currentPhase: 'wave' });
+      for (const ph of ['wave', 'battle', 'waiting_battle', 'loading']) deny(P2, inGame(mkGs({ currentPhase: ph })), `gameStates/${R}/currentRound`, 4);
+      const step = (gs: Record<string, Json>, patch: Record<string, Json>) => check(P2, inGame(gs), Object.entries(patch).map(([k, v]) => [`gameStates/${R}/${k}`, v] as [string, Json]));
+      const ready = (t: number) => mkGs({ currentPhase: 'waiting_wave', phaseEndTime: t });
+      expect(step(ready(NOW), { currentRound: 4, currentPhase: 'wave', phaseEndTime: null })).toBeNull();
+      expect(step(ready(NOW + 5000), { currentRound: 4, currentPhase: 'wave', phaseEndTime: null })).not.toBeNull();
+      expect(step(ready(NOW), { currentPhase: 'wave', phaseEndTime: null })).not.toBeNull();
+      expect(step(ready(NOW + 5000), { phaseEndTime: 1 })).not.toBeNull();
+      expect(step(ready(NOW + 5000), { phaseEndTime: null })).not.toBeNull();
+      // 웨이브는 살아 있는 전원이 끝내야 넘어간다
+      expect(step(wave, { currentPhase: 'waiting_battle', phaseEndTime: NOW + 10_000 })).not.toBeNull();
+      const done = mkGs({ currentPhase: 'wave', players: [gseat(H, { waveCompleted: true }), gseat(P2), gseat(P3, { isAlive: false })] });
+      expect(step(done, { 'players/1/waveCompleted': true, currentPhase: 'waiting_battle', phaseEndTime: NOW + 10_000 })).toBeNull();
+      expect(step(done, { 'players/1/waveCompleted': true, currentPhase: 'waiting_wave', phaseEndTime: NOW + 10_000 })).not.toBeNull(); // 3라운드는 배틀
+      expect(step(done, { 'players/1/waveCompleted': true, currentPhase: 'waiting_battle', phaseEndTime: NOW })).not.toBeNull();
+      expect(step(done, { 'players/1/waveCompleted': true, currentPhase: 'waiting_battle', phaseEndTime: NOW + 60_000 })).not.toBeNull();
+    });
+
+    it('battleRewards 의 최댓값이 규칙의 원장 범위(골드 0~500, 라이프 −9~0) 안이다', () => {
       // 이 테스트가 깨지면 보상 공식을 올린 것이다 — database.rules.json 의 rewardLedger 범위도 같이 올려야
       // 실서버에서 배틀 결과 제출이 permission_denied 로 막히지 않는다.
       let maxGold = 0, minLives = 0;
@@ -444,10 +514,10 @@ describe('database.rules.json — 고정 데이터로 본 허용/거절', () => 
         }
       }
       expect(maxGold).toBeLessThanOrEqual(500);
-      expect(minLives).toBeGreaterThanOrEqual(-15);
+      expect(minLives).toBeGreaterThanOrEqual(-9);
       const src = JSON.stringify(databaseRules);
       expect(src).toContain('<= 500');
-      expect(src).toContain('>= -15');
+      expect(src).toContain('>= -9');
     });
 
     it('생성은 방장만, 새 자리는 대체 AI만, 모르는 필드·건너뛴 라운드·바뀐 변화량은 거절', () => {
@@ -469,13 +539,13 @@ describe('database.rules.json — 고정 데이터로 본 허용/거절', () => 
     });
 
     it('막지 못하는 것 — 서버가 없어서 남는 한계(바뀌면 이 테스트가 알린다)', () => {
-      const gs = mkGs({ currentPhase: 'wave' });
+      const gs = mkGs();
       const root = inGame(gs);
-      allow(P2, root, `gameStates/${R}/currentPhase`, 'waiting_battle');                               // 페이즈 넘기기
-      allow(P2, root, `gameStates/${R}/currentRound`, 4);                                              // 라운드 +1
+      // 배틀을 결과 없이 끝내기 / 대진표에 있는 매치의 승자를 자기로 적기(한 배틀에 한 번, 최대 −9)
+      expect(check(P2, root, [[`gameStates/${R}/currentPhase`, 'waiting_wave'], [`gameStates/${R}/phaseEndTime`, NOW + 10_000]])).toBeNull();
+      allow(P2, root, `gameStates/${R}`, { ...withSeat(gs, 0, { rewardLedger: { gold: 0, lives: -9, round: 3 } }), battleResults: [mkResult(3, H, P2, P2)] });
       allow(P2, root, `gameStates/${R}`, withSeat(gs, 0, { waveCompleted: true }));                    // 남의 웨이브 완료 표시
       allow(P2, root, `gameStates/${R}`, withSeat(gs, 1, { lives: 50, money: 999_999 }));              // 자기 값
-      allow(P2, root, `gameStates/${R}`, withSeat(gs, 0, { rewardLedger: { gold: 0, lives: -15, round: 3 } })); // 원장 선점(범위 안, 한 번)
       allow(P2, root, `gameStates/${R}`, withSeat(gs, 0, { battleRecord: { wins: 0, losses: 9, currentWinStreak: 0, currentLoseStreak: 9 } }));
     });
   });
@@ -494,6 +564,18 @@ describe('database.rules.json — 고정 데이터로 본 허용/거절', () => 
       allow(X, { gameStates: { [R]: mkGs() } }, `gameStates/${R}`, null);     // 방이 없어진 뒤의 정리
       deny(P2, root, 'somewhere/else', 1);
     });
+  });
+
+  it('긴 식은 생성기(scripts/genDbRules.mjs)가 만든 그대로이고, 준비 시간 상수가 클라이언트와 맞는다', () => {
+    execFileSync(process.execPath, [path.resolve(__dirname, '../../scripts/genDbRules.mjs'), '--check']);
+    const gen = fs.readFileSync(path.resolve(__dirname, '../../scripts/genDbRules.mjs'), 'utf8');
+    const ms = fs.readFileSync(path.resolve(__dirname, '../../src/services/MultiplayerService.ts'), 'utf8');
+    const num = (src: string, name: string) => Number(new RegExp(`const ${name} = (\\d+);`).exec(src)?.[1]);
+    const wait = num(ms, 'PHASE_COUNTDOWN_SECONDS') * 1000, prep = num(ms, 'FIRST_WAVE_PREP_SECONDS') * 1000;
+    expect(wait).toBeGreaterThanOrEqual(num(gen, 'WAIT_MIN_MS') + 3000);
+    expect(wait).toBeLessThanOrEqual(num(gen, 'WAIT_MAX_MS') - 5000);
+    expect(prep).toBeLessThanOrEqual(num(gen, 'PREP_MAX_MS') - 5000);
+    expect(num(ms, 'BATTLE_WAVE_INTERVAL')).toBe(3);
   });
 
   it('규칙 파일의 꼴: 삼항 없음, 자리 열거가 번호 상한과 맞는다', () => {

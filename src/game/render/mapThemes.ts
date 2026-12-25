@@ -10,6 +10,8 @@ export interface MapTheme {
   cloud: number;
   /** 한낮에도 깔리는 어두움(동굴·유적) */
   gloom: number;
+  /** 바닥과 길이 모두 밝은 맵 — 둘 사이의 밝기(0~1). 밤에 이 값을 기준으로 둘을 벌려 길이 보이게 한다. */
+  nightSplit?: number;
   /** 물 칸을 찾을 네모들 [x0,y0,x1,y1] — 밖의 파란 칸(하늘색 꽃·눈 그늘)은 물로 보지 않는다 */
   water: [number, number, number, number][];
   lights: StaticLight[];
@@ -33,9 +35,9 @@ export const MAP_THEMES: Record<string, MapTheme> = {
     ],
     plate: ['#c8b4a4', '#8c7468', '#4c3c44'],
   },
-  medium_merge: { weather: 'desert', cloud: 0.55, gloom: 0, water: [[570, 60, 772, 196]], lights: [], plate: ['#ffe6b0', '#dcb070', '#9c6c3c'] },
+  medium_merge: { weather: 'desert', cloud: 0.55, gloom: 0, nightSplit: 0.8, water: [[570, 60, 772, 196]], lights: [], plate: ['#ffe6b0', '#dcb070', '#9c6c3c'] },
   hard_straight_wide: { weather: 'forest', cloud: 1, gloom: 0, water: [], lights: [], plate: GRASS },
-  hard_dual_path: { weather: 'snow', cloud: 0.6, gloom: 0, water: [], lights: [], plate: ['#ffffff', '#b4c8e0', '#7088ac'] },
+  hard_dual_path: { weather: 'snow', cloud: 0.6, gloom: 0, nightSplit: 0.82, water: [], lights: [], plate: ['#ffffff', '#b4c8e0', '#7088ac'] },
   extreme_central: {
     weather: 'ruins', cloud: 0, gloom: 0.14, water: [],
     lights: [[2, 1], [12, 1], [2, 8], [12, 8]].map(([x, y]) => ({ ...at(x, y, 22), r: 160, color: FIRE, flame: true })),

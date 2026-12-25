@@ -8,6 +8,7 @@
 // 순서: 바닥(발판·그림자·표식) → 밤빛 물들이기 → 아래쪽일수록 앞에 오게 y 순서로 스프라이트 → 체력바·표식.
 // 스토어의 변화(새 타워·레벨·진화·회복·목숨)를 보고 연출을 띄우지만, 스토어를 바꾸지는 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
+import { sfx } from '../../services/sfx';
 import type { Enemy, GamePokemon, MapData, Position } from '../../types/game';
 import type { CombatFx, FxLight } from '../combatFx';
 import { fxPalette } from '../combatFx';
@@ -73,6 +74,7 @@ export class BoardPainter {
     for (const e of o.enemies) {
       this.seen.add(e.id);
       const m = this.mem.get(e.id);
+      if (!m && e.isBoss) sfx.play('boss');
       if (!m) this.mem.set(e.id, { hp: e.hp, lag: e.hp, lagAt: 0, level: 0, mon: e.pokemonId, fainted: false, born: now, x: e.position.x, y: e.position.y });
       else { this.lag(m, e.hp, now); m.x = e.position.x; m.y = e.position.y; }
     }

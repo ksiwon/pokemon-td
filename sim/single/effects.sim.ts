@@ -69,8 +69,8 @@ describe('적힌 효과 = 실제 효과 (싱글 엔진)', () => {
   it('지닌 도구', () => {
     const b = fight().dealt;
     near('생명의구슬(적이 치지 않을 때)', fight({ heldItem: 'life-orb' }, { attackCooldown: 1e9 }).dealt / b, 1.12);
-    rows.push(['생명의구슬(적이 치는 60초)', fight({ heldItem: 'life-orb' }).dealt / b, 1.12]); near('근육밴드', fight({ heldItem: 'muscle-band' }).dealt / b, 1.06);
-    near('신비의구슬(물리엔 무효)', fight({ heldItem: 'wise-glasses' }).dealt / b, 1); near('달인의띠(상성 유리)', fight({ heldItem: 'expert-belt', equippedMoves: [move({ type: 'fighting' })] }).dealt / b, 2.2);
+    rows.push(['생명의구슬(적이 치는 60초)', fight({ heldItem: 'life-orb' }).dealt / b, 1.12]); near('힘의머리띠', fight({ heldItem: 'muscle-band' }).dealt / b, 1.06);
+    near('박식안경(물리엔 무효)', fight({ heldItem: 'wise-glasses' }).dealt / b, 1); near('달인의띠(상성 유리)', fight({ heldItem: 'expert-belt', equippedMoves: [move({ type: 'fighting' })] }).dealt / b, 2.2);
     near('초점렌즈', fight({ heldItem: 'scope-lens', speed: 290 }, {}, [], 600).dealt / fight({ speed: 290 }, {}, [], 600).dealt, (1 + 0.5 * (1 / 24 + 0.08)) / (1 + 0.5 / 24), 0.02);
     const big = { attack: 1e5 }; // 피해가 작으면 소수점 버림이 비율을 흔든다
     const hurt = { currentHp: 5e5, ...big }, still = { attack: 1e-9, range: 0, moveSpeed: 0, attackCooldown: 1e9 };
@@ -86,8 +86,13 @@ describe('적힌 효과 = 실제 효과 (싱글 엔진)', () => {
     const aoe = { equippedMoves: [move({ isAOE: true, aoeRadius: 100 })] }; near('광역 특성 1.2', fight({ ...aoe, ability: { effect: 'aoe', value: 1.2 } }).dealt / fight(aoe).dealt, 1.2);
     const still = { attackCooldown: 1e9 }; const l = fight({ currentHp: 5e5, attack: 1e5, ability: { effect: 'lifesteal', value: 0.15 } }, still); near('흡혈 특성 15%', (l.hp - 5e5) / l.dealt, 0.15, 0.05);
   });
-  it('적의 특수공격·아군 특수방어는 싱글에서 쓰이는가 (사실 확인)', () => {
-    const b = fight(); rows.push(['아군 특수방어 ×10 → 받는 피해', fight({ specialDefense: 10000 }).taken / b.taken, 1]); rows.push(['적 특수공격 ×10 → 받는 피해', fight({}, { specialAttack: 10000 }).taken / b.taken, 1]);
+  it('적은 공격과 특수공격 중 높은 쪽으로 때리고, 그에 맞는 방어로 받는다', () => {
+    const b = fight(), sp = { specialAttack: 2000 }; // 물리로 치는 적 / 특수로 치는 적
+    near('물리 적 · 특방 ×10', fight({ specialDefense: 10000 }).taken / b.taken, 1); near('물리 적 · 방어 ×2', fight({ defense: 2000 }).taken / b.taken, 0.5, 0.1);
+    near('특수 적 → 받는 피해', fight({}, sp).taken / b.taken, 2, 0.1);
+    near('특수 적 · 방어 ×10', fight({ defense: 10000 }, sp).taken / fight({}, sp).taken, 1); near('특수 적 · 특방 ×2', fight({ specialDefense: 2000 }, sp).taken / fight({}, sp).taken, 0.5, 0.1); // 공식의 +2 와 소수점 버림 때문에 꼭 절반은 아니다
+    const burn = { statusEffect: { type: 'burn', duration: 1e9, tickDamage: 0 } };
+    near('화상은 물리만 반감', fight({}, burn).taken / b.taken, 0.5, 0.1); near('특수 적은 화상에도 그대로', fight({}, { ...sp, ...burn }).taken / fight({}, sp).taken, 1);
     console.log(rows.map(([n, g, w]) => `[fx] ${Math.abs(g / w - 1) > 0.1 ? '✗' : ' '} ${n.padEnd(34)} 실제 ${g.toFixed(3)}  기대 ${w.toFixed(3)}`).join('\n'));
   });
 });

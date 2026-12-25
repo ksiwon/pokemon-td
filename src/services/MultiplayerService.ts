@@ -400,8 +400,9 @@ class MultiplayerService {
   /**
    * [V5-FIX-MS-1] 방과 모든 관련 데이터 완전 삭제
    * [FREE-TIER] 하위 경로 삭제가 하나라도 실패하면 회수 큐에 남겨 다음 회차에 재시도한다.
+   * @returns 방(rooms)을 지웠는가. 규칙은 살아 있는 사람이 남은 방의 삭제를 거절한다(docs/MULTIPLAYER_RULES.md).
    */
-  private async deleteRoom(roomId: string): Promise<void> {
+  private async deleteRoom(roomId: string): Promise<boolean> {
     // rooms 삭제 '전에' 큐에 적는다 — rooms를 지운 직후 탭이 죽어도 흔적이 남도록.
     this.enqueueOrphanCleanup(roomId);
     try {
@@ -415,9 +416,11 @@ class MultiplayerService {
       } else {
         console.warn(`[MS] Room ${roomId} deleted but some child paths remain — queued for retry`);
       }
+      return true;
     } catch (error) {
       // rooms 삭제 자체가 실패했으면 하위 경로는 아직 지울 수 없다(규칙상). 큐에 남겨 둔다.
-      console.error(`Failed to delete room ${roomId}:`, error);
+      console.warn(`[MS] Failed to delete room ${roomId}:`, error);
+      return false;
     }
   }
 
@@ -695,11 +698,13 @@ class MultiplayerService {
 
     let shouldDelete = false;
     let inGame = false;
+    let started = false;
     let myRoomEntry: RoomPlayer | null = null;
     await runTransaction(roomRef, (room: Room | null) => {
       if (!room) return room;
       // 트랜잭션은 재시도될 수 있다 — 바깥 변수는 시도마다 다시 정한다.
       shouldDelete = false; inGame = false;
+      started = room.status === 'playing' || room.status === 'starting';
       // [SEC] 이미 나갔거나 강퇴된 유저의 no-op 쓰기 방지 — 트랜잭션 중단(권한 오류 회피)
       const me = room.players.find(p => p.userId === user.uid);
       if (!me) return undefined;
@@ -718,7 +723,7 @@ class MultiplayerService {
         return room;
       }
 
-      inGame = room.status === 'playing' || room.status === 'starting';
+      inGame = started;
 
       // [RULES] hostId 는 방이 생긴 뒤로 바꿀 수 없다 — database.rules.json 의 rooms .validate 가
       //   막는다(대기방 탈취 방지). 예전엔 방장이 나가면 여기서 hostId 를 다음 사람으로 넘겼는데,
@@ -748,8 +753,15 @@ class MultiplayerService {
       this.releasePresence();
       // 방을 지우기 전에 내 레이팅부터 — 지우고 나면 계산할 근거(gameStates)가 없다.
       await this.settleExitRating(roomId, user.uid).catch(err => console.warn('[MS] settleExitRating failed:', err));
-      await this.deleteRoom(roomId);
-    } else if (inGame) {
+      const deleted = await this.deleteRoom(roomId);
+      // 명단에는 나뿐인데 규칙이 삭제를 막았다 = 게임 상태에는 살아 있는 사람이 남아 있다. 두 사람이 거의 동시에
+      //   나가면 앞사람은 명단에서 먼저 빠지고 자리 인계는 아직 끝나지 않은 때가 있다. 나도 평범하게 나간다.
+      if (!deleted && started) {
+        await this.dropFromRoom(roomId, user.uid);
+        inGame = true;
+      }
+    }
+    if (inGame) {
       // [PVP-SUB] 내 자리를 AI에게 넘긴다(이미 탈락한 상태면 아무 일도 안 일어난다).
       const subId = makeSubstituteId();
       const outcome = await this.handOverToAI(roomId, user.uid, subId)
@@ -759,9 +771,33 @@ class MultiplayerService {
           .catch(err => console.warn('[MS] addSubstituteToRoom failed:', err));
       }
       await this.settleExitRating(roomId, user.uid).catch(err => console.warn('[MS] settleExitRating failed:', err));
+      await this.deleteIfEmpty(roomId).catch(err => console.warn('[MS] deleteIfEmpty failed:', err));
     }
 
     this.clearCurrentRoom();
+  }
+
+  /** 방 명단에서 나를 뺀다. 멤버십은 남긴다(뒤이은 인계 쓰기에 필요하다). */
+  private async dropFromRoom(roomId: string, uid: string): Promise<void> {
+    await runTransaction(ref(rtdb, `rooms/${roomId}`), (room: Room | null) => {
+      if (!room) return room;
+      if (!room.players?.some(p => p.userId === uid)) return undefined;
+      return { ...room, players: room.players.filter(p => p.userId !== uid) };
+    }).catch(err => console.warn('[MS] dropFromRoom failed:', err));
+  }
+
+  /**
+   * 나가고 보니 명단에 사람이 없으면 방을 지운다. 동시에 나간 두 사람 가운데 **나중에 끝난 쪽**이 지우게 된다
+   * — 남겨 두면 3시간 동안 방 수 한도(12)를 차지한다.
+   */
+  private async deleteIfEmpty(roomId: string): Promise<void> {
+    if (isLocalRtdb()) return;
+    const snap = await get(ref(rtdb, `rooms/${roomId}`));
+    if (!snap.exists()) return;
+    const players = Object.values((snap.val() as Room).players ?? {});
+    if (players.some(p => p && !p.isAI)) return;
+    this.releasePresence();
+    await this.deleteRoom(roomId);
   }
 
   // ─── [PVP-SUB] 이탈 자리 AI 인수 ───────────────────────────────
@@ -961,6 +997,7 @@ class MultiplayerService {
     let kickError: Error | null = null;
 
     await runTransaction(roomRef, (room: Room | null) => {
+      kickError = null;   // 빈 캐시로 먼저 한 번 돌 수 있다 — 앞 시도의 오류를 남기지 않는다
       if (!room) { kickError = new Error('Room not found'); return room; }
       if (room.hostId !== user.uid) { kickError = new Error('Only host can kick players'); return room; }
       if (room.status !== 'waiting') { kickError = new Error('Cannot kick after game started'); return room; }
@@ -1108,15 +1145,6 @@ class MultiplayerService {
     });
   }
 
-  async setGamePhase(roomId: string, phase: GamePhase): Promise<void> {
-    const gsRef = ref(rtdb, `gameStates/${roomId}`);
-    const needsCountdown = phase === 'waiting_wave' || phase === 'waiting_battle';
-    await update(gsRef, {
-      currentPhase: phase,
-      phaseEndTime: needsCountdown ? this.now() + PHASE_COUNTDOWN_SECONDS * 1000 : null,
-    });
-  }
-
   async startSynchronizedWave(roomId: string): Promise<void> {
     const gsRef = ref(rtdb, `gameStates/${roomId}`);
     await runTransaction(gsRef, (gs: MultiplayerGameState | null) => {
@@ -1140,6 +1168,28 @@ class MultiplayerService {
   }
 
   /**
+   * 게임 상태 트랜잭션 — 규칙이 거절하면 지금 값으로 다시 계산해 두 번 더 해 본다.
+   *
+   * 왜: 규칙은 다음 페이즈의 시작 시각이 '지금부터 7초 뒤'보다 이르면 거절한다. 끊긴 동안 쌓였다가
+   * 재연결 때 나가는 쓰기는 옛 시각을 들고 있어 거절되고, SDK 는 거절된 트랜잭션을 다시 돌리지 않는다.
+   * 다시 하지 않으면 내 완료·탈락이 사라져 모두가 2분(WAVE_STUCK_TIMEOUT_MS)을 기다린다.
+   */
+  private async gameTransaction(
+    roomId: string, fn: (gs: MultiplayerGameState | null) => MultiplayerGameState | null | undefined,
+  ): Promise<void> {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await runTransaction(ref(rtdb, `gameStates/${roomId}`), fn);
+        return;
+      } catch (err) {
+        const denied = /permission.denied/i.test(`${(err as any)?.code ?? ''} ${(err as Error)?.message ?? err}`);
+        if (!denied || attempt >= 2) throw err;
+        await new Promise(res => setTimeout(res, 300));
+      }
+    }
+  }
+
+  /**
    * [V5-FIX-MS-13] 멱등성 보장: 이미 완료된 플레이어는 재호출해도 변경 없음
    */
   async markWaveCompleted(roomId: string, userId: string): Promise<void> {
@@ -1150,12 +1200,11 @@ class MultiplayerService {
     // [FREE-TIER] 스로틀에 묶인 wave/money/lives를 페이즈 전환 판정 전에 반영
     await this.flushPlayerState(roomId, userId).catch(err => console.warn('[MS] flushPlayerState before wave-complete failed:', err));
 
-    const gsRef = ref(rtdb, `gameStates/${roomId}`);
     let shouldTransition = false;
     let transitionPhase: GamePhase = 'waiting_wave';
     let currentRound = 0;
 
-    await runTransaction(gsRef, (gs: MultiplayerGameState | null) => {
+    await this.gameTransaction(roomId, (gs) => {
       if (!gs) return gs;
       if (gs.currentPhase !== 'wave') return gs;
       const target = gs.players.find(p => p.userId === userId);
@@ -1492,9 +1541,8 @@ class MultiplayerService {
     // [FREE-TIER] 스로틀에 묶인 최종 lives/money를 탈락 확정 전에 반영
     await this.flushPlayerState(roomId, userId).catch(err => console.warn('[MS] flushPlayerState before defeat failed:', err));
 
-    const gsRef = ref(rtdb, `gameStates/${roomId}`);
     let placementRank = 0;
-    await runTransaction(gsRef, (gs: MultiplayerGameState | null) => {
+    await this.gameTransaction(roomId, (gs) => {
       if (!gs) return gs;
       const target = gs.players.find(p => p.userId === userId);
       if (!target || !target.isAlive) return gs;
@@ -1612,6 +1660,8 @@ class MultiplayerService {
             || (r.player1Id === result.player2Id && r.player2Id === result.player1Id))
       );
       if (existing) return gs; // 중복 제출 무시
+      // 배틀이 이미 끝났으면 늦은 결과다(90초 교착 처리가 먼저 넘긴 경우). 규칙도 배틀 중의 결과만 받는다.
+      if (gs.currentPhase !== 'battle' || gs.currentRound !== result.roundNumber) return gs;
 
       const loserId = result.winnerId === result.player1Id ? result.player2Id : result.player1Id;
 
@@ -1973,6 +2023,36 @@ class MultiplayerService {
     if (onServer) await this.recordRatingChanges(led.roomId, new Map([[user.uid, change]]), user.uid);
     console.log(`[MS] Settled abandoned rated match ${led.roomId}: ${change >= 0 ? '+' : ''}${change} (${onServer ? 'server' : 'ledger'})`);
     return change;
+  }
+
+  /**
+   * 치르던 판이 서버에서 사라졌을 때(화면이 게임 상태 null 을 받았을 때) 부른다.
+   *
+   * 예전엔 아무 일도 하지 않았다. 화면은 멈췄고, 장부만 남아 다음 로비 진입 때 "내가 마지막에 빠졌다"로
+   * 계산돼 **남아 있던 사람들이 패배로 정산됐다.** 장부의 그 계산은 '내가 사라졌을 때'를 위한 것이다 —
+   * 내가 보고 있는 동안 판이 사라졌다면 진 것이 아니다.
+   *
+   * @returns
+   *   'alive'   다시 읽어 보니 판이 있다(또는 내가 나가는 중이다) — 할 일 없음
+   *   'decided' 내 순위가 이미 정해져 있었다(내가 탈락했거나, 다른 사람이 모두 탈락했다) — 장부대로 정산했다
+   *   'void'    승부가 나기 전이다 — 정산하지 않는다(장부를 지운다)
+   */
+  async settleVanishedMatch(roomId: string): Promise<'alive' | 'decided' | 'void'> {
+    const user = authService.getCurrentUser();
+    if (!user || isLocalRtdb() || this.hasLeft(roomId, user.uid)) return 'alive';
+    const snap = await get(ref(rtdb, `gameStates/${roomId}`));
+    if (snap.exists() || this.hasLeft(roomId, user.uid)) return 'alive';
+    const led = readRatedLedger(user.uid);
+    if (!led || led.roomId !== roomId) return this.settledRooms.has(roomId) ? 'decided' : 'void';
+    const decided = led.rankings.includes(user.uid)
+      || led.humans.every(h => h.userId === user.uid || led.rankings.includes(h.userId));
+    if (decided) {
+      await this.settleAbandonedMatch();
+      return 'decided';
+    }
+    console.warn(`[MS] Match ${roomId} vanished before it was decided — not rated`);
+    this.markRatedSettled(roomId, user.uid);
+    return 'void';
   }
 
   private normalizeRankings(raw: unknown): string[] {

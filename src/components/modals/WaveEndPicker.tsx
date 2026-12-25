@@ -1,20 +1,23 @@
 // src/components/modals/WaveEndPicker.tsx
 // ✅ 거다이맥스 버그 수정: evolutionItem = 'max-mushroom' → evolutionItem = item.id
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import styled, { css } from 'styled-components';
 import { ChevronLeft } from 'lucide-react';
 import { ModalOverlay, MODAL_ACCENT, ModalPlainBox, ModalPlainHeader } from '../shared/modal.styles';
 import { Emoji } from '../shared/Emoji';
 import { media, lMedia } from '../../utils/responsive.utils';
 import { useTranslation } from '../../i18n';
-import { useGameStore } from '../../store/gameStore';
+import { useGameStore, noteItemUsed } from '../../store/gameStore';
 import { useShallow } from 'zustand/react/shallow';
 import { Item } from '../../types/game';
 import { multiplayerService } from '../../services/MultiplayerService';
 import { showToast } from '../shared/Toast';
 import { C, FONT, ICON, SP } from '../../styles/tokens';
 import { win, btn, pixelBold, cursorMark, cursorOn, shadowLg, focusRing } from '../../styles/pixel';
+
+/** 마지막 적이 쓰러지는 장면을 보여 주는 시간. */
+const REVEAL_DELAY_MS = 700;
 
 // 싱글플레이에서만 isPaused:false 해제 (멀티플레이는 BattlePhaseUI가 관리)
 function resumeSingleOnly() {
@@ -33,6 +36,17 @@ export const WaveEndPicker: React.FC = () => {
     wave: state.wave,
   })));
   const [selectedItem, setSelectedItem] = useState<Item | null>(null);
+
+  // 창은 REVEAL_DELAY_MS 뒤에 나타난다. 그 전에는 누를 수 없다 — 보이지 않는 카드가 클릭을 받아
+  // 판을 누르던 손이 되돌릴 수 없는 진화를 골랐다(감사 12-25 B11).
+  const open = !!waveEndItemPick;
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!open) { setArmed(false); return; }
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const id = setTimeout(() => setArmed(true), still ? 0 : REVEAL_DELAY_MS);
+    return () => clearTimeout(id);
+  }, [open]);
 
   if (!waveEndItemPick) return null;
 
@@ -74,6 +88,7 @@ export const WaveEndPicker: React.FC = () => {
       useRewardItem('revive', towerId);
     }
 
+    noteItemUsed();
     setSelectedItem(null);
     setWaveEndItemPick(null);
     resumeSingleOnly();
@@ -94,7 +109,7 @@ export const WaveEndPicker: React.FC = () => {
 
   if (selectedItem) {
     return (
-      <PickOverlay>
+      <PickOverlay $armed={armed}>
         <ModalPlainBox $size="xl" $accent={MODAL_ACCENT.green} $animate="slideUp" $scroll>
           <Header>
             <Title><Emoji glyph="🎯" size={16} /> {t('waveEnd.targetTitle', { name: getItemName(selectedItem) })}</Title>
@@ -134,7 +149,7 @@ export const WaveEndPicker: React.FC = () => {
   }
 
   return (
-    <PickOverlay>
+    <PickOverlay $armed={armed}>
       <ModalPlainBox $size="xl" $accent={MODAL_ACCENT.green} $animate="slideUp" $scroll>
         <Header>
           <Title><Emoji glyph="🎉" size={16} /> {t('waveEnd.clearTitle', { wave })}</Title>
@@ -168,8 +183,9 @@ export const WaveEndPicker: React.FC = () => {
 // ── 반응형 헬퍼 (landscape 전용) ─────────────────────────────────
 
 /** 마지막 적이 쓰러지는 장면을 보고 나서 뜬다 — 바로 뜨면 창이 처치 폭발을 덮는다. */
-const PickOverlay = styled(ModalOverlay)`
-  animation-delay: 0.7s;
+const PickOverlay = styled(ModalOverlay)<{ $armed: boolean }>`
+  ${p => !p.$armed && css`&, & * { pointer-events: none; }`}
+  animation-delay: ${REVEAL_DELAY_MS}ms;
   animation-fill-mode: both;
   @media (prefers-reduced-motion: reduce) { animation-delay: 0s; }
 `;

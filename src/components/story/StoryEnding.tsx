@@ -8,6 +8,7 @@ import { C, FONT, SP, SCALE } from '../../styles/tokens';
 import { btnThin, pixelText, pixelBold, shadowLg, focusRing } from '../../styles/pixel';
 import { StoryChapter, DialogueLine } from '../../data/storyChapters';
 import { mapBackgroundById } from '../../data/maps';
+import { dialogueSpriteUrl } from '../../utils/storySprite';
 import { useTranslation } from '../../i18n';
 import { useImmersive } from '../ui/FloatingSettings';
 
@@ -17,20 +18,6 @@ interface StoryEndingProps {
 }
 
 const CHAR_SPEED = 28;
-
-const SPEAKER_SPRITES: Record<string, string> = {
-  루카리오:  `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/448.png`,
-  스라크:    `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/123.png`,
-  라티아스:  `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/380.png`,
-  라티오스:  `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/381.png`,
-  레지락:    `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/377.png`,
-  레지아이스:`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/378.png`,
-  프리져:    `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/144.png`,
-  엘레이드:`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/475.png`,
-  군주:      `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/487.png`,
-  '???':     `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/381.png`,
-};
-
 
 export const StoryEnding: React.FC<StoryEndingProps> = ({ chapter, onComplete }) => {
   const lines = chapter.endingDialogue;
@@ -53,12 +40,7 @@ export const StoryEnding: React.FC<StoryEndingProps> = ({ chapter, onComplete })
     : '';
 
   const bgSrc = mapBackgroundById(chapter.mapId);
-  const spriteUrl = currentLine
-    ? SPEAKER_SPRITES[currentLine.speaker]
-      ?? (currentLine.pokemonId
-        ? `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${currentLine.pokemonId}.png`
-        : null)
-    : null;
+  const spriteUrl = dialogueSpriteUrl(currentLine);
 
   useEffect(() => {
     const t = setTimeout(() => setVisible(true), 100);

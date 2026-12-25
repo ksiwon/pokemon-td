@@ -210,8 +210,8 @@ const fixedAchievements: AchievementWithCategory[] = [
   mkAch({ id: 'boss15',   name: '보스 킬러',    description: '보스 15마리 처치',  icon: '💎', category: 'combat', condition: 'boss',  target: 15,   tier: 'gold'   }),
   mkAch({ id: 'boss30',   name: '보스 학살자',  description: '보스 30마리 처치',  icon: '👑', category: 'combat', condition: 'boss',  target: 30,   tier: 'diamond', hidden: true }),
   mkAch({ id: 'crit_kill',name: '급소 한 방',   description: '크리티컬로 보스 처치', icon: '⚡', category: 'combat', condition: 'crit_boss', target: 1, tier: 'silver' }),
-  mkAch({ id: 'combo10',  name: '콤보의 신',    description: '웨이브 중 10콤보 달성', icon: '🔗', category: 'combat', condition: 'combo', target: 10, tier: 'bronze' }),
-  mkAch({ id: 'combo20',  name: '연속 학살',    description: '웨이브 중 20콤보 달성', icon: '🌀', category: 'combat', condition: 'combo', target: 20, tier: 'silver' }),
+  mkAch({ id: 'combo10',  name: '콤보의 신',    description: '한 웨이브에서 적 10마리 처치', icon: '🔗', category: 'combat', condition: 'combo', target: 10, tier: 'bronze' }),
+  mkAch({ id: 'combo20',  name: '연속 학살',    description: '한 웨이브에서 적 20마리 처치', icon: '🌀', category: 'combat', condition: 'combo', target: 20, tier: 'silver' }),
 
   // ══════════════════ 💰 경제 (ECONOMY) ══════════════════
   // 골드 수급은 매판 반복 → Bronze~Silver
@@ -285,7 +285,7 @@ const storyAchievements: AchievementWithCategory[] = [
   mkAch({ id: 'story_ch3', name: '금빛시티 탈환',           description: '스토리 3챕터 "구르기, 그리고 난입" 클리어 (노말 타입)',     icon: '⬜', category: 'story', condition: 'story_clear_ch3', target: 1, tier: 'silver' }),
   mkAch({ id: 'story_ch4', name: '인주시티 탈환',           description: '스토리 4챕터 "탑에서 새어나오는 빛" 클리어 (고스트 타입)',   icon: '👻', category: 'story', condition: 'story_clear_ch4', target: 1, tier: 'silver' }),
   mkAch({ id: 'story_ch5', name: '진청시티 탈환',           description: '스토리 5챕터 "먹물 한 발의 등장" 클리어 (격투 타입)',       icon: '🥊', category: 'story', condition: 'story_clear_ch5', target: 1, tier: 'gold' }),
-  mkAch({ id: 'story_ch6', name: '담청시티 탈환',           description: '스토리 6챕터 "일곱 빛이 모이다" 클리어 (강철 타입)',       icon: '⚙️', category: 'story', condition: 'story_clear_ch6', target: 1, tier: 'gold' }),
+  mkAch({ id: 'story_ch6', name: '담청시티 탈환',           description: '스토리 6챕터 "여섯 빛이 모이다" 클리어 (강철 타입)',       icon: '⚙️', category: 'story', condition: 'story_clear_ch6', target: 1, tier: 'gold' }),
   mkAch({ id: 'story_ch7', name: '황토마을 탈환',           description: '스토리 7챕터 클리어 — 눈보라의 엄니 야생 메꾸리 격파 (얼음 타입)', icon: '❄️', category: 'story', condition: 'story_clear_ch7', target: 1, tier: 'diamond' }),
   mkAch({ id: 'story_ch8', name: '성도 해방 — 검은먹시티 탈환', description: '스토리 최종 챕터 클리어 — 심해의 용 야생 킹드라 격파 (드래곤 타입)', icon: '🐉', category: 'story', condition: 'story_clear_ch8', target: 1, tier: 'legendary' }),
 ];

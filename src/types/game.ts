@@ -265,6 +265,8 @@ export interface GameStats {
   evolutionsAchieved: number;
   bossesDefeated: number;
   mapClears: Record<string, number>;
+  /** 싱글 맵별 최고 웨이브(깬 웨이브 기준). 예전 저장에는 없다. */
+  mapBest?: Record<string, number>;
 }
 
 export interface SaveData {
@@ -280,6 +282,8 @@ export interface SaveData {
 
 export interface GameSettings {
   musicVolume: number;
+  /** 효과음 음량. 예전 저장에는 없다 — 읽을 때는 sfxVolumeOf(). */
+  sfxVolume?: number;
   gameSpeed: number;
   showDamageNumbers: boolean;
   showGrid: boolean;
@@ -293,6 +297,20 @@ export interface HighScore {
   difficulty: Difficulty;
   date: string;
   pokemonUsed: string[];
+}
+
+/** 한 판의 기록 — 게임 오버 결과 화면이 읽는다. 이어하기 저장에 함께 실린다. */
+export interface RunLog {
+  /** 라이프를 깎은 적: 포켓몬 번호 → 이름과 깎은 라이프. */
+  leaks: Record<string, { name: string; lives: number }>;
+  /** 포켓몬이 기절한 횟수. */
+  faints: number;
+  /** 도구를 쓴 횟수(상점·보상·진화 도구·지닌 도구). */
+  items: number;
+  /** 지금까지 모든 웨이브에서 팀 전원이 공유한 타입. null = 아직 한 웨이브도 안 넘김. */
+  mono: string[] | null;
+  /** 이 판을 시작하기 전의 이 맵 최고 웨이브(싱글). null = 아직 기록할 웨이브가 없었음. */
+  prevBest: number | null;
 }
 
 export interface GameState {
@@ -347,6 +365,7 @@ export interface GameState {
   storyChapterNumber: number | null;
   storyTotalWaves: number | null;
   storyEnemyTypes: string[] | null; // 스토리 챕터 적 타입 편향 목록
+  runLog: RunLog;
 
   activeSynergies: Synergy[];
   hoveredSynergy: Synergy | null;
