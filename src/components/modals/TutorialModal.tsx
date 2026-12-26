@@ -412,7 +412,8 @@ const SlideIcon = styled.div`
   animation: ${iconFloat} 3s ease-in-out infinite;
 
   ${media.mobile}   { font-size: 36px; margin-bottom: ${SP.sm}; }
-  ${lMedia.phoneSm} { font-size: 28px; margin-bottom: ${SP.xs}; }
+  /* 폰 가로는 키가 모자란다. 그림보다 설명이 먼저다 */
+  ${lMedia.phoneSm} { display: none; }
 `;
 
 const SlideTitle = styled.h2`
@@ -454,13 +455,13 @@ const DetailIcon = styled.span`
 
 const DetailText = styled.span`
   font-size: ${FONT.sm}; color: ${C.text};
-  word-break: keep-all;
+  word-break: keep-all; text-wrap: pretty;
 `;
 
 const Dots = styled.div`
   display: flex; justify-content: center; gap: ${SP.xs};
   padding: ${SP.md} 0 ${SP.xs};
-  ${lMedia.phoneSm} { padding: ${SP.sm} 0 0; }
+  ${lMedia.phoneSm} { padding: ${SP.xs} 0 0; }
 `;
 
 /** 페이지 표시 — 둥근 알약이 아니라 각진 칸. */
@@ -476,11 +477,13 @@ const Footer = styled.div`
   padding: ${SP.sm} 0 ${SP.lg};
   display: flex; flex-direction: column; gap: ${SP.sm};
 
-  ${lMedia.phoneSm} { padding: ${SP.sm} 0 ${SP.md}; gap: ${SP.xs}; }
+  /* 폰 가로: 자료실 · 다시 보지 않기 · 단추를 한 줄에 둔다. 세 줄로 쌓으면 설명이 창 밖으로 밀렸다 */
+  ${lMedia.phoneSm} { padding: ${SP.xs} 0 ${SP.sm}; gap: ${SP.md}; flex-direction: row; align-items: center; }
 `;
 
 const DontShowRow = styled.div`
   display: flex; align-items: center; gap: ${SP.xs};
+  white-space: nowrap;
   label { font-size: ${FONT.sm}; color: ${C.textDim}; cursor: pointer; user-select: none; }
 `;
 
@@ -492,6 +495,7 @@ const DocsLink = styled.button`
   ${pixelBold}
   background: none; border: none; padding: 0;
   align-self: flex-start;
+  ${lMedia.phoneSm} { align-self: center; white-space: nowrap; }
   font-size: ${FONT.sm}; color: ${C.gold};
   cursor: pointer;
   ${focusRing}
@@ -503,6 +507,7 @@ const Checkbox = styled.input`
 
 const NavButtons = styled.div`
   display: flex; gap: ${SP.sm};
+  ${lMedia.phoneSm} { flex: 1; button { padding: 2px ${SP.sm}; white-space: nowrap; } }
 `;
 
 const PrevBtn = styled.button`

@@ -49,6 +49,7 @@ export const PATCH_NOTES: PatchNote[] = [
     id: 'v3_8_1', version: 'v3.8.1', date: '2026-12-26',
     items: [
       { kind: 'fixed', key: 'phone' },
+      { kind: 'fixed', key: 'guide' },
       { kind: 'changed', key: 'shelf' },
     ],
   },
