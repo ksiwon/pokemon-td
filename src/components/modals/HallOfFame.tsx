@@ -190,7 +190,7 @@ export const HallOfFame = ({ onClose }: HallOfFameProps) => {
 
         {/* ── 데이터 보존 안내 ── */}
         <DataNotice>
-          <Emoji glyph="⚠️" size={13} /> {t('hallOfFame.dataNotice')}
+          <Emoji glyph="⚠️" size={13} /> {t('rankings.reference')} {t('hallOfFame.dataNotice')}
         </DataNotice>
 
       </ModalBox>

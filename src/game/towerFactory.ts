@@ -161,6 +161,7 @@ export function pickRandomAbility(poke: PokemonData): PokemonAbility | undefined
   }
   return undefined;
 }
+
 /** 한 레벨에 오르는 양 — 5%, 적어도 1. 버림만 하면 20 미만인 능력치는 끝까지 오르지 않는다. */
 export const levelGain = (stat: number): number => (stat > 0 ? Math.max(1, Math.floor(stat * 0.05)) : 0);
 

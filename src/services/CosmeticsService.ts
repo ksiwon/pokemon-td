@@ -15,7 +15,7 @@
 //   바인딩 전(시뮬)은 예전처럼 전역 키. 검증: sim/app/accountScope.sim.ts.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { DEFAULT_FRAME, FRAMES, TITLES, isFrameId, isTitleId } from '../data/cosmetics';
+import { DEFAULT_FRAME, FRAMES, TITLES, WAVE_TITLES, isFrameId, isTitleId } from '../data/cosmetics';
 import type { WinColor } from '../styles/pixel';
 import {
   WalletService, walletService, accountScopedKey, claimedMarkerKey, DEVICE_ACCOUNT_KEY, inheritsDeviceSave,
@@ -225,6 +225,16 @@ export class CosmeticsService {
     if (!this.wallet.spend({ starShards: item.price })) return 'poor';
     this.commit({ ...this.state, frames: [...this.state.frames, id], frame: id });
     return 'ok';
+  }
+
+  /** 싱글에서 `wave` 를 막았다 — 그 웨이브의 칭호를 처음 받는 것이면 id 를 돌려준다. 끼우는 것은 본인이 고른다. */
+  earnWaveTitle(wave: number): string | null {
+    const item = WAVE_TITLES.find(t => t.wave === wave);
+    if (!item) return null;
+    this.syncFromStorage(); // [FIX-MULTI-TAB]
+    if (this.state.titles.includes(item.id)) return null;
+    this.commit({ ...this.state, titles: [...this.state.titles, item.id] });
+    return item.id;
   }
 
   // ─── 끼우기 ───────────────────────────────────────────────────────────────

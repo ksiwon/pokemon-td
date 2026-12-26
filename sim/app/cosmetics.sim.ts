@@ -14,7 +14,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { WalletService, WALLET_STORAGE_KEY } from '../../src/services/WalletService';
 import { CosmeticsService, COSMETICS_STORAGE_KEY, sanitizeCosmetics, sanitizeLook } from '../../src/services/CosmeticsService';
-import { TITLES, FRAMES, DEFAULT_FRAME } from '../../src/data/cosmetics';
+import { TITLES, WAVE_TITLES, FRAMES, DEFAULT_FRAME } from '../../src/data/cosmetics';
 
 class MemoryStorage implements Storage {
   private map = new Map<string, string>();
@@ -163,9 +163,21 @@ describe('꾸미기 상점', () => {
     }
     for (const lang of ['ko', 'en']) {
       const dict = JSON.parse(readFileSync(new URL(`../../src/i18n/translations/${lang}.json`, import.meta.url), 'utf8'));
-      for (const t of TITLES) expect(dict.cosmetics.titles[t.id], `${lang} cosmetics.titles.${t.id}`).toBeTruthy();
-      expect(Object.keys(dict.cosmetics.titles).sort()).toEqual(TITLES.map(t => t.id).sort());
+      const all = [...TITLES, ...WAVE_TITLES];
+      for (const t of all) expect(dict.cosmetics.titles[t.id], `${lang} cosmetics.titles.${t.id}`).toBeTruthy();
+      expect(Object.keys(dict.cosmetics.titles).sort()).toEqual(all.map(t => t.id).sort());
     }
+  });
+
+  it('50웨이브 뒤의 칭호는 그 웨이브를 막았을 때 한 번만 받고, 살 수는 없다', () => {
+    const { cosmetics } = world(0, 0);
+    expect(cosmetics.earnWaveTitle(59)).toBeNull();
+    expect(cosmetics.equipTitle('wave60')).toBe(false);
+    expect(cosmetics.buyTitle('wave60')).toBe('unknown');
+    expect(cosmetics.earnWaveTitle(60)).toBe('wave60');
+    expect(cosmetics.get().title).toBeNull(); // 끼우는 것은 본인이 고른다
+    expect(cosmetics.earnWaveTitle(60)).toBeNull();
+    expect(cosmetics.equipTitle('wave60')).toBe(true);
   });
 });
 

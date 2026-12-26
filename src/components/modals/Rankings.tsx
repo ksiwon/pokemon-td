@@ -112,6 +112,8 @@ export const Rankings = ({ onClose, initialTab = 'ap' }: RankingsProps) => {
           </MyRankBadgeWrapper>
         )}
 
+        <Reference>{t('rankings.reference')}</Reference>
+
         <ModalBody>
           {loading ? (
             <StatusMsg>{t('rankings.loading')}</StatusMsg>
@@ -224,6 +226,8 @@ const MyRankBadge = styled.div`
   padding: ${SP.sm} ${SP.md};
   color: ${C.blue}; font-size: ${FONT.sm};
 `;
+
+const Reference = styled.p`margin: 0 0 ${SP.sm}; color: ${C.textSub}; font-size: ${FONT.sm}; text-align: center;`;
 
 /* [FREE-TIER] 무료 쿼터 소진으로 최신 데이터를 못 받는 상태를 '빈 목록'과 구분해 알린다. */
 const QuotaNotice = styled.div`

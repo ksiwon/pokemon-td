@@ -68,6 +68,7 @@ export const MapSelector: React.FC<{ onSelect: (mapId: string) => void; onResume
 
       {/* ── Grid ── */}
       <GridArea>
+        {filter !== 'easiest' && filter !== 'easy' && <Tip>{t('mapSelector.tip')}</Tip>}
         <ResumeSlot><ResumeRun kind="single" onResume={onResume} note /></ResumeSlot>
         {shown.length === 0 ? (
           <EmptyState>{t('mapSelector.noMaps')}</EmptyState>
@@ -146,6 +147,13 @@ const GridArea = styled.div`
   display: flex; flex-direction: column; align-items: center;
   ${media.mobile}   { padding: ${SP.lg} ${SP.md} ${SP.xl}; }
   ${lMedia.phoneSm} { padding: ${SP.md} ${SP.md} ${SP.lg}; }
+`;
+
+/** 쉬움과 보통 사이의 고비를 미리 알린다 — 쉬움을 깬 사람이 다음 맵에서 까닭 모르고 졌다. */
+const Tip = styled.p`
+  width: 100%; max-width: calc(280px * 4 + ${SP.lg} * 3);
+  margin: 0 0 ${SP.md}; color: ${C.textSub}; font-size: ${FONT.sm}; line-height: 1.6;
+  word-break: keep-all;
 `;
 
 const ResumeSlot = styled.div`

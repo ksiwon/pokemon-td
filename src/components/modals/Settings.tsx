@@ -4,6 +4,7 @@ import { useModalEscape } from '../../hooks/useModalEscape';
 import styled from 'styled-components';
 import { lMedia, media } from '../../utils/responsive.utils';
 import { Emoji } from '../shared/Emoji';
+import { askConfirm } from '../shared/Confirm';
 import {
   ModalOverlay, ModalBox, ModalHeader, ModalTitle, ModalCloseBtn,
   ModalScrollBody, MODAL_ACCENT,
@@ -149,8 +150,8 @@ export const Settings: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 
         <DangerZone>
           <DangerLabel><Emoji glyph="⚠️" size={ICON.sm} color={C.red} /> {t('settings.dangerZone')}</DangerLabel>
-          <DangerButton onClick={() => {
-            if (confirm(t('alerts.confirmReset'))) {
+          <DangerButton onClick={async () => {
+            if (await askConfirm(t('alerts.confirmReset'))) {
               saveService.clearSave();
               window.location.reload();
             }

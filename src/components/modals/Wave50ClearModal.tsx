@@ -24,14 +24,15 @@ export const Wave50ClearModal: React.FC<Wave50ClearModalProps> = ({ onContinue, 
     <ModalOverlay $zIndex={1002}>
       <ModalPlainBox $size="sm" $accent={MODAL_ACCENT.gold} $animate="slideUp" $scroll>
         <Header>
-          <Title><Emoji glyph="🎉" size={18} /> {t('waveClear.title')}! <Emoji glyph="🎉" size={18} /></Title>
+          <Title><Emoji glyph="🎉" size={18} /> {t('waveClear.title')} <Emoji glyph="🎉" size={18} /></Title>
         </Header>
         <Content>
           <CongratsText>
             {t('waveClear.subtitle')}
           </CongratsText>
           <Subtitle>
-            {t('waveClear.prompt')}
+            {t('waveClear.prompt')}<br />
+            {t('waveClear.endless')}
           </Subtitle>
           <ButtonContainer>
             <ContinueBtn onClick={onContinue}>

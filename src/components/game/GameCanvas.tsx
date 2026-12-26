@@ -445,16 +445,20 @@ export const GameCanvas: React.FC = () => {
     return set;
   }, [buildableTileSet, occupiedTileSet]);
 
-  const isValidPlacement = (x: number, y: number, excludeId?: string) => {
-    if (x < 0 || x >= MAP_WIDTH * TILE_SIZE || y < 0 || y >= MAP_HEIGHT * TILE_SIZE) return false;
+  /** 놓을 수 없는 까닭(alerts 의 번역 키). 놓을 수 있으면 null. */
+  const placementIssue = (x: number, y: number, excludeId?: string): string | null => {
+    if (x < 0 || x >= MAP_WIDTH * TILE_SIZE || y < 0 || y >= MAP_HEIGHT * TILE_SIZE) return 'cannotPlaceHere';
     const ntx = Math.floor(x / TILE_SIZE), nty = Math.floor(y / TILE_SIZE);
-    if (!buildableTileSet.has(`${ntx}-${nty}`)) return false;
+    if (!buildableTileSet.has(`${ntx}-${nty}`)) {
+      if (pathTileSet.has(`${ntx}-${nty}`)) return 'placeOnPath';
+      return obstacleTileSet(map?.id).has(`${ntx}-${nty}`) ? 'placeOnObstacle' : 'placeNearGate';
+    }
     const occ = new Set(towers.filter(t => !excludeId || t.id !== excludeId)
       .map(t => `${Math.floor(t.position.x / TILE_SIZE)}-${Math.floor(t.position.y / TILE_SIZE)}`));
-    if (occ.has(`${ntx}-${nty}`)) return false;
-    if (wouldFormLine(ntx, nty, occ)) return false;
-    return true;
+    if (occ.has(`${ntx}-${nty}`)) return 'placeTaken';
+    return wouldFormLine(ntx, nty, occ) ? 'placeInLine' : null;
   };
+  const isValidPlacement = (x: number, y: number, excludeId?: string) => placementIssue(x, y, excludeId) === null;
 
   const handleClick = (e: any) => {
     // getPointerPosition()이 null인 경우(일부 터치/합성 이벤트) 직전 hover 좌표로 폴백
@@ -485,7 +489,8 @@ export const GameCanvas: React.FC = () => {
           setSelectedTowerForReposition(null);
           return;
         }
-        if (!isValidPlacement(snappedX, snappedY, A.id)) { showToast(t('alerts.cannotPlaceHere')); return; }
+        const issue = placementIssue(snappedX, snappedY, A.id);
+        if (issue) { showToast(t(`alerts.${issue}`)); return; }
         if (!isWithdrawing && isLocked(A)) {
           showToast(t('facility.alertCannotMove'));
           return;
@@ -522,7 +527,8 @@ export const GameCanvas: React.FC = () => {
 
     if (!pokemonToPlace) return;
     if (towers.length >= 6) { showToast(t('alerts.maxPokemon')); if (pokemonToPlace.originalCost) addMoney(pokemonToPlace.originalCost); setPokemonToPlace(null); return; }
-    if (!isValidPlacement(snappedX, snappedY)) { showToast(t('alerts.cannotPlaceHere')); return; }
+    const issue = placementIssue(snappedX, snappedY);
+    if (issue) { showToast(t(`alerts.${issue}`)); return; }
     if (!spendMoney(pokemonToPlace.cost || 0)) { showToast(t('alerts.notEnoughMoneyWithCost', { cost: pokemonToPlace.cost })); setPokemonToPlace(null); return; }
 
     const poke = pokemonToPlace;
@@ -635,9 +641,17 @@ export const GameCanvas: React.FC = () => {
 
       {/* [FIX-PLACE-CANCEL] 터치·키보드용 취소 버튼(Stage 밖 DOM — 캔버스 클릭으로 새지 않는다). */}
       {canCancelPlacement && (
-        <PlacementCancelButton type="button" $belowToast={!!evolutionToast} onClick={cancelPlacement}>
-          <Emoji glyph="❌" size={13} /> {pokemonToPlace?.originalCost ? t('shop.cancelRefund') : t('common.cancel')}
-        </PlacementCancelButton>
+        <PlacementBar $belowToast={!!evolutionToast}>
+          {/* 집어 들면 도구를 끼울 길이 없어 보였다 — 관리 창으로 바로 간다. */}
+          {selectedTowerForReposition && !pokemonToPlace && (
+            <PlacementButton type="button" onClick={() => { const id = selectedTowerForReposition.id; cancelPlacement(); setManageTowerId(id); }}>
+              <Emoji glyph="🎒" size={13} /> {t('facility.manageItems')}
+            </PlacementButton>
+          )}
+          <PlacementButton type="button" onClick={cancelPlacement}>
+            <Emoji glyph="❌" size={13} /> {pokemonToPlace?.originalCost ? t('shop.cancelRefund') : t('common.cancel')}
+          </PlacementButton>
+        </PlacementBar>
       )}
 
       {hoveredTower && !pokemonToPlace && !selectedTowerForReposition && (
@@ -893,12 +907,15 @@ const EvolutionToastButton = styled.button`
  * [FIX-PLACE-CANCEL] 배치 취소 버튼 — 진화 토스트와 같은 자리(캔버스 상단 중앙)에 뜬다.
  * 토스트가 떠 있으면 그 아래로 내려 겹치지 않게. 터치 대상 높이 44px(32+12) 이상.
  */
-const PlacementCancelButton = styled.button<{ $belowToast: boolean }>`
-  ${btnThin('plain')}
-  ${pixelBold}
+const PlacementBar = styled.div<{ $belowToast: boolean }>`
   position: absolute; left: 50%; transform: translateX(-50%);
   top: ${p => (p.$belowToast ? `calc(${SP.xl} * 3)` : SP.lg)};
   z-index: 1000;
+  display: flex; gap: ${SP.sm};
+`;
+const PlacementButton = styled.button`
+  ${btnThin('plain')}
+  ${pixelBold}
   min-height: calc(${SP.xxl} + ${SP.md});
   display: flex; align-items: center; gap: ${SP.xs};
   color: ${C.text}; font-size: ${FONT.sm};

@@ -11,6 +11,7 @@ import {
 import { hasMegaEvolution, hasGigantamax, MEGA_EVOLUTIONS, GIGANTAMAX_FORMS } from '../data/evolution';
 import { saveService } from '../services/SaveService';
 import { walletService } from '../services/WalletService';
+import { cosmeticsService } from '../services/CosmeticsService';
 import { getCriticalChance, getAOEDamageMultiplier } from '../utils/abilities';
 import { rng } from '../utils/rng';
 import { BALANCE_OVERRIDES } from './balanceOverrides';
@@ -362,8 +363,8 @@ export class GameManager {
     const enemyUpdates = new Map<string, Partial<Enemy>>();
 
     enemies.forEach(enemy => {
-      if (enemy.statusEffect?.type === 'sleep' || enemy.statusEffect?.type === 'freeze') return;
       if (enemy.stall) { enemyUpdates.set(enemy.id, { stall: enemy.stall > dt ? enemy.stall - dt : undefined }); return; }
+      if (enemy.statusEffect?.type === 'sleep' || enemy.statusEffect?.type === 'freeze') return;
 
       const speedMult = enemy.statusEffect?.type === 'paralysis' ? 0.5 : 1;
       let newPos = enemy.position;
@@ -552,7 +553,7 @@ export class GameManager {
     // 연출: 적의 공격 → 짧은 투사체 → 타워 피격. 아군 공격보다 눈에 덜 띄게(작고 흐린 투사체, 링·자국 없는 파편,
     //   화면 흔들림 없음) — 적 여럿이 2초마다 치는 잔펀치가 아군의 타격과 같은 무게로 화면을 덮지 않도록.
     //   판정(HP·기절)은 지금 즉시지만, 기절 표시와 숫자는 투사체가 닿는 순간에 맞춘다.
-    const splashHits: Array<{ pos: Position; dmg: number; fainted: boolean }> = [];
+    const splashHits: Array<{ id: string; pos: Position; dmg: number; fainted: boolean }> = [];
     let fxFlight = 0;
     {
       const from = { ...enemy.position }, to = { ...tower.position };
@@ -566,10 +567,10 @@ export class GameManager {
       combatFx.shot(from, to, enemyAttackType, cls, flight, () => {
         combatFx.impact(to, enemyAttackType, cls, { from, eff, scale: 0.5, plain: true });
         combatFx.hit(tower.id, to, from, { eff, enemy: true });
-        combatFx.number({ x: to.x, y: to.y - 26 }, String(finalDmg), { color: TOWER_DMG_COLOR, size: eff >= 2 ? 18 : 16 });
+        combatFx.number({ x: to.x, y: to.y - 26 }, String(finalDmg), { color: TOWER_DMG_COLOR, size: eff >= 2 ? 18 : 16, key: tower.id });
         if (fainted) combatFx.faint(to, true);
         for (const sh of splashHits) {
-          combatFx.number({ x: sh.pos.x, y: sh.pos.y - 26 }, String(sh.dmg), { color: TOWER_DMG_COLOR, size: 14 });
+          combatFx.number({ x: sh.pos.x, y: sh.pos.y - 26 }, String(sh.dmg), { color: TOWER_DMG_COLOR, size: 14, key: sh.id });
           if (sh.fainted) combatFx.faint(sh.pos, true);
         }
       }, { big: !!enemy.isBoss, scale: 0.7, dim: true, drops: false });
@@ -609,7 +610,7 @@ export class GameManager {
         if (otherNewHp <= 0) noteFaint();
 
         // 스플래시 피해 수치 — 투사체가 닿을 때 같이 띄운다(위 onArrive).
-        splashHits.push({ pos: { ...otherTower.position }, dmg: splashDmg, fainted: otherNewHp <= 0 });
+        splashHits.push({ id: otherTower.id, pos: { ...otherTower.position }, dmg: splashDmg, fainted: otherNewHp <= 0 });
         if (otherNewHp <= 0) combatFx.deferFaint(otherTower.id, fxFlight);
       });
     }
@@ -902,7 +903,7 @@ export class GameManager {
     }
 
     combatFx.number({ x: enemy.position.x, y: enemy.position.y - (enemy.isBoss ? 40 : 26) }, String(dmg),
-      { color: damageNumberColor(isCrit, eff), size: isCrit ? 22 : eff >= 2 ? 18 : 16 });
+      { color: damageNumberColor(isCrit, eff), size: isCrit ? 22 : eff >= 2 ? 18 : 16, key: enemy.id });
 
     // 상태이상 부여 — 확률 굴림은 예전과 같은 자리·같은 횟수(난수열 불변), 적용 규칙만 inflictStatus 가 정한다.
     if (proj.effect.statusInflict && proj.effect.statusChance != null) {
@@ -1076,6 +1077,7 @@ export class GameManager {
         this.checkWaveAchievements({ wave, lives: currentLives, initialLives: INITIAL_LIVES_SINGLE, gameTime, difficulty, towers, money, combo, run: useGameStore.getState().runLog });
         if (useGameStore.getState().storyChapterNumber === null) {
           const prev = achievementService.recordMapWave(currentMap, wave);
+          cosmeticsService.earnWaveTitle(wave);
           useGameStore.setState(s => (s.runLog.prevBest === null ? { runLog: { ...s.runLog, prevBest: prev } } : {}));
         }
       }

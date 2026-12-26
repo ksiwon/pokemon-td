@@ -18,6 +18,7 @@ import { Gender } from '../../types/game';
 import { FUSION_DATA } from '../../data/evolution';
 import { Emoji } from '../shared/Emoji';
 import { showToast } from '../shared/Toast';
+import { askConfirm } from '../shared/Confirm';
 
 // ─── 반응형 헬퍼 → lMedia 사용 ───────────────────────────────────────────────
 const LSm   = lMedia.phoneSm;  // landscape + max-height ≤520px
@@ -52,7 +53,7 @@ export const PokemonManager: React.FC<{ onClose: () => void }> = ({ onClose }) =
   // 근무 중 잠금 — 최고 등급(15웨이브)을 채웠으면 판매·합체 모두 풀린다.
   const checkIsOnWork = (tower: any) => isWorkLocked(tower, currentMap);
 
-  const handleSell = (towerId: string, towerDisplayName: string, level: number) => {
+  const handleSell = async (towerId: string, towerDisplayName: string, level: number) => {
     if (isWaveActive) { showToast(t('facility.alertSellDuringWave')); return; }
     const tower = towers.find(t => t.id === towerId);
     if (tower && checkIsOnWork(tower)) {
@@ -61,7 +62,7 @@ export const PokemonManager: React.FC<{ onClose: () => void }> = ({ onClose }) =
     }
     // [FIX-SELL] 실제 정산(sellTower)과 같은 식 — 확인창이 더 싼 값을 보여주지 않게.
     const sellPrice = tower ? sellPriceOf(tower) : level * 20;
-    const confirmed = window.confirm(
+    const confirmed = await askConfirm(
       t('alerts.confirmSell', { name: towerDisplayName, level: level, price: sellPrice })
     );
     if (confirmed) {
@@ -74,7 +75,7 @@ export const PokemonManager: React.FC<{ onClose: () => void }> = ({ onClose }) =
     setSelectedBase(null);
   };
 
-  const handlePokemonClick = (towerId: string) => {
+  const handlePokemonClick = async (towerId: string) => {
     if (!fusionMode) return;
 
     const tower = towers.find(t => t.id === towerId);
@@ -120,7 +121,7 @@ export const PokemonManager: React.FC<{ onClose: () => void }> = ({ onClose }) =
 
       const fusionCost = 500;
 
-      const confirmed = window.confirm(
+      const confirmed = await askConfirm(
         t('alerts.confirmFusion', { base: baseTower.displayName, material: materialTower.displayName, cost: fusionCost })
       );
 
@@ -163,7 +164,7 @@ export const PokemonManager: React.FC<{ onClose: () => void }> = ({ onClose }) =
   };
 
   return (
-    <ModalOverlay>
+    <ModalOverlay $zIndex={1150 /* 메뉴·설정 단추(1100)보다 위 — 폰에서 도구·판매 단추를 덮었다. ✕ 로 닫을 수 있다 */}>
       <ModalBox $size="lg" $accent={MODAL_ACCENT.blue} $scroll>
         <InnerPad>
         <Header>

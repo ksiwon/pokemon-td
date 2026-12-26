@@ -20,7 +20,7 @@ const RESOLVED_ID = '\0' + VIRTUAL_ID;
 const DEV_PATH = '/@ai-worker/ai-worker.js';
 
 /** 워커에서 껍데기로 바꾸는 모듈(파일 이름 기준). 고르는 기준은 stubs/ 의 각 파일 머리말. */
-const STUBBED = ['SaveService', 'WalletService', 'DatabaseService', 'AchievementService', 'MultiplayerService'];
+const STUBBED = ['SaveService', 'WalletService', 'DatabaseService', 'AchievementService', 'MultiplayerService', 'CosmeticsService'];
 
 function stubPlugin(root: string): EsbuildPlugin {
   const stubDir = path.resolve(root, 'src/ai/worker/stubs');

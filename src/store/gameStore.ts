@@ -247,7 +247,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
     set(state => ({
       wave: newWave,
       isWaveActive: true,
-      timeOfDay: state.timeOfDay === 'day' ? 'night' : 'day',
+      // 첫 다섯 웨이브는 낮 — 맵을 익히자마자 색이 통째로 바뀌지 않게. 그 뒤로 웨이브마다 바뀐다.
+      timeOfDay: state.wave < 5 || state.timeOfDay === 'night' ? 'day' : 'night',
     }));
 
     // 웨이브 도달 업적 체크

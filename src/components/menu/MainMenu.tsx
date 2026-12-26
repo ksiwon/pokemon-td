@@ -31,6 +31,7 @@ import { media, lMedia } from '../../utils/responsive.utils';
 import { Screen, ScreenBody, ScreenTopBar as TopBar } from '../shared/screen';
 import { SpriteParade, SpritePortrait } from '../shared/scene';
 import { Emoji } from '../shared/Emoji';
+import { askConfirm } from '../shared/Confirm';
 import { authService } from '../../services/AuthService';
 import { multiplayerService } from '../../services/MultiplayerService';
 import { useNavigate } from 'react-router-dom';
@@ -75,7 +76,7 @@ export const MainMenu: React.FC<{ onResume: (run: SavedRun) => void }> = ({ onRe
   const [pendingNav, setPendingNav] = useState<string | null>(null);
 
   const handleSignOut = async () => {
-    if (confirm(t('mainMenu.signOutConfirm'))) await authService.signOut();
+    if (await askConfirm(t('mainMenu.signOutConfirm'))) await authService.signOut();
   };
 
   const handleSinglePlay = () => {

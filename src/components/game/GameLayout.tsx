@@ -83,7 +83,11 @@ import { C, FONT, SP, SCALE, ICON } from "../../styles/tokens";
 import { win, btn, btnThin, sunken, crisp, pixelText, pixelBold, cursorMark, cursorOn, shadowLg, focusRing, type BtnColor } from "../../styles/pixel";
 import { Emoji } from "../shared/Emoji";
 import { showToast } from "../shared/Toast";
+import { askConfirm } from "../shared/Confirm";
 import { Store, Award, Pause, Play } from "lucide-react";
+
+/** 처음 기절했을 때의 안내를 이미 봤는가(이 기기에서 한 번). */
+const FAINT_HINT_KEY = "ptd-faint-hint-v1";
 
 interface GameLayoutProps {
   /** @param to 싱글·스토리에서 나갈 화면(기본 맵 선택). */
@@ -272,6 +276,27 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame, onRetry }) 
 
 
   // ── Pulse cues ────────────────────────────────────────────────
+  // 50웨이브 뒤의 칭호를 받으면 알린다(판 도중 칭호가 느는 경우는 그것뿐이다).
+  useEffect(() => {
+    let had = cosmeticsService.get().titles;
+    return cosmeticsService.subscribe(() => {
+      const now = cosmeticsService.get().titles, got = now.find(id => !had.includes(id));
+      had = now;
+      if (got) showToast(t("cosmetics.waveTitleEarned", { name: t(`cosmetics.titles.${got}`) }), "success");
+    });
+  }, [t]);
+
+  // 처음 기절했을 때 되살리는 법을 한 번만 알린다(이 기기에서 한 번).
+  const anyFainted = !isMultiplayer && towers.some(tw => tw.isFainted);
+  useEffect(() => {
+    if (!anyFainted) return;
+    try {
+      if (localStorage.getItem(FAINT_HINT_KEY)) return;
+      localStorage.setItem(FAINT_HINT_KEY, "1");
+    } catch { /* 막힌 저장소 — 판마다 한 번 */ }
+    showToast(t("gameLayout.faintHint"), "info");
+  }, [anyFainted, t]);
+
   const pulseWave    = !isWaveActive && wave >= 0 && !gameOver;
   const pulsePokemon = towers.length === 0 && !isWaveActive;
 
@@ -949,8 +974,11 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame, onRetry }) 
 
   // ── Handlers ──────────────────────────────────────────────────
 
-  const handleStartWave = () => {
+  const handleStartWave = async () => {
     if (isWaveActive) return;
+    // 막지는 않는다 — 되묻기만 한다.
+    if (useGameStore.getState().towers.length === 0
+      && (!(await askConfirm(t("alerts.startWithoutPokemon"), t("hud.startWave"))) || useGameStore.getState().isWaveActive)) return;
     nextWave();
     WaveSystem.getInstance().startWave(useGameStore.getState().wave);
   };
@@ -1020,13 +1048,13 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame, onRetry }) 
    * (유저 대전: 패배로 정산되고 자리는 AI가 이어받는다 / AI 대전: 판이 끝난다).
    * 이미 탈락했거나 결과 화면에서 나가는 길은 묻지 않는다.
    */
-  const handleLeaveFromMenu = () => {
+  const handleLeaveFromMenu = async () => {
     if (isMultiplayer && !defeatedRef.current && !showGameOverModal) {
       // 유저 대전에서 남은 사람이 나뿐이면 자리를 이어받을 판이 없다 — 방이 닫히고 그 자리에서 정산된다.
       const key = multiplayerService.isLocalMatch() ? "gameLayout.leaveConfirmPve"
         : otherHumansAliveRef.current ? "gameLayout.leaveConfirmPvp"
         : "gameLayout.leaveConfirmPvpLast";
-      if (!window.confirm(t(key))) return;
+      if (!(await askConfirm(t(key)))) return;
     }
     handleResetAndLeave();
   };

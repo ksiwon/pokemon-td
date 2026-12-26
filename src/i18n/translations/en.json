@@ -36,6 +36,12 @@
     "notEnoughMoneyExpCandy": "Not enough money! (Required: {cost}G)",
     "notEnoughMoneyFusion": "Not enough money! (Required: {cost}G)",
     "cannotPlaceHere": "Cannot place here!",
+    "placeOnPath": "You can't place Pokémon on the path!",
+    "placeNearGate": "Too close to an entrance or your base (3 tiles)!",
+    "placeOnObstacle": "Something is in the way on this tile!",
+    "placeTaken": "Another Pokémon is on this tile!",
+    "placeInLine": "Three in a straight line isn't allowed. Try one tile over.",
+    "startWithoutPokemon": "You have no Pokémon yet.\nStart the wave anyway?",
     "maxPokemon": "You can only place a maximum of 6 Pokémon!",
     "cannotUseItem": "This item cannot be used on this target.",
     "targetNotFound": "Target not found.",
@@ -83,6 +89,7 @@
     "rotateDevice": "Please rotate your device to landscape"
   },
   "mapSelector": {
+    "tip": "From Normal on, the first ten waves are the hard part. Place two or three Pokémon right away and pair up a type for synergy.",
     "title": "Select Map",
     "filterAll": "All",
     "easiest": "Easiest",
@@ -208,7 +215,7 @@
     },
     "life-orb": {
       "name": "Life Orb",
-      "desc": "All move power ×1.12, but lose 4% max HP per attack"
+      "desc": "All move power ×1.12, but lose 1% max HP per attack"
     }
   },
   "abilityEffect": {
@@ -342,6 +349,7 @@
     "evolveTargetNotFound": "No eligible target found for this item!"
   },
   "waveClear": {
+    "endless": "From wave 60 on, every 10 waves earns a new title.",
     "title": "Congratulations!",
     "subtitle": "You have cleared Wave 50!",
     "prompt": "Would you like to continue playing?",
@@ -702,6 +710,7 @@
     "rankingCountSuffix": "{count}x"
   },
   "rankings": {
+    "reference": "Rankings are for fun and reference, not official records.",
     "title": " Rankings",
     "mapLabel": "Map:",
     "tabMap": "Map Records",
@@ -835,6 +844,7 @@
     "myBenchCount": "📦 My Tower Bench ({count})",
     "placedCount": "🟢 Placed: {count}",
     "allPlaced": "✅ All units placed",
+    "ready": "Ready",
     "placementHint": "Pick from the bench, then click a tile to place<br />Right-click a placed Pokémon to return it",
     "placementHintTouch": "Pick from the bench, then tap a tile to place<br />Hold a placed Pokémon to return it",
     "prepTime": "Prep Time",
@@ -859,7 +869,7 @@
       "slide1": {
         "title": "Buy & Place Pokémon",
         "desc": "Use the button on the bottom-right to buy Pokémon,\nthen click any green-highlighted cell to place them freely. (not near the path/entrance/exit)",
-        "d0": "Entry fee 20G + Pokémon cost deducted (up to 6); reposition & swap freely between waves",
+        "d0": "Entry fee 20G + Pokémon cost deducted (up to 6); reposition & swap freely between waves. No three in a straight line",
         "d1": "💎 Terastal tile: a Pokémon standing on it changes type, boosting STAB & defensive matchups",
         "d2": "🏪 Friendly Shop / 🎀 Contest Hall: put a Pokémon on part-time work (no attack/EXP) to unlock the item shop or raise rare-Pokémon odds over waves"
       },
@@ -1001,6 +1011,7 @@
     "pveNote": "vs AI pays {pct}% of PvP rewards."
   },
   "gameLayout": {
+    "faintHint": "Use a Revive from the shop to bring back a fainted Pokémon.",
     "navAchievements": "Achievements",
     "navHallOfFame": "Hall of Fame",
     "navRankings": "Rankings",
@@ -1479,19 +1490,19 @@
       },
       "multi_first_win": {
         "name": "First Win",
-        "desc": "Win your first PvP match"
+        "desc": "Finish 1st in a PvP match"
       },
       "multi_5wins": {
         "name": "Contender",
-        "desc": "Win 5 PvP matches"
+        "desc": "Finish 1st in 5 PvP matches"
       },
       "multi_20wins": {
         "name": "Dominator",
-        "desc": "Win 20 PvP matches"
+        "desc": "Finish 1st in 20 PvP matches"
       },
       "multi_50wins": {
         "name": "Champion",
-        "desc": "Win 50 PvP matches"
+        "desc": "Finish 1st in 50 PvP matches"
       },
       "rating1000": {
         "name": "Silver Rank",
@@ -1690,7 +1701,7 @@
       "enemyScale": "HP / ATK growth",
       "storyScale": "Story mode growth (chapter multipliers 0.4–0.7)",
       "diffMult": "Difficulty multiplier (HP / ATK)",
-      "mergeMult": "Merge Point multiplier (HP / ATK)",
+      "mergeMult": "Cave / Merge Point multiplier (HP / ATK)",
       "boss": "Boss (HP / stats)",
       "bossLife": "Lives lost if a boss gets through",
       "enemyFoot": "W = wave number. Bosses spawn on every third wave in addition to the normal count. Difficulty multipliers are listed from easiest to hardest.",
@@ -1766,9 +1777,14 @@
       "tactician": "Master Tactician",
       "elite4": "Elite Four",
       "champion": "Champion",
-      "master": "Pokémon Master"
+      "master": "Pokémon Master",
+      "wave60": "All-Night Lookout",
+      "wave70": "Unbroken Wall",
+      "wave80": "One Without End"
     }
   },
+    "waveTitleEarned": "New title: {name}. Equip it in the Style Shop.",
+    "waveTitle": "Hold wave {wave} to earn",
   "multiMode": {
     "pvpOffline": "PvP is not available in offline mode.\nvs AI still works offline.",
     "pveSetupTitle": "vs AI Setup",

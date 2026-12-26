@@ -56,7 +56,14 @@ export const FRAMES: readonly FrameItem[] = [
   { id: 'gold', price: 200 },
 ];
 
+/** 50웨이브를 넘긴 뒤의 목표 — 싱글에서 그 웨이브를 막으면 그 자리에서 받는다(살 수 없다). */
+export const WAVE_TITLES: readonly { id: string; wave: number }[] = [
+  { id: 'wave60', wave: 60 },
+  { id: 'wave70', wave: 70 },
+  { id: 'wave80', wave: 80 },
+];
+
 export const isTitleId = (id: unknown): id is string =>
-  typeof id === 'string' && TITLES.some(t => t.id === id);
+  typeof id === 'string' && [...TITLES, ...WAVE_TITLES].some(t => t.id === id);
 export const isFrameId = (id: unknown): id is WinColor =>
   typeof id === 'string' && FRAMES.some(f => f.id === id);

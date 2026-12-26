@@ -32,6 +32,19 @@ export interface BoardInput {
   night: number;
   typeColor: (t?: string) => string;
 }
+/** 다친 적이 이보다 많으면 체력 막대를 거점에 가까운 셋(과 보스)만 띄운다 — 전부 띄우면 서로 덮어 아무것도 읽을 수 없었다. */
+const BAR_CROWD = 8, BAR_NEAREST = 3;
+const pathLeft = (e: Enemy): number => {
+  let x = e.position.x, y = e.position.y, d = 0;
+  for (let i = e.pathIndex + 1; i < e.path.length; i++) { d += Math.hypot(e.path[i].x - x, e.path[i].y - y); x = e.path[i].x; y = e.path[i].y; }
+  return d;
+};
+/** 붐비면 막대를 띄울 적의 id, 붐비지 않으면 null. */
+export function crowdedBars(enemies: Enemy[]): Set<string> | null {
+  const hurt = enemies.filter(e => !e.isBoss && e.hp < e.maxHp);
+  if (hurt.length <= BAR_CROWD) return null;
+  return new Set(hurt.map(e => ({ id: e.id, d: pathLeft(e) })).sort((a, b) => a.d - b.d).slice(0, BAR_NEAREST).map(e => e.id));
+}
 interface Mem { hp: number; lag: number; lagAt: number; level: number; mon: number; fainted: boolean; born: number; x: number; y: number }
 
 export class BoardPainter {
@@ -185,7 +198,8 @@ export class BoardPainter {
     if (o.placing) this.ghost(sf, o.placing, art(o.placing.sprite), t);
     for (const s of [...o.shops, ...o.contests]) if (s.occupied) this.stars(g, k, s, t);
     sf.blit();
-    for (const e of o.enemies) if (e.isBoss || e.hp < e.maxHp) this.bar(sf, e.position.x, e.position.y + (e.isBoss ? BOSS_FOOT : FOOT), e.id, e.hp, e.maxHp, bodySize(art(e.sprite), e.isBoss ? BOSS_SIZE : UNIT_SIZE).h, { boss: e.isBoss, enemy: true });
+    const barred = crowdedBars(o.enemies);
+    for (const e of o.enemies) if (e.isBoss || (barred ? barred.has(e.id) : e.hp < e.maxHp)) this.bar(sf, e.position.x, e.position.y + (e.isBoss ? BOSS_FOOT : FOOT), e.id, e.hp, e.maxHp, bodySize(art(e.sprite), e.isBoss ? BOSS_SIZE : UNIT_SIZE).h, { boss: e.isBoss, enemy: true });
     for (const u of o.towers) if (still || now - (this.mem.get(u.id)?.born ?? -1e9) > 300) this.bar(sf, u.position.x, u.position.y + FOOT, u.id, u.currentHp, u.maxHp, bodySize(art(u.sprite)).h, { level: u.level });
     for (const u of o.towers) this.badges(sf, u, o);
     for (const s of [...o.shops, ...o.contests]) if (s.label) this.label(sf, s.x * T + T / 2, s.y * T + T - 3, s.label, s.tier ? '#ffe9b0' : '#ffc4c4');

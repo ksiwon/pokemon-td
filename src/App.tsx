@@ -53,6 +53,7 @@ import { MainMenu } from "./components/menu/MainMenu";
 import { ProtectedRoute } from "./components/auth/ProtectedRoute";
 import { FloatingSettings } from "./components/ui/FloatingSettings";
 import { ToastHost } from "./components/shared/Toast";
+import { ConfirmHost, askConfirm } from "./components/shared/Confirm";
 
 // [PERF] 라우트 레벨 코드 스플리팅 — 초기 로드는 로그인/메뉴만.
 //   무거운 서브트리(게임 UI, 스토리 대사, 멀티 로비)는 진입 시 로드.
@@ -211,7 +212,7 @@ function App() {
         console.error('Failed to preload game data', err);
         setIsGamePreloading(false);
         // 네트워크 일시 장애 대응: 새로고침 없이 즉시 재시도 가능하게
-        if (window.confirm(t('loading.retryConfirm'))) {
+        if (await askConfirm(t('loading.retryConfirm'))) {
           return handlePreloadAndNavigate(mapId, gameMode, storyData, resume);
         }
       }
@@ -378,6 +379,7 @@ function App() {
     {/* 떠 있는 설정 버튼 — 로그인과 메인 메뉴는 상단에 자기 설정 버튼이 있어 겹치지 않게 뺀다. */}
     {!['/game', '/', '/login'].includes(location.pathname) && <FloatingSettings />}
     {/* alert() 대체 — 라우트 밖 최상단에 한 번만 둔다(화면 전환에도 살아남아야 함) */}
+    <ConfirmHost />
     <ToastHost />
     </>
   );

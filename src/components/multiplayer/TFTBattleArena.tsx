@@ -15,7 +15,7 @@ import { GamePokemon, Synergy } from '../../types/game';
 import { useGameStore } from '../../store/gameStore';
 import { useTranslation } from '../../i18n';
 import { C, FONT, SP, SCALE, ICON } from '../../styles/tokens';
-import { win, winThin, pixelText, pixelBold } from '../../styles/pixel';
+import { win, winThin, btn, pixelText, pixelBold, focusRing } from '../../styles/pixel';
 // [SIM-EXTRACT] 전투 순수 로직은 src/game/arenaSim.ts로 이동 — 밸런스 시뮬 하네스와 공유.
 //   여기서는 렌더링/타이머/네트워크 오케스트레이션만 담당한다.
 import {
@@ -77,6 +77,8 @@ export const TFTBattleArena: React.FC<TFTBattleArenaProps> = ({
 }) => {
   const { t } = useTranslation();
   const startTime = battleStartTime;
+  /** 「준비 완료」를 누른 시각 — 남은 준비 시간을 건너뛴다(AI 대전만. 사람끼리는 두 화면의 시계가 같아야 한다). */
+  const readyAtRef = useRef<number | null>(null);
   
   const [units, setUnits] = useState<Unit[]>([]);
   const [floats, setFloats] = useState<FloatView[]>([]);
@@ -213,6 +215,7 @@ export const TFTBattleArena: React.FC<TFTBattleArenaProps> = ({
     rngRef.current = () => 0.5;
     const initialUnits = buildUnits(myTeam, opponentTeam, mySynergies, oppSynergies);
     revealStartedRef.current = false;
+    readyAtRef.current = null;
     simUnitsRef.current = initialUnits;
     setUnits(initialUnits);
     setBattleState('idle');
@@ -319,9 +322,9 @@ export const TFTBattleArena: React.FC<TFTBattleArenaProps> = ({
     revealStartedRef.current = true;
 
     // [DET] reveal 기준시각 = battleStartTime(서버) + PREP_TIME*1000
-    const revealBase = battleStartTime
+    const revealBase = readyAtRef.current ?? (battleStartTime
       ? battleStartTime + PREP_TIME * 1000
-      : Date.now() + multiplayerService.getServerTimeOffset();
+      : Date.now() + multiplayerService.getServerTimeOffset());
 
     const startFighting = () => {
       // [DET] RNG: fighting 진입 시점에 단 한 번 초기화
@@ -696,6 +699,13 @@ export const TFTBattleArena: React.FC<TFTBattleArenaProps> = ({
 
   const isPrep = phase === 'prep' && battleState === 'idle';
   const isReveal = battleState === 'reveal';
+  // 상대 AI 의 진형이 도착해야 누를 수 있다 — 먼저 시작하면 AI 가 기본 자리로 서서 손해를 본다.
+  const canReady = !!oppPlacements?.length || countdown <= PREP_TIME - 10;
+  const handleReady = () => {
+    if (!isPrep) return;
+    readyAtRef.current = Date.now() + multiplayerService.getServerTimeOffset();
+    setBattleState('reveal');
+  };
 
   return (
     <Wrap>
@@ -749,6 +759,9 @@ export const TFTBattleArena: React.FC<TFTBattleArenaProps> = ({
                   </TowerCard>
                 ))}
                 {benchUnits.length === 0 && <EmptyMsg>{t('battle.allPlaced')}</EmptyMsg>}
+                {isPrep && benchUnits.length === 0 && multiplayerService.isLocalMatch() && (
+                  <ReadyBtn type="button" disabled={!canReady} onClick={handleReady}>{t(canReady ? 'battle.ready' : 'arena.readyWait')}</ReadyBtn>
+                )}
               </BenchGrid>
             </BenchArea>
           );
@@ -986,10 +999,18 @@ const TowerCard = styled.div<{ $selected?: boolean }>`
   ${lMedia.tablet} { gap: ${SP.xs}; }
   ${LPHONE} { gap: ${SP.xs}; }
 `;
+/** 도감 그림은 몸 둘레에 빈 자리가 넓다 — 칸은 작게 두고 그림을 키워 음수 여백으로 빈 자리만 밖으로 뺀다. */
 const CardSprite = styled.img`
-  width: 36px; height: 36px; image-rendering: pixelated;
-  ${lMedia.tablet}  { width: 28px; height: 28px; }
-  ${LPHONE} { width: 24px; height: 24px; }
+  width: 72px; height: 72px; margin: -12px -6px; image-rendering: pixelated; object-fit: contain; flex-shrink: 0;
+  ${lMedia.tablet}  { width: 56px; height: 56px; margin: -8px -6px; }
+  ${LPHONE} { width: 48px; height: 48px; margin: -8px -6px; }
+`;
+const ReadyBtn = styled.button`
+  ${btn('gold')}
+  ${pixelBold}
+  width: 100%; min-height: 44px; margin-top: ${SP.xs};
+  padding: ${SP.sm}; font-size: ${FONT.sm}; color: ${C.text};
+  ${focusRing}
 `;
 const CardFallback = styled.div`
   ${pixelBold}

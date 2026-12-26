@@ -4,8 +4,8 @@
     "pokemon": "포켓몬 데이터 로딩 중...",
     "map": "맵 배경 로딩 중...",
     "almostDone": "거의 다 됐어요!",
-    "mapDetail": "맵 배경 이미지를 불러오고 있습니다...",
-    "retryConfirm": "게임 데이터 로드에 실패했습니다. 다시 시도할까요?"
+    "mapDetail": "맵 배경 이미지를 불러오고 있어요...",
+    "retryConfirm": "게임 데이터 로드에 실패했어요. 다시 시도할까요?"
   },
   "common": {
     "close": "닫기",
@@ -26,39 +26,45 @@
     "off": "끔"
   },
   "alerts": {
-    "notEnoughMoney": "돈이 부족합니다!",
-    "notEnoughMoneyWithCost": "돈이 부족합니다! (필요: {cost}G)",
-    "notEnoughMoneyPicker": "돈이 부족합니다! (입장료: 20G)",
-    "notEnoughMoneyPokemon": "돈이 부족합니다! (포켓몬: {cost}G)",
-    "notEnoughMoneyReroll": "돈이 부족합니다! (리롤: {cost}G)",
-    "notEnoughMoneyRevive": "돈이 부족합니다! (필요: {cost}G)",
-    "notEnoughMoneyCandy": "돈이 부족합니다! (필요: {cost}G)",
-    "notEnoughMoneyExpCandy": "돈이 부족합니다! (필요: {cost}G)",
-    "notEnoughMoneyFusion": "돈이 부족합니다! (필요: {cost}G)",
-    "cannotPlaceHere": "여기에는 배치할 수 없습니다!",
-    "maxPokemon": "포켓몬은 최대 6마리까지만 배치할 수 있습니다!",
-    "cannotUseItem": "해당 아이템을 사용할 수 없는 대상입니다.",
-    "targetNotFound": "대상을 찾을 수 없습니다.",
-    "expCandyTargetInvalid": "가장 레벨이 낮은 포켓몬에게만 사용할 수 있습니다.",
-    "expCandyNotEnoughPokemon": "포켓몬이 부족하여 사용할 수 없습니다.",
-    "levelChanged": "레벨이 {from}에서 {to}로 변경되었습니다.",
+    "notEnoughMoney": "돈이 부족해요!",
+    "notEnoughMoneyWithCost": "돈이 부족해요! (필요: {cost}G)",
+    "notEnoughMoneyPicker": "돈이 부족해요! (입장료: 20G)",
+    "notEnoughMoneyPokemon": "돈이 부족해요! (포켓몬: {cost}G)",
+    "notEnoughMoneyReroll": "돈이 부족해요! (리롤: {cost}G)",
+    "notEnoughMoneyRevive": "돈이 부족해요! (필요: {cost}G)",
+    "notEnoughMoneyCandy": "돈이 부족해요! (필요: {cost}G)",
+    "notEnoughMoneyExpCandy": "돈이 부족해요! (필요: {cost}G)",
+    "notEnoughMoneyFusion": "돈이 부족해요! (필요: {cost}G)",
+    "cannotPlaceHere": "여기에는 배치할 수 없어요!",
+    "placeOnPath": "적이 지나는 길 위에는 놓을 수 없어요!",
+    "placeNearGate": "적이 나오는 곳과 거점에서 3칸 안에는 놓을 수 없어요!",
+    "placeOnObstacle": "나무나 바위, 물이 있는 칸이에요!",
+    "placeTaken": "다른 포켓몬이 있는 칸이에요!",
+    "placeInLine": "가로나 세로로 셋을 나란히 놓을 수 없어요. 한 칸 비켜 놓아 보세요.",
+    "startWithoutPokemon": "아직 포켓몬이 없어요.\n이대로 웨이브를 시작할까요?",
+    "maxPokemon": "포켓몬은 최대 6마리까지만 배치할 수 있어요!",
+    "cannotUseItem": "해당 아이템을 쓸 수 없는 대상이에요.",
+    "targetNotFound": "대상을 찾을 수 없어요.",
+    "expCandyTargetInvalid": "가장 레벨이 낮은 포켓몬에게만 사용할 수 있어요.",
+    "expCandyNotEnoughPokemon": "포켓몬이 부족하여 사용할 수 없어요.",
+    "levelChanged": "레벨이 {from}에서 {to}로 변경됐어요.",
     "evolutionSuccess": "진화 성공!",
-    "evolutionFailed": "이 포켓몬은 해당 아이템으로 진화할 수 없습니다.",
-    "fusionBaseInvalid": "이 포켓몬은 합체의 베이스가 될 수 없습니다.",
-    "fusionMaterialInvalid": "같은 포켓몬을 선택할 수 없습니다.",
-    "fusionPairInvalid": "이 두 포켓몬은 합체할 수 없습니다.",
+    "evolutionFailed": "이 포켓몬은 해당 아이템으로 진화할 수 없어요.",
+    "fusionBaseInvalid": "이 포켓몬은 합체의 베이스가 될 수 없어요.",
+    "fusionMaterialInvalid": "같은 포켓몬을 선택할 수 없어요.",
+    "fusionPairInvalid": "이 두 포켓몬은 합체할 수 없어요.",
     "fusionSuccess": "합체 성공!",
     "fusionFailed": "합체 실패!",
-    "confirmSell": "{name} (Lv.{level})을(를) {price}G에 판매하시겠습니까?",
-    "confirmFusion": "{base}와 {material}를 합체하시겠습니까?\n비용: {cost}G\n({material}는 소멸됩니다)",
-    "confirmReset": "정말 모든 데이터를 초기화하시겠습니까?",
+    "confirmSell": "Lv.{level} {name}을(를) {price}G에 팔까요?",
+    "confirmFusion": "{base}와 {material}를 합체할까요?\n비용: {cost}G\n({material}는 사라져요)",
+    "confirmReset": "모든 데이터를 지울까요? 되돌릴 수 없어요.",
     "fetchPokemonError": "포켓몬 {id} 정보 로딩 실패",
     "fetchMoveError": "기술 {name} 정보 로딩 실패",
     "fetchLearnableMovesError": "기술 학습 정보 로딩 실패",
-    "cannotFuseBase": "이 포켓몬은 합체의 베이스가 될 수 없습니다.",
-    "cannotSelectSamePokemon": "같은 포켓몬은 선택할 수 없습니다.",
-    "cannotFusePokemon": "이 조합으로는 합체할 수 없습니다.",
-    "skillLoadFailed": "스킬 정보를 불러오지 못했습니다. 다시 시도해주세요.",
+    "cannotFuseBase": "이 포켓몬은 합체의 베이스가 될 수 없어요.",
+    "cannotSelectSamePokemon": "같은 포켓몬은 선택할 수 없어요.",
+    "cannotFusePokemon": "이 조합으로는 합체할 수 없어요.",
+    "skillLoadFailed": "스킬 정보를 불러오지 못했어요. 다시 시도해주세요.",
     "saveFailed": "기록을 저장하지 못하고 있어요. 브라우저 저장 공간이 가득 찼거나 막혀 있을 수 있어요."
   },
   "nav": {
@@ -83,6 +89,7 @@
     "rotateDevice": "화면을 가로로 돌려주세요"
   },
   "mapSelector": {
+    "tip": "보통부터는 10웨이브 앞뒤가 고비예요. 첫 골드로 두세 마리를 먼저 놓고, 같은 타입 둘로 시너지부터 켜 보세요.",
     "title": "맵 선택",
     "filterAll": "전체",
     "easiest": "매우 쉬움",
@@ -95,26 +102,26 @@
     "diffMedium": "보통",
     "diffHard": "어려움",
     "diffExpert": "전문가",
-    "noMaps": "해당 난이도의 맵이 없습니다.",
+    "noMaps": "해당 난이도의 맵이 없어요.",
     "clickToSelect": "클릭하여 선택"
   },
   "work": {
     "milestoneTitle": "근무 마일스톤 달성!",
-    "milestoneDesc": "{name} 포켓몬이 {facility}에서 {waves}웨이브 동안 열심히 일했습니다! (현재 Lv.{tier})",
-    "milestoneNext": "계속 근무하면 {n}웨이브 뒤에 Lv.{nextTier}로 올라갑니다.",
-    "milestoneFinal": "최고 등급입니다. 이제부터는 웨이브 사이에 언제든 직접 옮기거나 팔 수 있어요.",
-    "milestoneResetWarn": "⚠ 회수하면 누적 근무 {waves}웨이브가 0으로 초기화됩니다. 다시 올리려면 처음부터 근무해야 해요.",
+    "milestoneDesc": "{name} 포켓몬이 {facility}에서 {waves}웨이브 동안 열심히 일했어요! (현재 Lv.{tier})",
+    "milestoneNext": "계속 근무하면 {n}웨이브 뒤에 Lv.{nextTier}로 올라가요.",
+    "milestoneFinal": "최고 등급이에요. 이제부터는 웨이브 사이에 언제든 직접 옮기거나 팔 수 있어요.",
+    "milestoneResetWarn": "⚠ 회수하면 누적 근무 {waves}웨이브가 0으로 초기화돼요. 다시 올리려면 처음부터 근무해야 해요.",
     "btnWithdraw": "회수하기 (근무 누적 초기화)",
     "btnContinue": "계속 근무하기",
     "facilityShop": "프렌들리숍",
     "facilityContest": "콘테스트 홀",
-    "freeWithdrawNote": "최고 등급 — 언제든 회수할 수 있습니다.",
+    "freeWithdrawNote": "최고 등급 — 언제든 회수할 수 있어요.",
     "lockedUntilFree": "자유 회수까지 {n}웨이브 (5·10웨이브 마일스톤에서도 회수 가능)",
-    "withdrawBetweenWaves": "회수는 웨이브 사이에만 가능합니다.",
+    "withdrawBetweenWaves": "회수는 웨이브 사이에만 가능해요.",
     "placeHint": "{name}을(를) 놓을 빈 칸을 클릭하세요.",
-    "placeOnEmpty": "회수 배치는 빈 칸에만 가능합니다(교환 불가).",
-    "errNotFound": "포켓몬을 찾을 수 없습니다.",
-    "errNoTile": "배치할 수 있는 빈 타일이 없습니다. 자리를 비운 뒤 해제해 주세요."
+    "placeOnEmpty": "회수 배치는 빈 칸에만 할 수 있어요(교환 불가).",
+    "errNotFound": "포켓몬을 찾을 수 없어요.",
+    "errNoTile": "배치할 수 있는 빈 타일이 없어요. 자리를 비운 뒤 해제해 주세요."
   },
   "facility": {
     "shop": "프렌들리숍",
@@ -131,9 +138,9 @@
     "badgeContestPrep": "준비 중",
     "badgeContest": "콘테스트 Lv.{n}",
     "contestPrepNote": "준비 중 — 콘테스트 입상까지 {n}웨이브. (출전 포켓몬은 공격·경험치 없음)",
-    "contestActiveNote": "누적 {waves}웨이브 출전 중 · 포켓몬 상점의 고레어 등장 확률을 끌어올립니다(Lv{tier}). 더 오래 둘수록↑(10·15웨이브).",
+    "contestActiveNote": "누적 {waves}웨이브 출전 중 · 포켓몬 상점의 고레어 등장 확률을 끌어올려요(Lv{tier}). 더 오래 둘수록↑(10·15웨이브).",
     "shopLockNote": "알바 중 — 상점 개점까지 {n}웨이브. (알바 포켓몬은 공격·경험치 없음)",
-    "shopGradeNote": "누적 알바 {waves}웨이브 · 더 오래 둘수록 등급↑(Lv2:10, Lv3:15웨이브). 산 도구는 보관함에 들어갑니다.",
+    "shopGradeNote": "누적 알바 {waves}웨이브 · 더 오래 둘수록 등급↑(Lv2:10, Lv3:15웨이브). 산 도구는 보관함에 들어가요.",
     "once": "1회",
     "equippedTitle": "이 포켓몬의 지닌 도구",
     "noneEquipped": "장착된 도구 없음",
@@ -141,13 +148,13 @@
     "withdraw": "회수",
     "inventoryTitle": "보관함",
     "inventoryWaveOnly": "(장착은 웨이브 사이에만)",
-    "inventoryEmpty": "보관함이 비어 있습니다. 프렌들리숍에서 도구를 구매하세요.",
+    "inventoryEmpty": "보관함이 비어 있어요. 프렌들리숍에서 도구를 구매하세요.",
     "swap": "교체",
     "equip": "장착",
     "manageItems": "도구 관리",
     "working": "근무 중",
-    "mItemsDisabledWave": "웨이브 사이에만 도구를 관리할 수 있습니다",
-    "mItemsDisabledWork": "근무 중인 포켓몬은 도구를 관리할 수 없습니다",
+    "mItemsDisabledWave": "웨이브 사이에만 도구를 관리할 수 있어요",
+    "mItemsDisabledWork": "근무 중인 포켓몬은 도구를 관리할 수 없어요",
     "teraInline": "테라스탈: {type}",
     "teraStabOn": "(자속 발동)",
     "teraDefConv": "(방어 변환)",
@@ -163,11 +170,11 @@
     "contestTileL1": "포켓몬을 콘테스트에 내보내면 상점에 고레어가 더 잘 나와요",
     "contestTileL2": "누적 5 / 10 / 15웨이브 → 확률 조금씩↑ (15웨이브부터 자유 회수)",
     "contestTileL3": "※ 출전 포켓몬은 공격·경험치를 받지 않아요",
-    "alertCannotMoveSwap": "근무 중인 포켓몬은 이동하거나 교환할 수 없습니다. (누적 15웨이브부터 자유)",
-    "alertCannotMove": "근무 중인 포켓몬은 이동할 수 없습니다. (누적 15웨이브부터 자유)",
-    "alertSellDuringWave": "웨이브 진행 중에는 판매할 수 없습니다.",
-    "alertCannotSell": "알바 또는 콘테스트 중인 포켓몬은 판매할 수 없습니다. (누적 15웨이브부터 자유)",
-    "alertCannotFuse": "근무 중인 포켓몬은 융합할 수 없습니다. (누적 15웨이브부터 자유)"
+    "alertCannotMoveSwap": "근무 중인 포켓몬은 이동하거나 교환할 수 없어요. (누적 15웨이브부터 자유)",
+    "alertCannotMove": "근무 중인 포켓몬은 이동할 수 없어요. (누적 15웨이브부터 자유)",
+    "alertSellDuringWave": "웨이브 진행 중에는 판매할 수 없어요.",
+    "alertCannotSell": "알바 또는 콘테스트 중인 포켓몬은 판매할 수 없어요. (누적 15웨이브부터 자유)",
+    "alertCannotFuse": "근무 중인 포켓몬은 융합할 수 없어요. (누적 15웨이브부터 자유)"
   },
   "heldItems": {
     "sitrus-berry": {
@@ -249,7 +256,7 @@
     "fusion": "합체",
     "fusionInfoBase": "합체할 베이스 포켓몬을 선택하세요 (큐레무, 네크로즈마, 버드렉스) | 비용: {cost}G",
     "fusionInfoMaterial": "합체할 재료 포켓몬을 선택하세요 | 비용: {cost}G",
-    "empty": "보유 중인 포켓몬이 없습니다.",
+    "empty": "보유 중인 포켓몬이 없어요.",
     "fainted": "기절",
     "level": "레벨",
     "hp": "HP",
@@ -272,7 +279,7 @@
     "costLevelChange": "{cost}G (Lv.{from} → {to})",
     "canEvolve": "진화 가능!",
     "cancelRefund": "취소 (환불)",
-    "evolveFailedRefund": "진화에 실패했습니다. {cost}G를 환불했습니다.",
+    "evolveFailedRefund": "진화에 실패했어요. {cost}G를 환불했어요.",
     "title": "상점",
     "currentMoney": " {money}G",
     "tabGeneral": "일반",
@@ -319,9 +326,9 @@
     "queue": "대기 중: {count}개"
   },
   "waveEnd": {
-    "megaStoneEffect": "{name}을 메가진화시킵니다",
+    "megaStoneEffect": "{name}을 메가진화시켜요",
     "maxMushroomName": "{name}의 다이버섯",
-    "maxMushroomEffect": "{name}을 거다이맥스시킵니다",
+    "maxMushroomEffect": "{name}을 거다이맥스시켜요",
     "targetTitle": "{name} 사용",
     "targetCandy": "레벨을 올릴 포켓몬을 선택하세요",
     "targetHeal": "체력을 회복할 포켓몬을 선택하세요",
@@ -329,29 +336,30 @@
     "fainted": "기절",
     "back": "뒤로 가기",
     "clearTitle": "웨이브 {wave} 클리어!",
-    "clearSubtitle": "보상을 선택하세요 (모든 포켓몬의 체력이 회복되었습니다)",
+    "clearSubtitle": "보상을 선택하세요 (모든 포켓몬의 체력이 회복됐어요)",
     "skip": "보상 건너뛰기",
     "candyName": "이상한 사탕",
     "candyDesc": "아군 1레벨 업",
     "reviveName": "기력의 조각",
     "reviveDesc": "기절한 아군 1마리를 50% HP로 부활",
     "megaStoneName": "{name}의 메가스톤",
-    "megaStoneDesc": "{name}을 메가진화시킵니다",
+    "megaStoneDesc": "{name}을 메가진화시켜요",
     "gigaMushroomName": "{name}의 다이버섯",
-    "gigaMushroomDesc": "{name}을 거다이맥스시킵니다",
-    "evolveTargetNotFound": "해당 아이템을 사용할 포켓몬이 필드에 없습니다!"
+    "gigaMushroomDesc": "{name}을 거다이맥스시켜요",
+    "evolveTargetNotFound": "해당 아이템을 사용할 포켓몬이 필드에 없어요!"
   },
   "waveClear": {
-    "title": "축하합니다!",
-    "subtitle": "웨이브 50을 클리어하셨습니다!",
-    "prompt": "게임을 계속 진행하시겠습니까?",
+    "endless": "60웨이브부터는 10웨이브마다 새 칭호를 받아요.",
+    "title": "축하해요!",
+    "subtitle": "웨이브 50을 클리어했어요!",
+    "prompt": "계속할까요?",
     "continue": "계속하기",
     "restart": "처음부터 시작"
   },
   "evoConfirm": {
     "title": "진화 확인",
-    "message": "<strong>{name}</strong>(이)가 진화할 수 있습니다!",
-    "messageSuffix": "(이)가 진화할 수 있습니다!",
+    "message": "<strong>{name}</strong>(이)가 진화할 수 있어요!",
+    "messageSuffix": "(이)가 진화할 수 있어요!",
     "evolveTo": "{name}",
     "methodLevel": "레벨 {level}",
     "methodItem": "아이템 필요",
@@ -387,11 +395,11 @@
     "bugSending": "전송 중...",
     "bugEmail": "답장 받을 메일 (선택)",
     "bugEmailPlaceholder": "고친 뒤 알림을 받고 싶으면 적어 주세요",
-    "bugEmailInvalid": "메일 주소 모양이 아닙니다",
-    "bugNotice": "만든 사람이 대학원생이라 확인과 수정이 늦을 수 있습니다. 메일을 남기시면 고친 뒤 알려 드립니다.",
-    "bugReportSuccess": "보냈습니다. 읽고 고치겠습니다.\n대학원생이라 답이 조금 늦을 수 있습니다.",
-    "bugReportSuccessEmail": "보냈습니다. 고치면 {email} 주소로 알려 드리겠습니다.\n대학원생이라 답이 조금 늦을 수 있습니다.",
-    "bugReportFail": "버그 제보 전송에 실패했습니다. 이메일(getosukuri@gmail.com)로 직접 제보해 주시면 감사하겠습니다.",
+    "bugEmailInvalid": "메일 주소 모양이 아니에요",
+    "bugNotice": "만든 사람이 대학원생이라 확인과 수정이 늦을 수 있어요. 메일을 남기면 고친 뒤 알려 드려요.",
+    "bugReportSuccess": "보냈어요. 읽고 고칠게요.\n대학원생이라 답이 조금 늦을 수 있어요.",
+    "bugReportSuccessEmail": "보냈어요. 고치면 {email} 주소로 알려 드릴게요.\n대학원생이라 답이 조금 늦을 수 있어요.",
+    "bugReportFail": "버그 제보 전송에 실패했어요. 이메일(getosukuri@gmail.com)로 직접 보내 주세요.",
     "dangerZone": "위험 구역"
   },
   "game": {
@@ -413,7 +421,7 @@
   "synergy": {
     "specialDesc": "{count}마리 · 스탯 {mult}배",
     "title": "현재 시너지",
-    "empty": "적용 중인 포켓몬이 없습니다.",
+    "empty": "적용 중인 포켓몬이 없어요.",
     "level": "(Lv.{level})",
     "genName": "{gen}세대",
     "typeDesc6": "6마리 이상 · 스탯 1.3배, 해당 타입 약점 데미지 0.5배",
@@ -437,8 +445,8 @@
     "confusion": "혼란"
   },
   "arena": {
-    "readyWait": "상대 배치 완료 대기중...",
-    "loadingPokemon": "포켓몬 정보를 불러오는 중입니다...",
+    "readyWait": "상대가 놓는 중...",
+    "loadingPokemon": "포켓몬 정보를 불러오는 중이에요...",
     "prepPhase": "준비",
     "revealPhase": "공개",
     "battlePhase": "전투",
@@ -469,35 +477,35 @@
   "mapData": {
     "easiest_straight": {
       "name": "초보자의 좁은 길",
-      "description": "직선 경로의 기본 맵. 화력 집중이 가능합니다."
+      "description": "직선 경로의 기본 맵. 화력을 모으기 좋아요."
     },
     "easy_loop": {
       "name": "성벽 순환로",
-      "description": "맵 외벽을 따라 도는 경로. 배치 공간이 제한됩니다."
+      "description": "맵 외벽을 따라 도는 경로. 배치 공간이 제한돼요."
     },
     "extreme_aggro_shortcut": {
       "name": "위험한 지름길",
-      "description": "길이 아주 깁니다. 가운데에 놓으면 같은 적을 여러 번 때릴 수 있습니다."
+      "description": "길이 아주 길어요. 가운데에 놓으면 같은 적을 여러 번 때릴 수 있어요."
     },
     "medium_multi_s": {
       "name": "구불구불 동굴",
-      "description": "경로가 길게 굽이쳐, 타워가 공격할 수 있는 시간이 깁니다."
+      "description": "경로가 길게 굽이쳐, 타워가 공격할 수 있는 시간이 길어요."
     },
     "medium_merge": {
       "name": "합류 지점",
-      "description": "두 경로가 중앙에서 합류합니다. 초반 방어가 중요합니다."
+      "description": "두 경로가 중앙에서 합류해요. 초반 방어가 중요해요."
     },
     "hard_straight_wide": {
       "name": "넓은 초원",
-      "description": "가운데의 넓은 길(폭 3칸)로 적이 지나갑니다. 한쪽에 몰아 놓으면 반대편 적에게 닿지 않습니다."
+      "description": "가운데의 넓은 길(폭 3칸)로 적이 지나가요. 한쪽에 몰아 놓으면 반대편 적에게 닿지 않아요."
     },
     "hard_dual_path": {
       "name": "분리된 설원",
-      "description": "두 경로가 완전히 분리되어, 양쪽을 따로 방어해야 합니다."
+      "description": "두 경로가 완전히 분리되어, 양쪽을 따로 방어해야 해요."
     },
     "extreme_central": {
       "name": "중앙 제단",
-      "description": "네 방향에서 적들이 생성되어 중앙으로 돌격합니다."
+      "description": "네 방향에서 적들이 생성되어 중앙으로 돌격해요."
     }
   },
   "items": {
@@ -670,7 +678,7 @@
     "myRankBadge": "#{rank}",
     "catAll": " 전체",
     "loading": "불러오는 중...",
-    "empty": "표시할 업적이 없습니다.",
+    "empty": "표시할 업적이 없어요.",
     "apPerCompletion": "{pts}AP / 달성",
     "tier": {
       "legendary": "전설",
@@ -679,10 +687,10 @@
       "silver": "실버",
       "bronze": "브론즈"
     },
-    "hiddenDesc": "숨겨진 업적입니다.",
+    "hiddenDesc": "숨겨진 업적이에요.",
     "apEarned": " {pts} AP 획득",
     "rankingLoading": "랭킹 불러오는 중...",
-    "rankingEmpty": "랭킹 데이터가 없습니다.",
+    "rankingEmpty": "랭킹 데이터가 없어요.",
     "rankingColRank": "순위",
     "rankingColTrainer": "트레이너",
     "rankingColCount": "달성 횟수",
@@ -691,6 +699,7 @@
     "rankingCountSuffix": "{count}회"
   },
   "rankings": {
+    "reference": "참고용 순위예요. 공식 대회 기록이 아니에요.",
     "title": " 랭킹",
     "mapLabel": "맵 선택:",
     "tabMap": "맵 기록",
@@ -700,7 +709,7 @@
     "tabHighestWave": " 최고 Wave",
     "myRank": "내 순위: {rank}위",
     "loading": "로딩 중...",
-    "empty": "아직 랭킹 데이터가 없습니다",
+    "empty": "아직 랭킹 데이터가 없어요",
     "colRank": "순위",
     "colPlayer": "플레이어",
     "colRating": "레이팅",
@@ -710,7 +719,7 @@
     "colAP": "AP",
     "rankSuffix": "#{rank}위",
     "waveSuffix": "Wave {wave}",
-    "quotaNotice": "지금은 서버 사용량 한도에 걸려 최신 랭킹을 불러올 수 없습니다. 마지막으로 받아둔 기록을 보여주는 중이며, 잠시 후 자동으로 복구됩니다."
+    "quotaNotice": "지금은 서버 사용량 한도에 걸려 최신 랭킹을 불러올 수 없어요. 마지막으로 받아둔 기록을 보여주는 중이며, 잠시 후 자동으로 복구돼요."
   },
   "hallOfFame": {
     "title": " 전당등록",
@@ -719,9 +728,9 @@
     "tabMine": " 내 기록",
     "mapAll": "전체 맵",
     "loading": " 로딩 중...",
-    "emptyClear": " 아직 클리어 기록이 없습니다.",
-    "emptyWave": " 아직 기록이 없습니다.",
-    "emptyMine": "아직 클리어 기록이 없습니다.\n웨이브 50을 클리어하면 이곳에 기록됩니다! ",
+    "emptyClear": " 아직 클리어 기록이 없어요.",
+    "emptyWave": " 아직 기록이 없어요.",
+    "emptyMine": "아직 클리어 기록이 없어요.\n웨이브 50을 클리어하면 이곳에 기록돼요! ",
     "colRank": "순위",
     "colPlayer": "플레이어",
     "colMap": "맵",
@@ -734,8 +743,8 @@
     "rankSuffix": "{rank}위",
     "minuteSecond": "{m}분 {s}초",
     "pokemonUsed": "사용한 포켓몬",
-    "quotaNotice": "지금은 서버 사용량 한도에 걸려 최신 기록을 불러올 수 없습니다. 잠시 후 자동으로 복구됩니다.",
-    "dataNotice": "맵당 클리어 시간 상위 10개 기록은 날짜에 관계없이 영구 보존됩니다. 11위 이하이면서 60일이 지난 기록은 자동으로 삭제될 수 있습니다."
+    "quotaNotice": "지금은 서버 사용량 한도에 걸려 최신 기록을 불러올 수 없어요. 잠시 후 자동으로 복구돼요.",
+    "dataNotice": "맵당 클리어 시간 상위 10개 기록은 날짜에 관계없이 영구 보존돼요. 11위 이하이면서 60일이 지난 기록은 자동으로 삭제될 수 있어요."
   },
   "login": {
     "defaultOfflineName": "플레이어",
@@ -748,17 +757,17 @@
     "guestEnter": "게스트로 입장",
     "guestEntering": "입장 중...",
     "cancel": "취소",
-    "noticeGuest": " 게스트도 랭킹·업적이 저장됩니다. 다른 브라우저·기기에선 이어할 수 없지만, 나중에 구글 로그인하면 이 브라우저의 업적·컬렉션·진행은 유지돼요 (이미 올라간 전당 기록은 제외)",
-    "noticeDefault": " Google 로그인 또는 게스트로 플레이할 수 있습니다",
+    "noticeGuest": " 게스트도 랭킹·업적이 저장돼요. 다른 브라우저·기기에선 이어할 수 없지만, 나중에 구글 로그인하면 이 브라우저의 업적·컬렉션·진행은 유지돼요 (이미 올라간 전당 기록은 제외)",
+    "noticeDefault": " Google 로그인 또는 게스트로 플레이할 수 있어요",
     "errEmpty": "닉네임을 입력해주세요",
-    "errLength": "닉네임은 2~12자 사이여야 합니다",
-    "errDefault": "로그인에 실패했습니다",
-    "errPopupClosed": "로그인 창이 닫혔습니다",
-    "errNetwork": "네트워크 에러가 발생했습니다",
-    "errCancelled": "로그인이 취소되었습니다",
-    "errNotAllowed": "허용되지 않은 로그인 방식입니다",
+    "errLength": "닉네임은 2~12자 사이여야 해요",
+    "errDefault": "로그인에 실패했어요",
+    "errPopupClosed": "로그인 창이 닫혔어요",
+    "errNetwork": "네트워크 에러가 발생했어요",
+    "errCancelled": "로그인이 취소됐어요",
+    "errNotAllowed": "허용되지 않은 로그인 방식이에요",
     "serverLimitedTitle": "⚠️ 무료 서버 한계 도달",
-    "serverLimitedDesc": "현재 무료 서버 사용량을 초과하여 로그인할 수 없습니다. 오늘은 싱글 플레이와 스토리 모드만 이용할 수 있습니다.",
+    "serverLimitedDesc": "현재 무료 서버 사용량을 초과하여 로그인할 수 없어요. 오늘은 싱글 플레이와 스토리 모드만 할 수 있어요.",
     "offlinePlay": "오프라인으로 플레이 (싱글·스토리·AI 대전)",
     "offlineHint": "로그인 없이 싱글 플레이와 스토리 모드를 즐길 수 있어요",
     "brandTagline": "지키는 자들의 전쟁",
@@ -782,11 +791,11 @@
   },
   "lobby": {
     "roomOf": "{name}의 방",
-    "errRoomLimit": "서버가 혼잡합니다. 잠시 후 다시 시도하거나 기존 방에 참가해주세요. (최대 동시 방 수 초과)",
+    "errRoomLimit": "서버가 붐벼요. 잠시 후 다시 시도하거나 기존 방에 참가해주세요. (최대 동시 방 수 초과)",
     "title": "유저 대전 로비",
     "back": "뒤로 가기",
     "createRoom": "방 만들기",
-    "emptyList": "생성된 방이 없습니다.",
+    "emptyList": "생성된 방이 없어요.",
     "map": "맵",
     "host": "방장",
     "join": "참가",
@@ -803,29 +812,29 @@
     "btnStart": "게임 시작",
     "checkingRejoin": "재접속 확인 중...",
     "rejoinTitle": "진행 중인 게임 발견",
-    "rejoinMsg": "'{name}' 방에 참여 중인 기록이 있습니다.\n이어서 플레이하시겠습니까?",
+    "rejoinMsg": "'{name}' 방에 참여 중인 기록이 있어요.\n이어서 할까요?",
     "rejoinYes": "예 (다시 참가)",
     "rejoinNo": "아니오 (방 나가기)",
     "confirmLeaveTitle": "방 나가기",
-    "confirmLeaveMsg": "정말로 방을 나가시겠습니까?",
-    "confirmLeaveHostMsg": "방장이 나가면 방이 닫히고, 함께 있던 플레이어도 로비로 돌아갑니다.",
+    "confirmLeaveMsg": "방을 나갈까요?",
+    "confirmLeaveHostMsg": "방장이 나가면 방이 닫히고, 함께 있던 플레이어도 로비로 돌아가요.",
     "btnCancel": "취소",
     "btnLeave": "나가기",
     "kickBtn": "강퇴",
     "kickConfirmTitle": "플레이어 강퇴",
-    "kickConfirmMsg": "{name}님을 방에서 강퇴하시겠습니까?",
+    "kickConfirmMsg": "{name}님을 방에서 강퇴할까요?",
     "kickConfirmYes": "강퇴",
     "kickConfirmNo": "취소",
-    "kicked": "방장에 의해 강퇴되었습니다.",
+    "kicked": "방장에 의해 강퇴됐어요.",
     "emptyHintCreate": "방을 직접 만들어보세요",
     "refresh": "방 목록 새로고침",
     "playersCount": "{cur} / {max} 플레이어",
     "emptySlot": "— 대기 중 —",
-    "needHumans": "유저 대전은 사람 2명 이상이 모여야 시작할 수 있습니다.",
-    "errAiNotAllowed": "유저 대전에는 AI를 추가할 수 없습니다. AI와 겨루려면 AI 대전을 이용해 주세요.",
-    "leaverNote": "게임 중에 나가면 그 자리는 AI가 이어받고, 나간 사람의 레이팅은 그 시점 순위로 정산됩니다.",
-    "roomClosed": "방장이 나가 방이 닫혔습니다.",
-    "settledAbandoned": "끝맺지 못한 지난 유저 대전의 레이팅이 정산되었습니다 ({delta})."
+    "needHumans": "유저 대전은 사람 2명 이상이 모여야 시작할 수 있어요.",
+    "errAiNotAllowed": "유저 대전에는 AI를 추가할 수 없어요. AI와 겨루려면 AI 대전을 이용해 주세요.",
+    "leaverNote": "게임 중에 나가면 그 자리는 AI가 이어받고, 나간 사람의 레이팅은 그 시점 순위로 정산돼요.",
+    "roomClosed": "방장이 나가 방이 닫혔어요.",
+    "settledAbandoned": "끝맺지 못한 지난 유저 대전의 레이팅이 정산됐어요 ({delta})."
   },
   "battle": {
     "roundLabel": "ROUND {round}",
@@ -839,9 +848,9 @@
     "finished": "전투 종료! 다음 라운드 준비 중...",
     "opponentTowers": "상대 타워 ({name})",
     "byeTitle": "휴식 턴!",
-    "byeSubtitle": "이번 라운드는 홀수 플레이어로 인해\n전투 없이 패스됩니다.\n다음 라운드를 준비하세요!",
+    "byeSubtitle": "이번 라운드는 홀수 플레이어로 인해\n전투 없이 패스돼요.\n다음 라운드를 준비하세요!",
     "byeBonus": " 휴식 보너스 +50G 지급",
-    "byeCountdown": "배틀이 끝나면 자동으로 다음 페이즈로 넘어갑니다",
+    "byeCountdown": "배틀이 끝나면 자동으로 다음 페이즈로 넘어가요",
     "summaryRound": "라운드 {round} · 전투 결과",
     "summaryTitle": " 배틀 요약",
     "summaryByeTurn": "휴식 턴",
@@ -867,6 +876,7 @@
     "myBenchCount": "📦 내 타워 벤치 ({count})",
     "placedCount": "🟢 배치됨: {count}",
     "allPlaced": "✅ 모두 배치 완료",
+    "ready": "준비 완료",
     "placementHint": "벤치에서 고르고 빈칸을 클릭하면 배치<br />놓은 포켓몬을 우클릭하면 회수",
     "placementHintTouch": "벤치에서 고르고 빈칸을 누르면 배치<br />놓은 포켓몬을 길게 누르면 회수",
     "prepTime": "준비 시간",
@@ -883,7 +893,7 @@
       "label": "싱글 플레이",
       "slide0": {
         "title": "포켓몬 타워 디펜스",
-        "desc": "포켓몬을 배치해 밀려오는 적을 막으세요!\n라이프가 0이 되기 전에 웨이브 50을 버텨야 합니다.",
+        "desc": "포켓몬을 배치해 밀려오는 적을 막으세요!\n라이프가 0이 되기 전에 웨이브 50을 버텨야 해요.",
         "d0": "라이프: 적이 끝까지 돌파하면 1씩 감소",
         "d1": "골드: 적을 쓰러뜨리거나 웨이브를 깨면 얻어요",
         "d2": "목표: 웨이브 50을 모두 클리어!"
@@ -891,7 +901,7 @@
       "slide1": {
         "title": "포켓몬 구매 & 배치",
         "desc": "하단 우측 버튼으로 포켓몬을 구매하고,\n초록색으로 표시되는 빈 칸을 클릭해 자유롭게 배치하세요. (길·입출구 근처는 불가)",
-        "d0": "진입 비용 20G + 등급 비용 차감 (최대 6마리), 웨이브 사이 자유 재배치·위치 교환",
+        "d0": "진입 비용 20G + 등급 비용 차감 (최대 6마리), 웨이브 사이 자유 재배치·위치 교환. 가로·세로로 셋을 나란히 놓을 수는 없어요",
         "d1": "💎 테라스탈 타일: 올라간 포켓몬의 타입이 변해 자속·방어 상성이 강화돼요",
         "d2": "🏪 프렌들리숍 / 🎀 콘테스트 홀: 포켓몬에게 알바를 시키면(공격·경험치 X) 누적 웨이브로 도구 상점·고레어 확률 해금"
       },
@@ -914,10 +924,10 @@
       "label": " 멀티 플레이",
       "slide0": {
         "title": "멀티 플레이 모드",
-        "desc": "최대 8인이 동시에 타워 디펜스를 진행하며\n서로 경쟁하는 배틀 모드입니다!",
+        "desc": "최대 8인이 동시에 타워 디펜스를 진행하며\n서로 경쟁하는 배틀 모드예요!",
         "d0": "AI 대전: 혼자서 AI 봇들과 바로 시작 (오프라인 가능)",
         "d1": "유저 대전: 방을 만들거나 참가해 사람끼리 겨루기",
-        "d2": "레이팅은 유저 대전에서만 변동됩니다"
+        "d2": "레이팅은 유저 대전에서만 변동돼요"
       },
       "slide1": {
         "title": "페이즈 흐름",
@@ -935,7 +945,7 @@
       },
       "slide3": {
         "title": "TFT 배틀 아레나",
-        "desc": "배틀 페이즈엔 포켓몬들이 6×6 보드 위에서\n스스로 이동하며 싸우는 실시간 전투입니다!",
+        "desc": "배틀 페이즈엔 포켓몬들이 6×6 보드 위에서\n스스로 이동하며 싸우는 실시간 전투예요!",
         "d0": "내 팀은 내 쪽 2개 열(MY ZONE)에 배치 · 상대는 반대편 2개 열",
         "d1": "배틀 전 준비 시간에 포켓몬 위치 재배치 가능",
         "d2": "타입 상성과 능력치가 그대로 적용돼요. 시너지를 맞출수록 유리해요"
@@ -952,21 +962,21 @@
       },
       "slide1": {
         "title": "윤가놈과 동료들",
-        "desc": "포대장 윤가놈과 포켓몬 동료들로 싸웁니다.\n챕터가 지날수록 함께할 동료가 늘어나요.",
+        "desc": "포대장 윤가놈과 포켓몬 동료들로 싸워요.\n챕터가 지날수록 함께할 동료가 늘어나요.",
         "d0": "지금까지 만난 동료들이 상점에 나와요",
         "d1": "시작·클리어 시 스토리 대화가 펼쳐짐",
         "d2": "스토리에서도 타입 · 세대 시너지가 켜져요"
       },
       "slide2": {
         "title": "체육관별 적 타입",
-        "desc": "각 체육관은 특정 타입 포켓몬이 폭주 중입니다.\n타입 상성을 미리 맞춰 대비하세요!",
+        "desc": "각 체육관은 특정 타입 포켓몬이 폭주 중이에요.\n타입 상성을 미리 맞춰 대비하세요!",
         "d0": "챕터 적 타입에 강한 포켓몬으로 구성",
         "d1": "약점을 찌르면 2배, 두 타입 모두 약점이면 4배",
         "d2": "보스는 그 체육관 에이스의 폭주 개체 — 매우 단단함"
       },
       "slide3": {
         "title": "진행 & 기본 규칙",
-        "desc": "챕터를 클리어하면 다음 챕터가 열립니다.\n배치·진화 등 기본 조작은 싱글 플레이와 같아요.",
+        "desc": "챕터를 클리어하면 다음 챕터가 열려요.\n배치·진화 등 기본 조작은 싱글 플레이와 같아요.",
         "d0": "이전 챕터를 클리어해야 다음 챕터 해금",
         "d1": "길·입출구 근처만 빼면 자유 배치, 테라스탈·프렌들리숍 타일 활용 (싱글과 동일)",
         "d2": "레벨업·진화·기술 습득으로 영웅을 강화"
@@ -975,15 +985,15 @@
   },
   "mainMenu": {
     "signOut": "로그아웃",
-    "signOutConfirm": "로그아웃 하시겠습니까?",
+    "signOutConfirm": "로그아웃할까요?",
     "gameMode": "게임 모드",
     "selectGameMode": "게임 모드 선택",
     "storyPlay": "스토리 모드",
     "storyPlayDesc": "사람이 사라진 성도지방",
     "singlePlay": "타워디펜스 싱글\u00a0플레이",
-    "singlePlayDesc": "혼자서 맵을 골라 웨이브를 막습니다",
+    "singlePlayDesc": "혼자서 맵을 골라 웨이브를 막아요",
     "pvePlay": "타워디펜스 X\u00a0TFT\u00a0PvE",
-    "pvePlayDesc": "이 기기 안에서 AI 봇들과 겨룹니다(오프라인 가능)",
+    "pvePlayDesc": "이 기기 안에서 AI 봇들과 겨뤄요(오프라인 가능)",
     "pvpPlay": "타워디펜스 X\u00a0TFT\u00a0PvP",
     "pvpPlayDesc": "사람끼리 레이팅전",
     "pvpPlayDescOffline": "로그인 후 이용",
@@ -1005,9 +1015,9 @@
     "gameTitle": "포켓몬 아이기스",
     "ratingLabel": "⭐ Rating: {rating}",
     "offlineBadge": "오프라인 모드",
-    "offlineBannerDesc": "싱글 플레이, 스토리, AI 대전을 할 수 있습니다. 유저 대전과 랭킹은 로그인하면 열립니다.",
-    "offlineMultiBlocked": "오프라인 모드에서는 유저 대전을 이용할 수 없습니다.\nAI 대전은 오프라인에서도 플레이할 수 있습니다.",
-    "offlineRankingBlocked": "오프라인 모드에서는 랭킹/전당을 이용할 수 없습니다.",
+    "offlineBannerDesc": "싱글 플레이, 스토리, AI 대전을 할 수 있어요. 유저 대전과 랭킹은 로그인하면 열려요.",
+    "offlineMultiBlocked": "오프라인 모드에서는 유저 대전을 이용할 수 없어요.\nAI 대전은 오프라인에서도 플레이할 수 있어요.",
+    "offlineRankingBlocked": "오프라인 모드에서는 랭킹/전당을 이용할 수 없어요.",
     "shop": "꾸미기",
     "shopDesc": "칭호와 이름표 테두리"
   },
@@ -1030,9 +1040,10 @@
     "tagSub": "대체 AI",
     "tagLeft": "이탈",
     "reward": "이번 판 보상",
-    "pveNote": "AI 대전 보상은 유저 대전의 {pct}%입니다."
+    "pveNote": "AI 대전 보상은 유저 대전의 {pct}%예요."
   },
   "gameLayout": {
+    "faintHint": "쓰러진 포켓몬은 상점의 「기력의 조각」으로 되살릴 수 있어요.",
     "navAchievements": "업적",
     "navHallOfFame": "전당등록",
     "navRankings": "랭킹",
@@ -1041,7 +1052,7 @@
     "navMainMenu": " 메인 메뉴",
     "loadingTitle": " 게임 준비 중...",
     "loadingDesc1": "모든 플레이어의 리소스 로딩이 완료될 때까지 기다려주세요.",
-    "loadingDesc2": "완료되면 동시에 1분 타이머가 시작됩니다.",
+    "loadingDesc2": "완료되면 동시에 1분 타이머가 시작돼요.",
     "vanishedTitle": "방이 사라졌어요",
     "vanishedRated": "순위가 정해진 뒤라 레이팅은 그대로 반영했어요.",
     "vanishedVoid": "승부가 나기 전이라 레이팅은 바뀌지 않아요.",
@@ -1067,10 +1078,10 @@
     "toastConsolation": "+{gold}G 위로금",
     "achUnlocked": "업적 달성",
     "achFirstTime": " (첫 달성!)",
-    "notEnoughMoneyPicker": "골드가 부족합니다!",
-    "leaveConfirmPve": "AI 대전을 그만두시겠습니까?\n이 판은 이어서 할 수 없으며, 결과 보상도 받을 수 없습니다.",
-    "leaveConfirmPvp": "게임에서 나가시겠습니까?\n나간 자리는 AI가 이어받으며 다시 들어올 수 없습니다. 레이팅은 지금 순위로 정산되며, 결과 보상은 받을 수 없습니다.",
-    "leaveConfirmPvpLast": "게임에서 나가시겠습니까?\n남은 유저가 없어 이 판은 여기서 끝납니다. 레이팅은 지금 순위로 정산되며, 결과 보상은 받을 수 없습니다."
+    "notEnoughMoneyPicker": "골드가 부족해요!",
+    "leaveConfirmPve": "AI 대전을 그만둘까요?\n이 판은 이어서 할 수 없고, 결과 보상도 받을 수 없어요.",
+    "leaveConfirmPvp": "게임에서 나갈까요?\n나간 자리는 AI가 이어받으며 다시 들어올 수 없어요. 레이팅은 지금 순위로 정산되며, 결과 보상은 받을 수 없어요.",
+    "leaveConfirmPvpLast": "게임에서 나갈까요?\n남은 유저가 없어 이 판은 여기서 끝나요. 레이팅은 지금 순위로 정산되며, 결과 보상은 받을 수 없어요."
   },
   "multiView": {
     "playerRank": "플레이어 순위",
@@ -1084,12 +1095,12 @@
   "resume": {
     "button": "이어하기",
     "info": "웨이브 {wave}까지 완료 · 라이프 {lives}",
-    "overwriteNote": "새 판에서 첫 웨이브를 넘기면 이 기록은 지워집니다."
+    "overwriteNote": "새 판에서 첫 웨이브를 넘기면 이 기록은 지워져요."
   },
   "storyUI": {
     "skip": "건너뛰기",
-    "unlockFirst": "게임을 시작하면 해금됩니다.",
-    "unlockAfter": "{n}장을 클리어하면 열립니다.",
+    "unlockFirst": "게임을 시작하면 해금돼요.",
+    "unlockAfter": "{n}장을 클리어하면 열려요.",
     "clearGrade": "클리어 등급",
     "highestWave": "최고 웨이브",
     "appearPokemon": "등장 포켓몬 (상점 우선)",
@@ -1479,19 +1490,19 @@
       },
       "multi_first_win": {
         "name": "첫 승리",
-        "desc": "유저 대전 첫 승리"
+        "desc": "유저 대전에서 처음으로 1위"
       },
       "multi_5wins": {
         "name": "승부사",
-        "desc": "유저 대전 5승"
+        "desc": "유저 대전 1위 5번"
       },
       "multi_20wins": {
         "name": "지배자",
-        "desc": "유저 대전 20승"
+        "desc": "유저 대전 1위 20번"
       },
       "multi_50wins": {
         "name": "최강자",
-        "desc": "유저 대전 50승"
+        "desc": "유저 대전 1위 50번"
       },
       "rating1000": {
         "name": "실버 등급",
@@ -1690,7 +1701,7 @@
       "enemyScale": "체력·공격 성장",
       "storyScale": "스토리 모드 성장 (장별 배율 0.4~0.7)",
       "diffMult": "난이도 배율 (체력·공격)",
-      "mergeMult": "합류 지점 배율 (체력·공격)",
+      "mergeMult": "동굴 / 합류 지점 배율 (체력·공격)",
       "boss": "보스 (체력 · 스탯)",
       "bossLife": "보스 통과 시 라이프",
       "enemyFoot": "W = 웨이브 번호. 보스는 3의 배수 웨이브에 일반 몹과 별개로 추가됩니다. 난이도 배율은 가장 쉬움부터 가장 어려움까지 차례입니다.",
@@ -1739,11 +1750,11 @@
     "equip": "끼우기",
     "unequip": "떼기",
     "using": "끼움",
-    "bought": "샀어요! 바로 끼웠습니다.",
+    "bought": "샀어요! 바로 끼웠어요.",
     "poorCoins": "코인이 모자라요.",
     "poorShards": "별조각이 모자라요.",
-    "earnHint": "코인은 싱글 웨이브·클리어와 멀티 결과로, 별조각은 클리어·멀티 상위권·업적으로 모입니다.",
-    "cosmeticOnly": "칭호와 테두리는 보이기만 합니다. 전투에는 영향이 없어요.",
+    "earnHint": "코인은 싱글 웨이브·클리어와 멀티 결과로, 별조각은 클리어·멀티 상위권·업적으로 모여요.",
+    "cosmeticOnly": "칭호와 테두리는 보이기만 해요. 전투에는 영향이 없어요.",
     "backupHint": "기기를 바꿔도 재화와 산 것이 따라오게 백업해 둘 수 있어요.",
     "backup": "지금 백업",
     "restore": "백업 불러오기",
@@ -1766,14 +1777,19 @@
       "tactician": "배치의 달인",
       "elite4": "사천왕",
       "champion": "챔피언",
-      "master": "포켓몬 마스터"
+      "master": "포켓몬 마스터",
+      "wave60": "밤을 새운 파수꾼",
+      "wave70": "무너지지 않는 벽",
+      "wave80": "끝을 모르는 자"
     }
   },
+    "waveTitleEarned": "칭호 「{name}」을(를) 받았어요. 꾸미기에서 달 수 있어요.",
+    "waveTitle": "{wave}웨이브를 막으면 받아요",
   "multiMode": {
-    "pvpOffline": "오프라인 모드에서는 유저 대전을 이용할 수 없습니다.\nAI 대전은 오프라인에서도 플레이할 수 있습니다.",
+    "pvpOffline": "오프라인 모드에서는 유저 대전을 이용할 수 없어요.\nAI 대전은 오프라인에서도 플레이할 수 있어요.",
     "pveSetupTitle": "AI 대전 준비",
     "aiCount": "AI 수",
-    "aiCountHint": "나를 포함해 {n}명이 겨룹니다.",
+    "aiCountHint": "나를 포함해 {n}명이 겨뤄요.",
     "aiDifficulty": "AI 난이도",
     "diff": {
       "easy": "쉬움",
@@ -1782,14 +1798,14 @@
       "mixed": "섞기"
     },
     "diffHint": {
-      "easy": "AI가 상점과 배치를 서툴게 합니다. 처음이라면 여기서 시작해 보세요.",
-      "medium": "게임을 아는 유저만큼 운영합니다.",
-      "hard": "캐리를 집중해 키우고, 상대 팀에 맞춰 진형을 짭니다.",
-      "mixed": "쉬움·보통·어려움 AI를 고루 섞습니다."
+      "easy": "AI가 상점과 배치를 서툴게 해요. 처음이라면 여기서 시작해 보세요.",
+      "medium": "게임을 아는 유저만큼 운영해요.",
+      "hard": "캐리를 집중해 키우고, 상대 팀에 맞춰 진형을 짜요.",
+      "mixed": "쉬움·보통·어려움 AI를 고루 섞어요."
     },
     "start": "게임 시작",
     "starting": "준비 중...",
-    "startFailed": "게임을 시작하지 못했습니다. 다시 시도해 주세요.",
-    "pveNote": "AI 대전은 레이팅에 반영되지 않으며, 코인·별조각 보상은 유저 대전의 {pct}%입니다."
+    "startFailed": "게임을 시작하지 못했어요. 다시 시도해 주세요.",
+    "pveNote": "AI 대전은 레이팅에 반영되지 않으며, 코인·별조각 보상은 유저 대전의 {pct}%예요."
   }
 }

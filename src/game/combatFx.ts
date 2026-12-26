@@ -51,7 +51,7 @@ interface Shot {
   tr: Trail; onArrive?: () => void; done?: boolean;
 }
 interface Corpse { sp: SpriteEntry; x: number; y: number; ux: number; uy: number; size: number; flip: boolean; t0: number; dur: number }
-interface Num { text: string; x: number; y: number; t0: number; dur: number; color: string; size: number }
+interface Num { key?: string; text: string; x: number; y: number; t0: number; dur: number; color: string; size: number }
 export interface ShotOpts { big?: boolean; scale?: number; dim?: boolean; drops?: boolean }
 export interface MotionOut { dx: number; dy: number; sx: number; sy: number; flash: number; white: boolean }
 
@@ -81,6 +81,8 @@ export const fxPalette = (type: string) => PAL[type] ?? PAL.normal;
 const MAX_PARTICLES = 520;
 const MAX_EFFECTS = 160;
 const MAX_NUMBERS = 24;
+/** 같은 대상의 숫자를 한데 묶는 시간(ms). */
+const NUMBER_MERGE_MS = 200;
 /** 같은 대상이 다시 하얗게 번쩍이기까지의 최소 간격 — 집중 사격에 스프라이트가 내내 하얗게 뜨지 않게. */
 const FLASH_GAP_MS = 260;
 const FLASH_WHITE_MS = 50;
@@ -486,13 +488,20 @@ export class CombatFx {
   showNumbers = true;
 
   /** 떠오르는 도트 숫자 — 톡 튀어나와 26px 떠오르고 마지막 200ms에 사라진다. 최대 24개. */
-  number(at: V, text: string, opts: { color?: string; size?: number } = {}) {
+  /** @param opts.key 맞는 쪽의 id — 같은 대상의 숫자가 0.2초 안에 이어지면 한 숫자에 더해 겹치지 않게 한다. */
+  number(at: V, text: string, opts: { color?: string; size?: number; key?: string } = {}) {
     if (!this.enabled || !this.showNumbers) return;
     const t = this.now();
+    const same = opts.key ? this.nums.find(n => n.key === opts.key && t - n.t0 < NUMBER_MERGE_MS) : undefined;
+    if (same) {
+      same.text = String(Number(same.text) + Number(text));
+      if ((opts.size ?? 16) > same.size) { same.size = opts.size!; same.color = opts.color ?? same.color; }
+      return;
+    }
     const seq = this.numSeq++;
     // 같은 대상에 연달아 꽂히는 숫자가 한 점에 겹치지 않게 번호로 좌우를 벌린다.
     const jx = ((seq * 37) % 21) - 10, jy = ((seq * 53) % 9) - 4;
-    this.nums.push({ text, x: at.x + jx, y: at.y + jy, t0: t, dur: 600 / Math.min(this.mScale, 1.6), color: opts.color ?? '#ffffff', size: opts.size ?? 16 });
+    this.nums.push({ key: opts.key, text, x: at.x + jx, y: at.y + jy, t0: t, dur: 600 / Math.min(this.mScale, 1.6), color: opts.color ?? '#ffffff', size: opts.size ?? 16 });
     if (this.nums.length > MAX_NUMBERS) this.nums.splice(0, this.nums.length - MAX_NUMBERS);
     this.busy(t + 700);
   }

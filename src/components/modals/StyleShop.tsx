@@ -27,7 +27,7 @@ import { useCosmetics } from '../../hooks/useCosmetics';
 import { cosmeticsService, BuyResult } from '../../services/CosmeticsService';
 import { databaseService } from '../../services/DatabaseService';
 import { authService } from '../../services/AuthService';
-import { TITLES, FRAMES } from '../../data/cosmetics';
+import { TITLES, WAVE_TITLES, FRAMES } from '../../data/cosmetics';
 import { C, FONT, SP, ICON } from '../../styles/tokens';
 import { btnThin, sunken, pixelText, pixelBold, focusRing } from '../../styles/pixel';
 import { media } from '../../utils/responsive.utils';
@@ -141,6 +141,17 @@ export const StyleShop: React.FC<StyleShopProps> = ({ onClose }) => {
                     {on ? <Using><Check size={ICON.sm} aria-hidden /> {t('cosmetics.using')}</Using>
                       : owned ? <ActBtn onClick={() => cosmeticsService.equipTitle(item.id)}>{t('cosmetics.equip')}</ActBtn>
                       : <ActBtn $buy disabled={wallet.coins < item.price} onClick={() => report(cosmeticsService.buyTitle(item.id))}>{t('cosmetics.buy')}</ActBtn>}
+                  </Row>
+                );
+              })}
+              {WAVE_TITLES.map(item => {
+                const on = mine.title === item.id;
+                return (
+                  <Row key={item.id} $on={on}>
+                    <ItemName>{t(`cosmetics.titles.${item.id}`)}</ItemName>
+                    {on ? <Using><Check size={ICON.sm} aria-hidden /> {t('cosmetics.using')}</Using>
+                      : mine.titles.includes(item.id) ? <ActBtn onClick={() => cosmeticsService.equipTitle(item.id)}>{t('cosmetics.equip')}</ActBtn>
+                      : <Price $c={C.textSub} $short><Lock size={ICON.sm} aria-hidden /> {t('cosmetics.waveTitle', { wave: item.wave })}</Price>}
                   </Row>
                 );
               })}

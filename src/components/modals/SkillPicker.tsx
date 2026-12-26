@@ -197,6 +197,13 @@ const Container = styled.div`
     transform: translate(-50%, -50%);
     max-height: 85vh;
   }
+  /* 폰 가로 — 웨이브 중에도 뜨는 창이라 판 가운데를 덮지 않게 왼쪽 정보 칸 위에 세운다. */
+  ${lMedia.compact} {
+    left: ${SP.xs}; top: 50%;
+    transform: translateY(-50%);
+    width: 240px;
+    max-height: 98vh; /* 아래 칸들의 여백을 줄여 두 기술과 단추가 한 화면에 들어온다 */
+  }
 `;
 
 /**
@@ -210,6 +217,7 @@ const Header = styled.div`
   background: ${C.panelSunk};
   border-bottom: ${SCALE}px solid ${C.ink};
   text-align: center;
+  ${lMedia.compact} { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 ${SP.sm}; margin-bottom: ${SP.xs}; padding: ${SP.xs}; }
 `;
 
 const Title = styled.h3`
@@ -217,6 +225,7 @@ const Title = styled.h3`
   font-size: ${FONT.md};
   margin: 0 0 ${SP.xs};
   color: ${C.purple};
+  ${lMedia.compact} { margin: 0; font-size: ${FONT.sm}; }
 `;
 
 const PokemonName = styled.div`
@@ -230,10 +239,12 @@ const Subtitle = styled.div`
   text-align: center;
   color: ${C.blue};
   margin-bottom: ${SP.md};
+  ${lMedia.compact} { display: none; }
 `;
 
 const SkillSection = styled.div`
   margin-bottom: ${SP.md};
+  ${lMedia.compact} { margin-bottom: ${SP.xs}; }
 `;
 
 /** uppercase eyebrow를 걷어낸 자리 — 파랑 라벨. */
@@ -242,6 +253,7 @@ const SectionLabel = styled.div`
   font-size: ${FONT.sm};
   color: ${C.blue};
   margin-bottom: ${SP.sm};
+  ${lMedia.compact} { margin-bottom: 0; }
 `;
 
 /** 새로 배우는 기술만 보라 창틀. 글로우 대신 창틀 색이 구분을 진다. */
@@ -249,6 +261,7 @@ const SkillCard = styled.div<{ $isNew: boolean }>`
   ${p => winThin(p.$isNew ? 'purple' : 'blue')}
   padding: ${SP.sm};
   margin-bottom: ${SP.sm};
+  ${lMedia.compact} { padding: ${SP.xs} ${SP.sm}; margin-bottom: ${SP.xs}; }
 `;
 
 const SkillName = styled.div`
@@ -257,6 +270,7 @@ const SkillName = styled.div`
   font-size: ${FONT.sm};
   color: ${C.text};
   margin-bottom: ${SP.sm};
+  ${lMedia.compact} { margin-bottom: 0; }
 `;
 
 const TypeTag = styled(TypeBadge)`
@@ -267,6 +281,7 @@ const SkillStats = styled.div`
   display: flex;
   gap: ${SP.md};
   margin-bottom: ${SP.sm};
+  ${lMedia.compact} { margin-bottom: 0; }
 `;
 
 const StatRow = styled.div`
@@ -316,6 +331,7 @@ const Arrow = styled.div`
   font-size: ${FONT.sm};
   color: ${C.blue};
   margin: ${SP.sm} 0;
+  ${lMedia.compact} { display: none; }
 `;
 
 const QueueInfo = styled.div`

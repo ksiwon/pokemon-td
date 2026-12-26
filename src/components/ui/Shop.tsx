@@ -2,7 +2,7 @@
 // [V9] embedded prop 추가: GameLayout 우측 패널에 인라인 렌더 지원
 //      embedded=true 시 플로팅 오버레이·접기 제거, 타겟 선택 오버레이는 유지
 
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useState, useMemo } from "react";
 import styled, { css } from "styled-components";
 import { useShallow } from "zustand/react/shallow";
 import { media, lMedia, isMobileOrTablet } from "../../utils/responsive.utils";
@@ -52,11 +52,11 @@ export const Shop: React.FC<Props> = ({ embedded = false }) => {
   const [itemMode,    setItemMode]    = useState<ItemMode>("none");
   // 진화 요청이 끝나기 전의 재클릭·취소를 막는다(통계·업적 중복 집계, 환불 이중 지급 방지).
   const [busy,        setBusy]        = useState(false);
-  const [activeTab,   setActiveTab]   = useState<ShopTab>("general");
+  const [tab,         setActiveTab]   = useState<ShopTab>("general");
+  const activeTab = isWaveActive ? "general" : tab;
   // 플로팅 모드에서만 접기/펼치기 사용
   const [isCollapsed, setIsCollapsed] = useState(() => !embedded && isMobileOrTablet());
 
-  useEffect(() => { if (isWaveActive) setActiveTab("general"); }, [isWaveActive]);
 
   // 현재 즉시 사용 가능한 진화 아이템 ID 집합
   const usableItemIds = useMemo(() => {
@@ -248,17 +248,16 @@ export const Shop: React.FC<Props> = ({ embedded = false }) => {
         <MoneyDisplay>{t("shop.currentMoney", { money })}</MoneyDisplay>
       )}
 
-      {!isWaveActive && (
-        <TabContainer $embedded={embedded}>
-          <TabButton $isActive={activeTab === "general"}   onClick={() => setActiveTab("general")}>
-            <Emoji glyph="🛒" size={14} /> {t("shop.tabGeneral")}
-          </TabButton>
-          <TabButton $isActive={activeTab === "evolution"} onClick={() => setActiveTab("evolution")}>
-            <Emoji glyph="✨" size={14} /> {t("shop.tabEvolution")}
-            {usableItemIds.size > 0 && <TabBadge>{usableItemIds.size}</TabBadge>}
-          </TabButton>
-        </TabContainer>
-      )}
+      {/* 웨이브 중에는 흐리게만 한다 — 사라지면 목록이 위로 올라가 누르려던 물건이 바뀐다. */}
+      <TabContainer $embedded={embedded}>
+        <TabButton $isActive={activeTab === "general"} disabled={isWaveActive} onClick={() => setActiveTab("general")}>
+          <Emoji glyph="🛒" size={14} /> {t("shop.tabGeneral")}
+        </TabButton>
+        <TabButton $isActive={activeTab === "evolution"} disabled={isWaveActive} onClick={() => setActiveTab("evolution")}>
+          <Emoji glyph="✨" size={14} /> {t("shop.tabEvolution")}
+          {usableItemIds.size > 0 && <TabBadge>{usableItemIds.size}</TabBadge>}
+        </TabButton>
+      </TabContainer>
 
       {activeTab === "general" && (
         <ItemsContainer>
