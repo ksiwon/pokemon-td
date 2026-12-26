@@ -14,6 +14,20 @@ service cloud.firestore {
       return request.query.limit <= 500;
     }
 
+    // ─── 문서의 모양 ─────────────────────────────────────────
+    // 게임이 쓰는 필드만 받는다. 갱신은 이번에 더하거나 바꾼 필드만 본다 — 옛 판이 남긴 필드가 있는 문서도 그대로 고칠 수 있다.
+    function onlyFields(allowed) {
+      return resource == null
+        ? request.resource.data.keys().hasOnly(allowed)
+        : request.resource.data.diff(resource.data).addedKeys()
+            .union(request.resource.data.diff(resource.data).changedKeys()).hasOnly(allowed);
+    }
+    // 없거나, 길이가 n 이하인 문자열.
+    function shortText(key, n) {
+      return !(key in request.resource.data)
+             || (request.resource.data[key] is string && request.resource.data[key].size() <= n);
+    }
+
     // ─── 유저 프로필 ─────────────────────────────────────
     // [SEC] rating은 클라이언트가 쓰지만(서버 권한 없음), 말도 안 되는 값(예: 9,999,999)으로
     //   PVP 리더보드를 도배하는 것을 상한으로 차단. 정상 ELO는 1000 기준 ±32/게임이라 5000이면 충분.
@@ -31,13 +45,17 @@ service cloud.firestore {
     function ratingStepOk(next, prev) {
       return next - prev <= 224 && prev - next <= 224;
     }
+    function profileShape() {
+      return onlyFields(['uid', 'email', 'displayName', 'photoURL', 'rating', 'createdAt', 'isGuest', 'lastLogin'])
+             && shortText('uid', 128) && shortText('email', 320) && shortText('displayName', 200) && shortText('photoURL', 2048);
+    }
     match /users/{userId} {
       allow get: if request.auth != null;
       allow list: if request.auth != null && listCapped();
-      allow create: if request.auth != null && request.auth.uid == userId
+      allow create: if request.auth != null && request.auth.uid == userId && profileShape()
                     && (!('rating' in request.resource.data)
                         || request.resource.data.rating == 1000);
-      allow update: if request.auth != null && request.auth.uid == userId
+      allow update: if request.auth != null && request.auth.uid == userId && profileShape()
                     && (!('rating' in request.resource.data)
                         || (ratingInRange(request.resource.data.rating)
                             && (('rating' in resource.data && resource.data.rating is number)
@@ -52,13 +70,15 @@ service cloud.firestore {
     //   남는 것: 문서 id 가 자동 생성이라 한 사람이 기록을 여러 장 쌓을 수 있다. id 를 `${uid}_${mapId}` 로
     //   고정하려면 클라이언트(DatabaseService.addHallOfFameEntry)가 먼저 바뀌어야 한다 — 2단계.
     function validHallOfFame(d) {
-      return d.wave is number && d.wave >= 0 && d.wave <= 100
+      return onlyFields(['userId', 'userName', 'mapId', 'mapName', 'wave', 'pokemonUsed', 'clearTime', 'timestamp'])
+             && d.wave is number && d.wave >= 0 && d.wave <= 100
              && d.clearTime is number && d.clearTime >= 180000
              && d.userName is string && d.userName.size() <= 100
              && d.mapName is string && d.mapName.size() <= 100
              && d.mapId is string && d.mapId.size() <= 64
              && (!('pokemonUsed' in d)
-                 || (d.pokemonUsed is list && d.pokemonUsed.size() <= 30));
+                 || (d.pokemonUsed is list && d.pokemonUsed.size() <= 30
+                     && (d.pokemonUsed.size() == 0 || d.pokemonUsed.join(',').size() <= 1500)));
     }
     match /hallOfFame/{entry} {
       allow get: if request.auth != null;
@@ -90,6 +110,7 @@ service cloud.firestore {
       allow create, update: if request.auth != null
                             && request.resource.data.userId == request.auth.uid
                             && entry.matches(request.auth.uid + '_.*')
+                            && onlyFields(['userId', 'userName', 'mapId', 'highestWave', 'timestamp', 'clearTime', 'rating'])
                             && (!('highestWave' in request.resource.data)
                                 || (request.resource.data.highestWave is number
                                     && request.resource.data.highestWave >= 0
@@ -112,6 +133,13 @@ service cloud.firestore {
     }
 
     // ─── 업적 ────────────────────────────────────────────
+    function achievementShape() {
+      return onlyFields(['userId', 'id', 'name', 'description', 'icon', 'condition', 'progress', 'target', 'unlocked', 'reward',
+                         'hidden', 'nameKey', 'descKey', 'i18nParams', 'i18nRefs', 'tier', 'pointsPerCompletion', 'completions',
+                         'totalPoints', 'category'])
+             && shortText('id', 100) && shortText('name', 300) && shortText('description', 1000) && shortText('icon', 100)
+             && shortText('condition', 300) && shortText('nameKey', 200) && shortText('descKey', 200);
+    }
     match /achievements/{docId} {
       // 문서가 없는 경우(resource == null)도 본인 UID 패턴이면 읽기 허용
       allow get: if request.auth != null
@@ -123,9 +151,12 @@ service cloud.firestore {
                   && resource.data.userId == request.auth.uid;
       allow create: if request.auth != null
                     && request.resource.data.userId == request.auth.uid
-                    && docId.matches(request.auth.uid + '_.*');
+                    && docId.matches(request.auth.uid + '_.*')
+                    && achievementShape();
       allow update: if request.auth != null
-                    && resource.data.userId == request.auth.uid;
+                    && resource.data.userId == request.auth.uid
+                    && request.resource.data.userId == request.auth.uid
+                    && achievementShape();
       allow delete: if false;
     }
 
@@ -134,9 +165,11 @@ service cloud.firestore {
     match /apRankings/{userId} {
       allow get: if request.auth != null;
       allow list: if request.auth != null && listCapped();
-      allow write: if request.auth != null
+      allow create, update: if request.auth != null
                    && request.auth.uid == userId
                    && request.resource.data.userId == request.auth.uid
+                   && onlyFields(['userId', 'userName', 'totalAP', 'achievementCount', 'updatedAt'])
+                   && shortText('userName', 200)
                    && (!('totalAP' in request.resource.data)
                        || (request.resource.data.totalAP is number
                            && request.resource.data.totalAP >= 0
@@ -157,6 +190,7 @@ service cloud.firestore {
       allow create, update: if request.auth != null
                    && request.auth.uid == userId
                    && request.resource.data.userId == request.auth.uid
+                   && onlyFields(['userId', 'wallet', 'coins', 'starShards', 'updatedAt', 'cards', 'quiz'])
                    && request.resource.data.wallet is string
                    && request.resource.data.wallet.size() <= 2000
                    && (!('cards' in request.resource.data)

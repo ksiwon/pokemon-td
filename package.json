@@ -46,6 +46,7 @@
     "sim:gold": "cross-env SIM_GOLD=1 vitest run --config vitest.sim.config.ts sim/tools/goldValue.sim.ts",
     "rules:gen": "node scripts/genDbRules.mjs",
     "rules:e2e": "firebase emulators:exec --only database --project demo-rulecheck \"npx vitest run --config vitest.e2e.config.ts\"",
+    "rules:firestore": "firebase emulators:exec --only firestore --project demo-rulecheck \"node scripts/firestoreRulesCheck.mjs\"",
     "rules:check": "firebase emulators:exec --only database --project demo-rulecheck \"node scripts/rulesCheck.mjs\"",
     "e2e:pve": "node scripts/pveSmoke.mjs",
     "data:stats": "node scripts/genPokemonStats.mjs"
