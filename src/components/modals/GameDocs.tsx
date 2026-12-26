@@ -55,7 +55,7 @@ export type DocsTab = TabId;
 const TABS: TabId[] = ['single', 'multi'];
 
 /** 최종 갱신일. 수치를 고치면 여기도 같이 올린다. */
-const UPDATED = '2026-12-25';
+const UPDATED = '2026-12-26';
 
 // ─── 내용 ────────────────────────────────────────────────────────────────────
 // 수치 출처: docs/BALANCE.md(밸런스 단일 출처 요약본)와 각 소스 파일.
@@ -103,7 +103,7 @@ const singleSections = (): Section[] => [
       { k: 'docs.single.enemyScale', v: '1.07 ^ (W−1)' },
       { k: 'docs.single.storyScale', v: '1.07 ^ (W−1)' },
       { k: 'docs.single.diffMult',   v: '0.4 / 0.55 / 0.7 / 0.85 / 0.85' },
-      { k: 'docs.single.mergeMult',  v: '0.55' },
+      { k: 'docs.single.mergeMult',  v: '0.6 / 0.55' },
       { k: 'docs.single.boss',       v: '×4 · ×2' },
       { k: 'docs.single.bossLife',   v: '−3' },
     ],

@@ -46,6 +46,24 @@ type PatchNote = {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    id: 'v3_8', version: 'v3.8', date: '2026-12-26',
+    items: [
+      { kind: 'added', key: 'crash' },
+      { kind: 'added', key: 'stage' },
+      { kind: 'changed', key: 'stars' },
+      { kind: 'changed', key: 'cave' },
+      { kind: 'changed', key: 'opening' },
+      { kind: 'changed', key: 'lifeOrb' },
+      { kind: 'added', key: 'titles' },
+      { kind: 'changed', key: 'board' },
+      { kind: 'changed', key: 'ui' },
+      { kind: 'added', key: 'ready' },
+      { kind: 'fixed', key: 'pvp' },
+      { kind: 'fixed', key: 'growth' },
+      { kind: 'changed', key: 'keep' },
+    ],
+  },
+  {
     id: 'v3_7', version: 'v3.7', date: '2026-12-25',
     items: [
       { kind: 'added',    key: 'resume' },

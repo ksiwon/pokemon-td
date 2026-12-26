@@ -20,8 +20,8 @@ import {
 } from '../../game/towerFactory';
 import { ModalOverlay, ModalPlainBox, ModalPlainHeader, ModalCloseBtn, MODAL_ACCENT } from '../shared/modal.styles';
 import { Emoji } from '../shared/Emoji';
-import { genderOf } from '../../data/genderRatio';
 import { TypeBadge } from '../shared/TypeBadge';
+import { genderOf } from '../../data/genderRatio';
 import { showToast } from '../shared/Toast';
 
 const REROLL_COST = 20;

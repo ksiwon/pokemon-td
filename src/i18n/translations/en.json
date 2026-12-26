@@ -1120,8 +1120,11 @@
     "next": "Next ▶",
     "begin": "Start ▶",
     "unlockNext": "Unlock Next Chapter ▶",
+    "backToFight": "Back to battle ▶",
+    "starRule": "3 stars with no lives lost, 2 stars with 15 or fewer lost",
     "finale": "Finale ▶",
     "tagline": "Reclaim Johto's 8 gyms with underdogs",
+    "fiction": "A fan-made story. Its characters and lines have nothing to do with any real person.",
     "worldTitle": "Johto, Where People Vanished",
     "worldSub": "The Captain's Johto Drift · Story Mode",
     "worldSubShort": "The Captain's Johto Drift"
@@ -1131,11 +1134,8 @@
     "approaching": "BOSS APPROACHING",
     "taunt": {
       "1": "Try to withstand my wind-cutting wings.",
-    "backToFight": "Back to battle ▶",
-    "starRule": "3 stars with no lives lost, 2 stars with 15 or fewer lost",
       "2": "Too slow. Care for a taste of my blades?",
       "3": "Mooo—— here comes the rollout!",
-    "fiction": "A fan-made story. Its characters and lines have nothing to do with any real person.",
       "4": "Kihihi... there's no escaping the shadows.",
       "5": "Fists and torrents — you dodge neither.",
       "6": "Graaah— steel does not break.",
@@ -1563,6 +1563,21 @@
       "changed": "Changed",
       "fixed": "Fixed"
     },
+    "v3_8": {
+      "crash": "In story chapters 3, 5 and 7, your new ally now jumps in during the wave 30 boss fight and joins you on the spot.",
+      "stage": "Story scenes now show both speakers, along with the clock, badges and feathers.",
+      "stars": "Story stars now depend on lives lost. Stars you already have are kept.",
+      "cave": "Winding Cave and Story chapter 4 are easier.",
+      "opening": "Enemies hit softer in the first two waves, and your first draw always has at least one solid Pokémon.",
+      "lifeOrb": "Life Orb recoil is down from 4% to 1%.",
+      "titles": "Reach wave 60, 70 or 80 to earn a title.",
+      "board": "In a crowd, only enemies near your base show HP bars, and damage numbers are grouped.",
+      "ui": "The game now says why a tile is blocked, shows an item button when you pick up a Pokémon, and uses its own confirm window.",
+      "ready": "In AI battles, press Ready to start as soon as you have placed your team.",
+      "pvp": "Refreshing during a player match no longer resets EXP, held items or sell values.",
+      "growth": "Very low stats now grow on level up, and gender ratios are correct.",
+      "keep": "Your achievements, records, story progress and settings are kept."
+    },
     "v3_7": {
       "resume": "Single and Story runs can be resumed. They are saved on this device after every wave.",
       "sfx": "Added battle sound effects, with their own volume in Settings.",
@@ -1765,6 +1780,8 @@
     "restoreYes": "Replace",
     "restoreNo": "Cancel",
     "restoreDone": "Backup loaded.",
+    "waveTitleEarned": "New title: {name}. Equip it in the Style Shop.",
+    "waveTitle": "Hold wave {wave} to earn",
     "titles": {
       "rookie": "Rookie Trainer",
       "bugcatcher": "Bug Catcher",
@@ -1783,8 +1800,6 @@
       "wave80": "One Without End"
     }
   },
-    "waveTitleEarned": "New title: {name}. Equip it in the Style Shop.",
-    "waveTitle": "Hold wave {wave} to earn",
   "multiMode": {
     "pvpOffline": "PvP is not available in offline mode.\nvs AI still works offline.",
     "pveSetupTitle": "vs AI Setup",

@@ -360,36 +360,11 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame, onRetry }) 
     if (defeatedRef.current) return;
     const gs = useGameStore.getState();
     if (gs.isWaveActive) return;
+    keepMatch(round, true);
     useGameStore.setState({ wave: round, isWaveActive: true, isPaused: false });
     WaveSystem.getInstance().startWave(round);
   };
 
-  /** 재접속 복원의 끝 — 동기화를 열고, 그 사이 보류해 둔 웨이브 시작을 처리한다. */
-  const finishRestore = () => {
-    syncReadyRef.current = true;
-    const latest = latestPhaseStateRef.current;
-    if (latest && latest.phase === "wave" && latest.round > 0 && !latest.myWaveCompleted) {
-      startMultiWave(latest.round);
-    }
-  };
-
-  // ─────────────────────────────────────────────────────────────
-  // Effects — V6/V8 멀티플레이어 로직 전체 보존 + BUG-FIX
-  // ─────────────────────────────────────────────────────────────
-
-  // ─── [FREE-TIER] RTDB 연결 참조 확보/반납 ──────────────────────
-  //   로비를 거치지 않고(게임 중 새로고침) 바로 이 화면으로 복귀하는 경로가 있어,
-  //   여기서도 초기화해야 serverTimeOffset이 잡히고 페이즈 타이머가 어긋나지 않는다.
-  //   화면을 떠날 때 참조를 반납하면 마지막 참조가 사라지는 시점에 동시 연결 슬롯이 회수된다.
-  useEffect(() => {
-    if (!isMultiplayer) return;
-    multiplayerService.initForMultiplayer();
-    return () => { multiplayerService.teardownMultiplayer(); };
-    keepMatch(round, true);
-  }, [isMultiplayer]);
-
-  // ─── 로딩 완료 리포트 ──────────────────────────────────────────
-  useEffect(() => {
   /** 돌아왔을 때 이어 붙일 사본을 이 기기에 남긴다(matchResume.ts). AI 대전은 새로고침을 넘지 못하니 남기지 않는다. */
   const keepMatch = (round: number, waveStart: boolean) => {
     if (!multiRoomId || !user || multiplayerService.isLocalMatch()) return;
@@ -413,6 +388,31 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame, onRetry }) 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [multiRoomId, user]);
 
+  /** 재접속 복원의 끝 — 동기화를 열고, 그 사이 보류해 둔 웨이브 시작을 처리한다. */
+  const finishRestore = () => {
+    syncReadyRef.current = true;
+    const latest = latestPhaseStateRef.current;
+    if (latest && latest.phase === "wave" && latest.round > 0 && !latest.myWaveCompleted) {
+      startMultiWave(latest.round);
+    }
+  };
+
+  // ─────────────────────────────────────────────────────────────
+  // Effects — V6/V8 멀티플레이어 로직 전체 보존 + BUG-FIX
+  // ─────────────────────────────────────────────────────────────
+
+  // ─── [FREE-TIER] RTDB 연결 참조 확보/반납 ──────────────────────
+  //   로비를 거치지 않고(게임 중 새로고침) 바로 이 화면으로 복귀하는 경로가 있어,
+  //   여기서도 초기화해야 serverTimeOffset이 잡히고 페이즈 타이머가 어긋나지 않는다.
+  //   화면을 떠날 때 참조를 반납하면 마지막 참조가 사라지는 시점에 동시 연결 슬롯이 회수된다.
+  useEffect(() => {
+    if (!isMultiplayer) return;
+    multiplayerService.initForMultiplayer();
+    return () => { multiplayerService.teardownMultiplayer(); };
+  }, [isMultiplayer]);
+
+  // ─── 로딩 완료 리포트 ──────────────────────────────────────────
+  useEffect(() => {
     if (!isMultiplayer || !multiRoomId || !user || loadingReportedRef.current) return;
     // [LEAK-FIX] RTDB onValue는 로컬 캐시가 있으면 콜백을 '동기'로 한 번 발화한다.
     //   그때는 아직 unsub 변수가 초기화되기 전이라 콜백 안에서 직접 부르면 TDZ ReferenceError다.
@@ -566,6 +566,9 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame, onRetry }) 
             //   여기서 패배 페널티가 뒤늦게(그러나 정확히 한 번) 들어온다.
             const pendGold  = restored.rewardLedger.gold  - restored.appliedReward.gold;
             const pendLives = restored.rewardLedger.lives - restored.appliedReward.lives;
+            const kept = loadMatch(multiRoomId, user.uid);
+            const replay = isWaveReplay(kept, restored);
+            const money = replay ? kept.money + restored.rewardLedger.gold - kept.appliedGold : restored.money + pendGold;
 
             useGameStore.setState({
               lives: Math.max(0, restored.lives + pendLives),
@@ -592,9 +595,6 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame, onRetry }) 
               // lives/money 와 appliedReward 를 한 트랜잭션으로. syncReadyRef 가 아직 false 라
               // 스토어 구독이 끼어들지 않으므로 이 쓰기 하나로 원자성이 보장된다.
               await multiplayerService.updatePlayerState(multiRoomId, user.uid, {
-            const kept = loadMatch(multiRoomId, user.uid);
-            const replay = isWaveReplay(kept, restored);
-            const money = replay ? kept.money + restored.rewardLedger.gold - kept.appliedGold : restored.money + pendGold;
                 lives: s.lives, money: s.money,
                 appliedReward: { ...appliedRewardRef.current },
               });
@@ -1027,6 +1027,12 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame, onRetry }) 
   const handleFinishRun = () => { runSaveService.clear(runKind); handleResetAndLeave(); };
 
   // ─── 스토리 챕터 클리어 처리 ─────────────────────────────────────────────
+  const [crashSeen, setCrashSeen] = useState(false);
+  const markCrashSeen = useCallback(() => setCrashSeen(true), []);
+  const storyStars = () => StoryProgressService.computeStars({
+    livesLost: Math.max(0, INITIAL_LIVES_SINGLE - useGameStore.getState().lives), totalLives: INITIAL_LIVES_SINGLE,
+    wavesCleared: storyTotalWaves ?? 30, targetWaves: storyTotalWaves ?? 30,
+  });
   const handleStoryClearComplete = useCallback(() => {
     if (!storyChapterId || storyChapterNumber === null) return;
     // 클리어 기록 저장
@@ -1064,6 +1070,7 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame, onRetry }) 
     //   같은 방에 leaveRoom을 부르는데, 둘이 동시에 나가면 같은 rooms/{id} 노드에 트랜잭션
     //   두 개가 붙는다. 한쪽이 방을 지우는 동안 다른 쪽이 재시도를 반복하면서 퇴장이
     //   늘어졌고, App 쪽은 그 await 뒤에 navigate 하므로 "메인 메뉴로"가 먹통으로 보였다.
+    if (isMultiplayer) clearMatch();
     onLeaveGame(); // leaveRoom → resetGame() → navigate (순서는 App.handleLeaveGame 주석 참고)
     // 스토리 모드일 때는 /story로 오버라이드
     if (isStoryMode) navigate('/story');
@@ -1085,12 +1092,6 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame, onRetry }) 
                 <Emoji glyph="❤️" size={16} /><HudVal $c="red">{lives}</HudVal>
               </HudTile>
               <HudTile title={t('hud.wave')} aria-label={t('hud.wave')}>
-  const [crashSeen, setCrashSeen] = useState(false);
-  const markCrashSeen = useCallback(() => setCrashSeen(true), []);
-  const storyStars = () => StoryProgressService.computeStars({
-    livesLost: Math.max(0, INITIAL_LIVES_SINGLE - useGameStore.getState().lives), totalLives: INITIAL_LIVES_SINGLE,
-    wavesCleared: storyTotalWaves ?? 30, targetWaves: storyTotalWaves ?? 30,
-  });
                 <Emoji glyph="🌊" size={16} />
                 <HudVal $c="blue">{wave}{!isMultiplayer && <Sub>/{storyTotalWaves ?? 50}</Sub>}</HudVal>
               </HudTile>
@@ -1098,7 +1099,6 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame, onRetry }) 
                 <Emoji glyph="🎒" size={16} /><HudVal $c="white">{towers.length}<Sub>/6</Sub></HudVal>
               </HudTile>
             </>
-    if (isMultiplayer) clearMatch();
   );
   const hudClock = (
           <>
@@ -1336,6 +1336,10 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame, onRetry }) 
         chapterNumber={isStoryMode ? storyChapterNumber : null}
         bossName={isStoryMode ? locationState.bossName : undefined}
       />
+      {isStoryMode && !crashSeen && (() => {
+        const ch = AEGIS_STORY_CHAPTERS.find(c => c.id === storyChapterId);
+        return ch?.crashDialogue ? <StoryCrash chapter={ch} onSeen={markCrashSeen} /> : null;
+      })()}
       <SynergyDetails />
       {/* ─── Modals 우선순위 시퀀스 제어 ─── */}
       {/* 1. 웨이브 보상 (최우선) */}
@@ -1355,6 +1359,8 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame, onRetry }) 
         return ch ? (
           <StoryEnding
             chapter={ch}
+            stars={storyStars()}
+            withCrash={!crashSeen && crashDue(ch.chapterNumber, useGameStore.getState().towers)}
             onComplete={handleStoryClearComplete}
           />
         ) : null;
@@ -1395,10 +1401,6 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame, onRetry }) 
             <ToastDetails>
               {battleResultToast.won ? (
                 <ToastLine $pos={true}>{t("gameLayout.toastGoldEarned", { gold: battleResultToast.goldDelta })}</ToastLine>
-      {isStoryMode && !crashSeen && (() => {
-        const ch = AEGIS_STORY_CHAPTERS.find(c => c.id === storyChapterId);
-        return ch?.crashDialogue ? <StoryCrash chapter={ch} onSeen={markCrashSeen} /> : null;
-      })()}
               ) : (
                 <>
                   <ToastLine $pos={false}>{t("gameLayout.toastLivesLost", { lives: battleResultToast.livesDelta })}</ToastLine>
@@ -1418,8 +1420,6 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame, onRetry }) 
 // Styled Components — docs/DESIGN.md 의 디자인 시스템을 따른다.
 // 값은 tokens.ts, 창틀·글자는 pixel.ts 에서만 가져온다.
 // ─────────────────────────────────────────────────────────────────
-            stars={storyStars()}
-            withCrash={!crashSeen && crashDue(ch.chapterNumber, useGameStore.getState().towers)}
 
 // ── 반응형 헬퍼 (가로화면 고정 게임 전용) → lMedia 사용 ──────────
 

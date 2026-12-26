@@ -14,6 +14,8 @@
 ### 📖 스토리 모드 (Story Mode)
 - **시나리오 기반 전개**: 포켓몬스터 세계관을 바탕으로 구성된 챕터와 스테이지 라인업
 - **몰입감 있는 연출**: 스테이지 진입 전후 타이핑 애니메이션이 적용된 시나리오 대사 출력
+- **난입 장면**: 3·5·7장의 30웨이브 보스전 도중 새 동료가 뛰어들어 함께 싸움
+- **별**: 잃은 라이프로 1~3개
 - **특별한 클리어 보상**: 스테이지 클리어에 따른 다음 진행 해금 및 특수 보상 제공
 
 ### 🎮 타워 디펜스 및 핵심 플레이
@@ -168,9 +170,13 @@ src/
 │   │   └── TFTBattleArena.tsx        # TFT 스타일 배틀 아레나 시뮬레이션
 │   ├── shared/
 │   │   ├── Emoji.tsx                 # 이모지 → lucide 아이콘 매핑 (색은 tokens.ts에서)
+│   │   ├── Confirm.tsx               # 확인 창 (askConfirm — window.confirm 대체)
 │   │   ├── Toast.tsx                 # 전역 토스트 (alert 대체)
 │   │   └── modal.styles.ts           # 공통 모달 스타일 (오버레이/창/헤더/푸터)
 │   ├── story/                        # 스토리 모드
+│   │   ├── dialogue.tsx              # 대사 상자와 무대(두 인물) — 오프닝·난입·엔딩 공용
+│   │   ├── StoryCrash.tsx            # 30웨이브 보스전 도중의 난입 장면 (3·5·7장)
+│   │   ├── StoryProp.tsx             # 시계·배지·깃털 도트
 │   │   ├── StoryEnding.tsx           # 스토리 스테이지 클리어/엔딩 연출
 │   │   ├── StoryOpening.tsx          # 스토리 오프닝 대사 (타이핑 효과)
 │   │   └── StorySelector.tsx         # 챕터 및 스테이지 선택 UI
@@ -195,6 +201,8 @@ src/
 │   ├── GameManager.ts       # 핵심 게임 루프 (적 이동, 타워 공격, 투사체, 웨이브 관리)
 │   ├── WaveSystem.ts        # 웨이브 적 스폰 시스템 (보스 포함)
 │   ├── arenaSim.ts          # PvP 아레나 전투 시뮬레이션 (본편/시뮬 공용)
+│   ├── pokemonDraw.ts       # 뽑기 세 장 고르기 (화면과 AI 공용)
+│   ├── storyCrash.ts        # 스토리 난입의 조건과 효과
 │   ├── balanceOverrides.ts  # 시뮬 튜너가 덮어쓰는 밸런스 노브
 │   └── towerFactory.ts      # 타워 생성·성장 재현 (본편/시뮬 공용 단일 출처)
 ├── hooks/
@@ -207,11 +215,12 @@ src/
 │       ├── en.json          # 영어 번역
 │       └── ko.json          # 한국어 번역
 ├── services/
-│   ├── AIPlayer.ts          # AI 봇 로직 (Easy/Normal/Hard 전략)
+│   ├── AIPlayer.ts          # AI 봇 로직 (Easy/Medium/Hard)
 │   ├── AchievementService.ts # 업적 이벤트 중앙 처리기
 │   ├── AuthService.ts       # Firebase Auth 래퍼 (Google/게스트) + 오프라인 모드 세션
 │   ├── DatabaseService.ts   # Firestore (리더보드, 전당 등록, 지갑 클라우드 백업)
 │   ├── MultiplayerService.ts # Firebase RTDB 기반 멀티플레이 동기화 (V7)
+│   ├── matchResume.ts       # 유저 대전 도중 새로고침 — 서버에 없는 값을 이 기기에서 되찾기
 │   ├── PvPBattleService.ts  # PvP 매치업 생성 및 배틀 결과 계산
 │   ├── QuotaGuard.ts        # Firebase 무료 쿼터 초과 감지 → 쓰기 차단
 │   ├── battleRewards.ts     # 멀티 배틀 정산 (승리/연승/연패 위로금) 단일 출처
@@ -373,6 +382,7 @@ npm run shots       # dev 서버를 돌며 주요 화면을 shots/ 에 캡처 (P
 ```bash
 firebase login
 firebase deploy --only database    # RTDB 규칙 (database.rules.json)
+npm run rules:firestore            # Firestore 규칙을 에뮬레이터로 먼저 시험 (JDK 필요)
 firebase deploy --only firestore   # Firestore 규칙 (firestore.rules) — 변경 시에만
 ```
 
