@@ -69,7 +69,7 @@ describe('적힌 효과 = 실제 효과 (싱글 엔진)', () => {
   it('지닌 도구', () => {
     const b = fight().dealt;
     near('생명의구슬(적이 치지 않을 때)', fight({ heldItem: 'life-orb' }, { attackCooldown: 1e9 }).dealt / b, 1.12);
-    rows.push(['생명의구슬(적이 치는 60초)', fight({ heldItem: 'life-orb' }).dealt / b, 1.12]); near('힘의머리띠', fight({ heldItem: 'muscle-band' }).dealt / b, 1.06);
+    const orbUnderFire = fight({ heldItem: 'life-orb' }).dealt / b; rows.push(['생명의구슬(적이 치는 60초)', orbUnderFire, 1.12]); expect(orbUnderFire, '맞는 자리에서도 도구를 낀 쪽이 손해가 아니다').toBeGreaterThanOrEqual(1); near('힘의머리띠', fight({ heldItem: 'muscle-band' }).dealt / b, 1.06);
     near('박식안경(물리엔 무효)', fight({ heldItem: 'wise-glasses' }).dealt / b, 1); near('달인의띠(상성 유리)', fight({ heldItem: 'expert-belt', equippedMoves: [move({ type: 'fighting' })] }).dealt / b, 2.2);
     near('초점렌즈', fight({ heldItem: 'scope-lens', speed: 290 }, {}, [], 600).dealt / fight({ speed: 290 }, {}, [], 600).dealt, (1 + 0.5 * (1 / 24 + 0.08)) / (1 + 0.5 / 24), 0.02);
     const big = { attack: 1e5 }; // 피해가 작으면 소수점 버림이 비율을 흔든다
@@ -77,7 +77,7 @@ describe('적힌 효과 = 실제 효과 (싱글 엔진)', () => {
     const heal = (heldItem?: string, x: any = {}) => fight({ ...hurt, heldItem, ...x }, still);
     near('조개껍질방울 흡혈 8%', (heal('shell-bell', { speed: 0 }).hp - 5e5) / heal('shell-bell', { speed: 0 }).dealt, 0.08, 0.05);
     near('먹다남은음식 초당 2%', (fight({ ...hurt, heldItem: 'leftovers' }, still, [], 20).hp - 5e5) / 1e6 / 20, 0.02, 0.05);
-    const orb = fight({ heldItem: 'life-orb', speed: 0 }, still, [], 21); near('생명의구슬 공격당 HP 4%', (1e6 - orb.hp) / 1e6 / 0.04, 11, 0.1);
+    const orb = fight({ heldItem: 'life-orb', speed: 0 }, still, [], 21); near('생명의구슬 공격당 HP 1%', (1e6 - orb.hp) / 1e6 / 0.01, 11, 0.1);
   });
   it('특성', () => {
     const b = fight(), long = (ability?: any) => fight({ speed: 290, ability }, {}, [], 600).dealt;

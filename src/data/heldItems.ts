@@ -26,7 +26,7 @@ export const HELD_ITEMS: HeldItemDef[] = [
   // ── Lv3: 피흡·고급 (비싸다) ──────────────────────────────────────
   { id: 'shell-bell',   name: '조개껍질방울', icon: '🐚', grade: 3, cost: 650, desc: '준 데미지의 8%만큼 HP 흡혈' },
   { id: 'leftovers',    name: '먹다남은음식', icon: '🍖', grade: 3, cost: 600, desc: '전투 중 매초 최대 HP 2% 회복' },
-  { id: 'life-orb',     name: '생명의구슬',   icon: '💉', grade: 3, cost: 900, desc: '전 기술 위력 ×1.12, 단 공격마다 최대 HP 4% 소모' },
+  { id: 'life-orb',     name: '생명의구슬',   icon: '💉', grade: 3, cost: 900, desc: '전 기술 위력 ×1.12, 단 공격마다 최대 HP 1% 소모' },
 ];
 
 export const getHeldItem = (id?: string): HeldItemDef | undefined =>
@@ -68,6 +68,6 @@ export function heldDamageMultiplier(
 export const heldCritBonus = (id?: string) => (id === 'scope-lens' ? 0.08 : 0);
 export const heldLifesteal = (id?: string) => (id === 'shell-bell' ? 0.08 : 0);
 /** 생명의구슬 공격당 HP 소모 비율(최대 HP 대비) */
-export const heldRecoilRatio = (id?: string) => (id === 'life-orb' ? 0.04 : 0);
+export const heldRecoilRatio = (id?: string) => (id === 'life-orb' ? 0.01 : 0);
 /** 먹다남은음식 초당 회복 비율(최대 HP 대비) */
 export const heldRegenPerSec = (id?: string) => (id === 'leftovers' ? 0.02 : 0);

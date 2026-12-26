@@ -13,8 +13,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { GameMove, Gender, PokemonAbility } from '../../types/game';
 import { abilityEffectText } from '../../utils/abilities';
 import { Rarity, RARITY_COLORS } from '../../data/evolution';
-import { facilityTilesOfMap } from '../../utils/facility.utils';
-import { rarityBoostFromWaves } from '../../data/heldItems';
+import { drawPokemonIds } from '../../game/pokemonDraw';
 import {
   pickUsableMove, toEquippedMove, pickRandomAbility,
   computePokemonCost, statTotalOf,
@@ -90,18 +89,7 @@ export const PokemonPicker: React.FC<{ onClose: () => void; storyHeroPool?: numb
         ids = shuffled.slice(0, 3);
       } else {
         // ── 일반 모드: 기존 랜덤 가중치 방식 ─────────────────────────────────
-        // 콘테스트 홀에 포켓몬을 내보냈으면 근무 누적 웨이브만큼 고레어 등장 확률을 끌어올린다.
-        const st = useGameStore.getState();
-        const contestTiles = facilityTilesOfMap(st.currentMap).contestTiles;
-        const scout = st.towers.find(t =>
-          contestTiles.some(s => s.x === Math.floor(t.position.x / 64) && s.y === Math.floor(t.position.y / 64)));
-        const boost = scout ? rarityBoostFromWaves(scout.shopWavesHeld ?? 0) : 0;
-        const [id1, id2, id3] = await Promise.all([
-          pokeAPI.getRandomPokemonIdWithRarity(boost),
-          pokeAPI.getRandomPokemonIdWithRarity(boost),
-          pokeAPI.getRandomPokemonIdWithRarity(boost),
-        ]);
-        ids = [id1, id2, id3];
+        ids = await drawPokemonIds();
       }
 
       const data = await Promise.all(ids.map(id => pokeAPI.getPokemon(id)));

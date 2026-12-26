@@ -23,6 +23,7 @@
 //     다시 시작해서, 서버에 있던 AI의 팀이 다음 업로드에 통째로 덮였다.
 //   새 게임의 AI는 서버 값이 초기값(500/50/보드 없음)이라 결과가 예전과 같다.
 
+import { levelGain } from '../game/towerFactory';
 import { multiplayerService } from './MultiplayerService';
 import { pokeAPI } from '../api/pokeapi';
 import {
@@ -46,7 +47,7 @@ const RARITY_SCORE: Record<PokemonRarity, number> = {
   Bronze: 1, Silver: 2, Gold: 3, Diamond: 4, Master: 5, Legend: 6,
 };
 
-// [BALANCE] 인간 구매가 공식(25 + BST/600×200 ≈ 25~265G)에 근접하게 인하.
+// [BALANCE] 사람의 구매가(towerFactory.computePokemonCost, 40~270G)에 가깝게 둔다.
 //   기존(50~800)은 AI만 최대 3배 비싸게 사서 hard AI조차 경제적으로 크게 불리했음.
 const RARITY_COST: Record<PokemonRarity, number> = {
   Bronze: 40, Silver: 80, Gold: 130, Diamond: 180, Master: 220, Legend: 260,
@@ -685,12 +686,12 @@ export class LegacyAIPlayer {
       if (t.isFainted || t.level >= 100) return t;
       // [BALANCE 2026-07-12] addXpToTower와 정확히 동일하게: 전 스탯 +5%, 속도 고정
       //   (기존: HP +10%·속도 +3%로 어긋나 있었음 — AI 탱킹 과대·속도 이점)
-      const hpIncrease    = Math.floor(t.maxHp          * 0.05);
-      const atkIncrease   = Math.floor(t.attack         * 0.05);
+      const hpIncrease    = levelGain(t.maxHp);
+      const atkIncrease   = levelGain(t.attack);
       // [BUG-2 FIX] specialAttack은 자체 값 기준으로 증가량 계산
-      const spAtkIncrease = Math.floor(t.specialAttack  * 0.05);
-      const defIncrease   = Math.floor(t.defense        * 0.05);
-      const spDefIncrease = Math.floor(t.specialDefense * 0.05);
+      const spAtkIncrease = levelGain(t.specialAttack);
+      const defIncrease   = levelGain(t.defense);
+      const spDefIncrease = levelGain(t.specialDefense);
       const spdIncrease   = 0; // 속도는 레벨업으로 변하지 않음 (플레이어와 동일)
       return {
         ...t,

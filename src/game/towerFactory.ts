@@ -14,9 +14,8 @@ import {
 import { rng } from '../utils/rng';
 import { BALANCE_OVERRIDES } from './balanceOverrides';
 
-/** 구매가 공식: 25 + BST/600×200 (약 25~265G). PokemonPicker와 AI 밸런스 기준. */
 /**
- * 구매가 곡선. 기본값 `269 × (BST/600)^1.5`.
+ * 구매가 곡선. 기본값 `269 × (BST/600)^1.5`, 최저 40G. PokemonPicker 와 AI 가 함께 쓴다.
  *
  * [밸런스] 구식 `25 + (BST/600)*200` 은 두 가지 문제가 있었다(sim:gold 측정).
  *   1. 고정비 25G가 약한 유닛에 비율상 더 무거웠다 → 스탯 1점당 가격이

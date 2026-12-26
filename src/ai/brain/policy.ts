@@ -30,7 +30,8 @@ import { getMapById, getBuildableTiles, getFacilityTiles, activeTeraTiles } from
 import {
   pickUsableMove, toEquippedMove, pickRandomAbility, computePokemonCost, statTotalOf,
 } from '../../game/towerFactory';
-import { HELD_ITEMS, shopTier, rarityBoostFromWaves } from '../../data/heldItems';
+import { HELD_ITEMS, shopTier } from '../../data/heldItems';
+import { drawPokemonIds } from '../../game/pokemonDraw';
 import { getFinalEvolutionId, canEvolveWithItem } from '../../data/evolution';
 import { EVOLUTION_ITEMS } from '../../data/evolutionItems';
 import { rng } from '../../utils/rng';
@@ -489,18 +490,7 @@ export async function finalBstOf(pokemonId: number): Promise<number> {
 }
 
 export async function drawCandidates(): Promise<Candidate[]> {
-  // PokemonPicker.loadChoices 재현: 콘테스트 홀 스카우트의 고레어 부스트 포함
-  const st = useGameStore.getState();
-  const contestTiles = getFacilityTiles(getMapById(st.currentMap)).contestTiles;
-  const scout = st.towers.find(tw =>
-    contestTiles.some(s => s.x === Math.floor(tw.position.x / T) && s.y === Math.floor(tw.position.y / T)));
-  const boost = scout ? rarityBoostFromWaves(scout.shopWavesHeld ?? 0) : 0;
-
-  const ids = await Promise.all([
-    pokeAPI.getRandomPokemonIdWithRarity(boost),
-    pokeAPI.getRandomPokemonIdWithRarity(boost),
-    pokeAPI.getRandomPokemonIdWithRarity(boost),
-  ]);
+  const ids = await drawPokemonIds(); // 화면의 뽑기와 같은 함수
   const data = await Promise.all(ids.map(id => pokeAPI.getPokemon(id)));
   return Promise.all(data.map(async p => {
     const st2 = statTotalOf(p);

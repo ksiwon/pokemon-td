@@ -3,6 +3,7 @@ import { useGameStore } from "../store/gameStore";
 import { Enemy, Position } from "../types/game";
 import { getMapById } from "../data/maps";
 import { pokeAPI } from "../api/pokeapi";
+import { multiplayerService } from "../services/MultiplayerService";
 import { BALANCE_OVERRIDES } from "./balanceOverrides";
 import { getEnemyBaseStats } from "./enemyStatTable";
 
@@ -25,7 +26,8 @@ const DIFFICULTY_MULTIPLIERS: Record<string, WaveMult> = {
 
 // 같은 등급 안에서 유난히 어려운 맵만 따로 낮춘다(체력·공격). 합류 지점은 두 갈래가 동시에 나와
 // 0.7 에서 봇 180판 승률이 1%였다 — 같은 등급의 지름길은 13%. 0.55 에서 8%. 표: docs/BALANCE.md §2
-const MAP_MULTIPLIERS: Record<string, number> = { medium_merge: 0.55 };
+// 구불구불 동굴도 0.7 에서 3%라 0.6(11~17%)으로 낮춰 지름길에 맞췄다.
+const MAP_MULTIPLIERS: Record<string, number> = { medium_merge: 0.55, medium_multi_s: 0.6 };
 
 // ─── 스토리 모드 챕터별 난이도 배율 ────────────────────────────────────────────
 // 30웨이브 기준. 같은 맵의 싱글보다 낮게 둔다 — 1장만 같다(사용자 확정 2026-12-25).
@@ -34,12 +36,16 @@ export const STORY_CHAPTER_MULTIPLIERS: Record<number, WaveMult> = {
   1: { hp: 0.40, attack: 0.40, reward: 1.0 }, // 싱글 0.4
   2: { hp: 0.50, attack: 0.50, reward: 1.0 }, // 0.55
   3: { hp: 0.60, attack: 0.60, reward: 1.0 }, // 0.7
-  4: { hp: 0.60, attack: 0.60, reward: 1.0 }, // 0.7
+  4: { hp: 0.40, attack: 0.40, reward: 1.0 }, // 0.6 (동굴) — 고스트 적에게 첫 기술(노말)이 거의 듣지 않아 배율보다 어렵다
   5: { hp: 0.50, attack: 0.50, reward: 1.0 }, // 0.55 (합류 지점)
   6: { hp: 0.70, attack: 0.70, reward: 1.0 }, // 0.85
   7: { hp: 0.70, attack: 0.70, reward: 1.0 }, // 0.85
   8: { hp: 0.70, attack: 0.70, reward: 1.0 }, // 0.85
 };
+
+// 첫 두 웨이브는 적의 공격만 덜 세게 한다(싱글·스토리). 한 마리로 시작하는 때라, 그대로면 비싸게 산 첫 포켓몬이
+// 첫 웨이브에 쓰러지는 일이 잦았다. 체력과 보상은 그대로다. 전후 비교: docs/BALANCE.md §2
+const OPENING_ATTACK = [0.5, 0.75];
 
 // 웨이브별 종족값 범위 (스폰 포켓몬 강도 조절)
 const WAVE_STAT_RANGES: Array<{ min: number; max: number }> = [
@@ -154,6 +160,8 @@ export class WaveSystem {
     if (ovrMult !== undefined && storyChapterNumber === null) {
       mult = { hp: ovrMult, attack: ovrMult, reward: mult.reward };
     }
+    const opening = multiplayerService.getCurrentRoomId() ? undefined : OPENING_ATTACK[wave - 1];
+    if (opening !== undefined) mult = { ...mult, attack: mult.attack * opening };
     const count = this.getEnemyCount(wave);
     const pathsToUse = map.paths as Position[][];
 
