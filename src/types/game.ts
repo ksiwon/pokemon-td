@@ -178,6 +178,8 @@ export interface Enemy {
    * (GameManager.inflictStatus — 얼음 타워 여럿이 보스를 내내 멈춰 세우던 문제).
    */
   ccImmune?: number;
+  /** 스토리 난입 장면이 붙잡아 둔 시간(초). 남아 있는 동안 걷지도 치지도 못한다(game/storyCrash.ts). */
+  stall?: number;
   livesTaken?: number;
 }
 

@@ -9,6 +9,8 @@ import { ResumeRun } from '../ui/ResumeRun';
 import type { SavedRun } from '../../services/RunSaveService';
 import { AEGIS_STORY_CHAPTERS, StoryChapter } from '../../data/storyChapters';
 import { Screen, ScreenBack, ScreenTitle, ScreenTopBar, SectionLabel, GEAR_CLEARANCE } from '../shared/screen';
+import { StarRating } from './StarRating';
+import { crashPool } from '../../game/storyCrash';
 import { SpritePortrait } from '../shared/scene';
 import {
   storyProgressService,
@@ -38,21 +40,6 @@ interface StorySelectorProps {
   onResume: (run: SavedRun) => void;
   onStart: (data: StoryStartData) => void;
 }
-
-// ─── Star rating component ────────────────────────────────────────────────────
-
-const StarRating: React.FC<{ stars: number; max?: number }> = ({
-  stars,
-  max = 3,
-}) => (
-  <StarRow>
-    {Array.from({ length: max }).map((_, i) => (
-      <Star key={i} $filled={i < stars}>
-        ★
-      </Star>
-    ))}
-  </StarRow>
-);
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
@@ -179,13 +166,14 @@ export const StorySelector: React.FC<StorySelectorProps> = ({ onStart, onResume 
                   <RecordVal>Wave {selectedProgress.bestWave}</RecordVal>
                 </RecordRow>
               )}
+              <StarRule>{t('storyUI.starRule')}</StarRule>
             </RecordBox>
           )}
 
           <Section>
             <SectionLabel>{t('storyUI.appearPokemon')}</SectionLabel>
             <SpriteRow>
-              {selected.heroPool.slice(0, 6).map((id) => (
+              {crashPool(selected.chapterNumber, selected.heroPool, !!selectedProgress?.cleared).slice(0, 6).map((id) => (
                 <HeroSprite
                   key={id}
                   src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`}
@@ -276,6 +264,7 @@ export const StorySelector: React.FC<StorySelectorProps> = ({ onStart, onResume 
       <MainLayout $visible={!showIntro}>
         {/* Chapter list */}
         <ChapterList>
+          <FictionNote>{t('storyUI.fiction')}</FictionNote>
           {AEGIS_STORY_CHAPTERS.map((ch, idx) => {
             const unlocked = storyProgressService.isChapterUnlocked(ch.chapterNumber);
             const cp: ChapterProgress = storyProgressService.getChapterProgress(ch.id);
@@ -639,16 +628,7 @@ const LockedText = styled.div`
   color: ${C.textDim};
 `;
 
-const StarRow = styled.div`
-  display: flex;
-  gap: 2px;
-`;
-
-const Star = styled.span<{ $filled: boolean }>`
-  font-size: ${ICON.md}px;
-  color: ${p => (p.$filled ? C.gold : C.divider)};
-  line-height: 1.3;
-`;
+const StarRule = styled.div`font-size: ${FONT.sm}; color: ${C.textDim}; margin-top: ${SP.xs};`;
 
 /** 좁은 화면에서 카드 아래에 접혀 들어가는 상세. */
 const InlineDetail = styled.div<{ $accent: string }>`
@@ -863,6 +843,8 @@ const EmptyText = styled.div`
   font-size: ${FONT.sm};
   color: ${C.textSub};
 `;
+
+const FictionNote = styled.p`margin: 0; font-size: ${FONT.sm}; color: ${C.textDim}; text-align: center;`;
 
 const EmptyHint = styled.div`
   font-size: ${FONT.sm};

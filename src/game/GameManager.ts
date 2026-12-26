@@ -363,6 +363,7 @@ export class GameManager {
 
     enemies.forEach(enemy => {
       if (enemy.statusEffect?.type === 'sleep' || enemy.statusEffect?.type === 'freeze') return;
+      if (enemy.stall) { enemyUpdates.set(enemy.id, { stall: enemy.stall > dt ? enemy.stall - dt : undefined }); return; }
 
       const speedMult = enemy.statusEffect?.type === 'paralysis' ? 0.5 : 1;
       let newPos = enemy.position;

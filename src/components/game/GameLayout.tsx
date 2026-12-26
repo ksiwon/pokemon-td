@@ -38,7 +38,7 @@ import { AchievementsPanel } from "../modals/Achievements";
 import { HallOfFame } from "../modals/HallOfFame";
 import { Rankings } from "../modals/Rankings";
 import { Settings } from "../modals/Settings";
-import { useGameStore } from "../../store/gameStore";
+import { useGameStore, INITIAL_LIVES_SINGLE } from "../../store/gameStore";
 import { useShallow } from "zustand/react/shallow";
 import { GameManager } from "../../game/GameManager";
 import { facilityTilesOfMap } from "../../utils/facility.utils";
@@ -54,10 +54,14 @@ import { WaveEndPicker } from "../modals/WaveEndPicker";
 import { Wave50ClearModal } from "../modals/Wave50ClearModal";
 import { RunResultModal } from "../modals/RunResultModal";
 import { StoryEnding } from "../story/StoryEnding";
+import { StoryCrash } from "../story/StoryCrash";
+import { crashDue, crashPool } from "../../game/storyCrash";
 import { BossCutIn } from "./BossCutIn";
 import { WaveBanner } from "./WaveBanner";
 import { useSteadyTowers } from "../../hooks/useSteadyTowers";
-import { storyProgressService } from "../../services/StoryProgressService";
+import { cosmeticsService } from "../../services/CosmeticsService";
+
+import { storyProgressService, StoryProgressService } from "../../services/StoryProgressService";
 import { achievementService } from "../../services/AchievementService";
 import { AEGIS_STORY_CHAPTERS } from "../../data/storyChapters";
 import { EvolutionConfirmModal } from "../modals/EvolutionConfirmModal";
@@ -171,8 +175,8 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame, onRetry }) 
     const progress = storyProgressService.getProgress();
     for (const ch of AEGIS_STORY_CHAPTERS) {
       if (ch.chapterNumber === storyChapterNumber) {
-        // 현재 플레이 중인 챕터 → 항상 포함
-        ch.heroPool.forEach(id => pool.add(id));
+        // 현재 플레이 중인 챕터 → 항상 포함. 보스전에 뛰어드는 동료는 한 번 만난 뒤부터.
+        crashPool(ch.chapterNumber, ch.heroPool, progress.chapterProgress[ch.id]?.cleared ?? false).forEach(id => pool.add(id));
       } else if (ch.chapterNumber < storyChapterNumber) {
         // 이전 챕터 → 클리어한 경우에만 포함
         const cleared = progress.chapterProgress[ch.id]?.cleared ?? false;
@@ -970,7 +974,7 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame, onRetry }) 
     // 클리어 기록 저장
     const totalW = storyTotalWaves ?? 30;
     storyProgressService.markCleared(storyChapterId, {
-      stars: 3, // 기본 3성 (향후 라이프 기반으로 개선 가능)
+      stars: storyStars(), // 이미 받은 별이 더 많으면 그쪽이 남는다
       bestWave: totalW,
     });
     // 챕터별 스토리 업적 달성
@@ -1023,6 +1027,12 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame, onRetry }) 
                 <Emoji glyph="❤️" size={16} /><HudVal $c="red">{lives}</HudVal>
               </HudTile>
               <HudTile title={t('hud.wave')} aria-label={t('hud.wave')}>
+  const [crashSeen, setCrashSeen] = useState(false);
+  const markCrashSeen = useCallback(() => setCrashSeen(true), []);
+  const storyStars = () => StoryProgressService.computeStars({
+    livesLost: Math.max(0, INITIAL_LIVES_SINGLE - useGameStore.getState().lives), totalLives: INITIAL_LIVES_SINGLE,
+    wavesCleared: storyTotalWaves ?? 30, targetWaves: storyTotalWaves ?? 30,
+  });
                 <Emoji glyph="🌊" size={16} />
                 <HudVal $c="blue">{wave}{!isMultiplayer && <Sub>/{storyTotalWaves ?? 50}</Sub>}</HudVal>
               </HudTile>
@@ -1326,6 +1336,10 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame, onRetry }) 
             <ToastDetails>
               {battleResultToast.won ? (
                 <ToastLine $pos={true}>{t("gameLayout.toastGoldEarned", { gold: battleResultToast.goldDelta })}</ToastLine>
+      {isStoryMode && !crashSeen && (() => {
+        const ch = AEGIS_STORY_CHAPTERS.find(c => c.id === storyChapterId);
+        return ch?.crashDialogue ? <StoryCrash chapter={ch} onSeen={markCrashSeen} /> : null;
+      })()}
               ) : (
                 <>
                   <ToastLine $pos={false}>{t("gameLayout.toastLivesLost", { lives: battleResultToast.livesDelta })}</ToastLine>
@@ -1345,6 +1359,8 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame, onRetry }) 
 // Styled Components — docs/DESIGN.md 의 디자인 시스템을 따른다.
 // 값은 tokens.ts, 창틀·글자는 pixel.ts 에서만 가져온다.
 // ─────────────────────────────────────────────────────────────────
+            stars={storyStars()}
+            withCrash={!crashSeen && crashDue(ch.chapterNumber, useGameStore.getState().towers)}
 
 // ── 반응형 헬퍼 (가로화면 고정 게임 전용) → lMedia 사용 ──────────
 

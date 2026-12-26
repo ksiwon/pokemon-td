@@ -858,7 +858,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   updateActiveSynergies: () => {
     const { towers, storyChapterNumber } = get();
     const activeTowers = towers.filter(t => !t.isFainted);
-    // 스토리 모드: 스트리머(에눈박놈) 파티 시너지 비활성화
+    // 스토리 모드: 이야기 인물 파티 시너지 비활성화
     const synergies = calculateActiveSynergies(activeTowers, storyChapterNumber !== null);
     set({ activeSynergies: synergies });
   },

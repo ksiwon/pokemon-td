@@ -24,7 +24,7 @@ const DEFAULT_PROGRESS: StoryProgress = {
   totalStars: 0,
 };
 
-class StoryProgressService {
+export class StoryProgressService {
   private progress: StoryProgress;
 
   constructor() {

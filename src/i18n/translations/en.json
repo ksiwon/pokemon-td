@@ -1120,8 +1120,11 @@
     "approaching": "BOSS APPROACHING",
     "taunt": {
       "1": "Try to withstand my wind-cutting wings.",
+    "backToFight": "Back to battle ▶",
+    "starRule": "3 stars with no lives lost, 2 stars with 15 or fewer lost",
       "2": "Too slow. Care for a taste of my blades?",
       "3": "Mooo—— here comes the rollout!",
+    "fiction": "A fan-made story. Its characters and lines have nothing to do with any real person.",
       "4": "Kihihi... there's no escaping the shadows.",
       "5": "Fists and torrents — you dodge neither.",
       "6": "Graaah— steel does not break.",
@@ -1140,7 +1143,7 @@
       "name": "Nunparty's Party"
     },
     "sejun": {
-      "name": "Park Sejun's Party"
+      "name": "Sejun's Party"
     },
     "etusha": {
       "name": "Etusha's Party"
