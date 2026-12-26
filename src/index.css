@@ -36,6 +36,9 @@ body {
   color: #ffffff;
   background: #232a3d;
   min-height: 100vh;
+  /* 한글은 띄어쓰기에서 접는다. 띄어쓰기 없는 긴 글이 칸을 넘칠 때만 가운데서 끊는다 */
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 
 /* 도트 에셋(스프라이트·맵·창틀)이 브라우저 보간으로 뭉개지지 않게 */

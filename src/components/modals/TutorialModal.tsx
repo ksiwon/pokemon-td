@@ -429,7 +429,7 @@ const SlideTitle = styled.h2`
 const SlideDesc = styled.p`
   font-size: ${FONT.sm}; color: ${C.textSub};
   margin: 0 0 ${SP.md}; white-space: pre-line;
-  word-break: keep-all;
+  word-break: keep-all; text-wrap: balance;
 
   ${lMedia.phoneSm} { margin: 0 0 ${SP.sm}; }
 `;

@@ -301,7 +301,7 @@ export const SPECIAL_SYNERGY_DEFS: SpecialSynergyDef[] = [
   {
     id: 'special:ash_world_champion',
     name: '지우 월챔 우승 팀',
-    icon: '🌍🏆',
+    icon: '🌍',
     pokemonIds: [
       25,               // Pikachu
       147, 148, 149,    // Dratini → Dragonair → Dragonite
