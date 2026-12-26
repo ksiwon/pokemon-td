@@ -15,6 +15,7 @@ import { calculateActiveSynergies } from '../utils/synergyManager';
 import { getMapById, getBuildableTiles } from '../data/maps';
 import { facilityTilesOfMap, isWorkLocked } from '../utils/facility.utils';
 import { rng } from '../utils/rng';
+import { levelGain } from '../game/towerFactory';
 import { BALANCE_OVERRIDES } from '../game/balanceOverrides';
 import { ACHIEVEMENTS } from '../data/achievements';
 import { newRunLog } from '../game/runLog';
@@ -551,11 +552,11 @@ export const useGameStore = create<GameStore>((set, get) => ({
         levelUps.push(currentLevel);
 
         // 레벨당 성장: 속도 제외 전 스탯 ×1.05(+5%). 속도는 고정.
-        const hpIncrease     = Math.floor(currentMaxHp * 0.05);
-        const atkIncrease    = Math.floor(currentAttack * 0.05);
-        const defIncrease    = Math.floor(currentDefense * 0.05);
-        const spAtkIncrease  = Math.floor(currentSpecialAttack * 0.05);
-        const spDefIncrease  = Math.floor(currentSpecialDefense * 0.05);
+        const hpIncrease     = levelGain(currentMaxHp);
+        const atkIncrease    = levelGain(currentAttack);
+        const defIncrease    = levelGain(currentDefense);
+        const spAtkIncrease  = levelGain(currentSpecialAttack);
+        const spDefIncrease  = levelGain(currentSpecialDefense);
 
         currentMaxHp           += hpIncrease;
         currentHp              += hpIncrease;

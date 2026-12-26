@@ -1652,7 +1652,7 @@ class MultiplayerService {
   async submitBattleResult(roomId: string, result: PvPBattleResult): Promise<void> {
     const gsRef = ref(rtdb, `gameStates/${roomId}`);
 
-    const { committed } = await runTransaction(gsRef, (gs: MultiplayerGameState | null) => {
+    await runTransaction(gsRef, (gs: MultiplayerGameState | null) => {
       if (!gs) return gs;
       const existing = (gs.battleResults || []).find(
         r => r.roundNumber === result.roundNumber
@@ -1748,14 +1748,6 @@ class MultiplayerService {
       };
     });
 
-    // [PVE-LOCAL] '멀티플레이 N승'·레이팅 업적은 사람과 겨뤄서 얻는 것 — AI 대전에서는 세지 않는다
-    //   (쉬움 AI 7명을 세워 놓고 승수를 쌓을 수 있게 된다).
-    if (committed && !isLocalRtdb()) {
-      const currentUser = authService.getCurrentUser();
-      if (currentUser && result.winnerId === currentUser.uid) {
-        achievementService.onMultiWin(currentUser.rating ?? 1000);
-      }
-    }
   }
 
   async checkAllBattlesComplete(roomId: string): Promise<boolean> {

@@ -10,6 +10,8 @@ import { C, FONT, SP, SCALE, ICON } from '../../styles/tokens';
 import { winThin, btn, sunken, pixelBold, shadowLg, focusRing } from '../../styles/pixel';
 import { ModalOverlay, MODAL_ACCENT, ModalPlainBox, ModalPlainHeader } from '../shared/modal.styles';
 import { walletService } from '../../services/WalletService';
+import { achievementService } from '../../services/AchievementService';
+import { authService } from '../../services/AuthService';
 import { multiplayerService } from '../../services/MultiplayerService';
 import { matchEndReward, PVE_REWARD_RATE } from '../../services/battleRewards';
 import { isAIPlayerId, seatName } from '../../utils/aiSeat';
@@ -84,7 +86,11 @@ export const MultiplayerGameOverModal = ({
     rewardGiven.current = true;
     // 방 단위로 한 번만 준다(matchRewardMemory.ts). 이미 받았으면 받은 액수만 다시 보여 준다.
     const { reward: r, fresh } = claimMatchReward(roomId, isPve, () => matchEndReward(myPlacement, isPve));
-    if (fresh) walletService.grantRewards(r);
+    if (fresh) {
+      walletService.grantRewards(r);
+      // 승수 업적은 판에서 1위로 끝냈을 때 한 번. AI 대전은 세지 않는다.
+      if (!isPve && myPlacement === 1) achievementService.onMultiWin(authService.getCurrentUser()?.rating ?? 1000);
+    }
     setReward(r);
   }, [myPlacement, isPve, roomId]);
 

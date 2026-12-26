@@ -21,7 +21,7 @@ import { win, winThin, pixelText, pixelBold } from '../../styles/pixel';
 import {
   COLS, ROWS, CELL, TICK_MS, FPS,
   mulberry32, Unit, FloatTxt, L_POS, R_POS,
-  buildUnits, simulateTick, sortTeamDeterministic, ArenaAttackEvent,
+  buildUnits, simulateTick, arenaWinner, sortTeamDeterministic, ArenaAttackEvent,
 } from '../../game/arenaSim';
 import { PixelSurface } from '../../game/render/pixel';
 import { paintArenaFloor } from '../../game/render/arenaFloor';
@@ -463,14 +463,16 @@ export const TFTBattleArena: React.FC<TFTBattleArenaProps> = ({
         if (loopRef.current) { clearInterval(loopRef.current); loopRef.current = null; }
         setBattleState('done');
         const alive = (u: Unit) => !u.fainted && u.hp > 0 && u.x >= 0;
-        const myWon = current.some(u => u.team === 'my' && alive(u));
+        const myAlive = current.filter(u => u.team === 'my' && alive(u)).length;
+        const oppAlive = current.filter(u => u.team === 'opp' && alive(u)).length;
+        const [p1Alive, p2Alive] = myPosition === 'L' ? [myAlive, oppAlive] : [oppAlive, myAlive];
+        const winner = arenaWinner(p1Alive, p2Alive, battleSeed ?? 0);
+        const myWon = (winner === 'player1') === (myPosition === 'L');
         setWinnerText(myWon ? t('battle.winMsg') : t('battle.loseMsg', { name: opponentName }));
         if (!resultReportedRef.current) {
           resultReportedRef.current = true;
-          const p1Alive = current.filter(u => ((myPosition === 'L' && u.team === 'my') || (myPosition === 'R' && u.team === 'opp')) && alive(u)).length;
-          const p2Alive = current.filter(u => ((myPosition === 'R' && u.team === 'my') || (myPosition === 'L' && u.team === 'opp')) && alive(u)).length;
           // [FIX-JITTER-1] ref를 통해 호출 — dependency에서 제거해 interval 재시작 방지
-          onBattleCompleteRef.current?.({ winner: p1Alive > 0 ? 'player1' : 'player2', player1Remaining: p1Alive, player2Remaining: p2Alive });
+          onBattleCompleteRef.current?.({ winner, player1Remaining: p1Alive, player2Remaining: p2Alive });
         }
       }
     };

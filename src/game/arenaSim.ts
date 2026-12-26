@@ -422,6 +422,10 @@ export function buildUnits(
   return units;
 }
 
+/** 배틀의 승자. 같은 순간에 양쪽이 모두 쓰러졌으면 두 화면이 함께 가진 시드로 가른다. */
+export const arenaWinner = (p1Alive: number, p2Alive: number, seed: number): 'player1' | 'player2' =>
+  p1Alive > 0 || p2Alive > 0 ? (p1Alive > 0 ? 'player1' : 'player2') : (seed & 1 ? 'player1' : 'player2');
+
 export function simulateTick(
   units: Unit[],
   myPosition: 'L' | 'R',

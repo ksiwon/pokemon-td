@@ -68,6 +68,7 @@ import { EvolutionConfirmModal } from "../modals/EvolutionConfirmModal";
 import { WorkMilestoneModal } from "../modals/WorkMilestoneModal";
 
 import { runSaveService } from "../../services/RunSaveService";
+import { clearMatch, fillLocalFields, isWaveReplay, loadMatch, saveMatch } from "../../services/matchResume";
 import { authService } from "../../services/AuthService";
 import { PlayerGameState, GamePhase } from "../../types/multiplayer";
 import { aiPlayerManager } from "../../services/AIPlayer";
@@ -75,6 +76,7 @@ import { syncAIHosting, noHumanLeft, notePresence, takeForfeits, resetPresenceTr
 import { onRtdbConnected } from "../../config/firebase";
 import { isAIPlayerId } from "../../utils/aiSeat";
 import { buildTowerDetails } from "../../game/towerFactory";
+import type { GamePokemon } from "../../types/game";
 import { fromWireAbility } from "../../utils/abilities";
 import { lMedia } from "../../utils/responsive.utils";
 import { C, FONT, SP, SCALE, ICON } from "../../styles/tokens";
@@ -358,10 +360,34 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame, onRetry }) 
     if (!isMultiplayer) return;
     multiplayerService.initForMultiplayer();
     return () => { multiplayerService.teardownMultiplayer(); };
+    keepMatch(round, true);
   }, [isMultiplayer]);
 
   // ─── 로딩 완료 리포트 ──────────────────────────────────────────
   useEffect(() => {
+  /** 돌아왔을 때 이어 붙일 사본을 이 기기에 남긴다(matchResume.ts). AI 대전은 새로고침을 넘지 못하니 남기지 않는다. */
+  const keepMatch = (round: number, waveStart: boolean) => {
+    if (!multiRoomId || !user || multiplayerService.isLocalMatch()) return;
+    const s = useGameStore.getState();
+    saveMatch({
+      roomId: multiRoomId, uid: user.uid, round, waveStart,
+      money: s.money, appliedGold: appliedRewardRef.current.gold, towers: s.towers, heldItems: s.heldItemInventory,
+    });
+  };
+  /** 웨이브 사이에는 팀이나 도구가 바뀔 때마다 새로 적는다. */
+  useEffect(() => {
+    if (!multiRoomId || !user) return;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const off = useGameStore.subscribe((s, prev) => {
+      if (!syncReadyRef.current || defeatedRef.current || s.isWaveActive) return;
+      if (s.towers === prev.towers && s.heldItemInventory === prev.heldItemInventory && !prev.isWaveActive) return;
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => { timer = null; if (!useGameStore.getState().isWaveActive) keepMatch(useGameStore.getState().wave, false); }, 200);
+    });
+    return () => { off(); if (timer) clearTimeout(timer); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [multiRoomId, user]);
+
     if (!isMultiplayer || !multiRoomId || !user || loadingReportedRef.current) return;
     // [LEAK-FIX] RTDB onValue는 로컬 캐시가 있으면 콜백을 '동기'로 한 번 발화한다.
     //   그때는 아직 unsub 변수가 초기화되기 전이라 콜백 안에서 직접 부르면 TDZ ReferenceError다.
@@ -484,7 +510,7 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame, onRetry }) 
   useEffect(() => {
     if (!phaseEndTime) { setMultiCountdown(null); return; }
     const tick = () =>
-      setMultiCountdown(Math.max(0, Math.round((phaseEndTime - Date.now()) / 1000)));
+      setMultiCountdown(Math.max(0, Math.round((phaseEndTime - Date.now() - multiplayerService.getServerTimeOffset()) / 1000)));
     tick();
     const id = setInterval(tick, 500);
     return () => clearInterval(id);
@@ -518,7 +544,8 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame, onRetry }) 
 
             useGameStore.setState({
               lives: Math.max(0, restored.lives + pendLives),
-              money: restored.money + pendGold,
+              money,
+              ...(kept ? { heldItemInventory: kept.heldItems ?? [] } : {}),
               wave:  restored.wave,
               gameSpeed: 3,
               // [FIX-REJOIN-RACE] isWaveActive 는 여기서 쓰지 않는다. 복원 전에는 웨이브를 시작하지 않으므로
@@ -534,20 +561,23 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame, onRetry }) 
             lastAppliedRoundRef.current    = restored.currentRound;
             lastAppliedByeRoundRef.current = restored.currentRound;
 
-            if (pendGold !== 0 || pendLives !== 0) {
+            if (pendGold !== 0 || pendLives !== 0 || money !== restored.money) {
               console.log(`[GameLayout] 미적용 PvP 보상 정산: gold ${pendGold}, lives ${pendLives}`);
               const s = useGameStore.getState();
               // lives/money 와 appliedReward 를 한 트랜잭션으로. syncReadyRef 가 아직 false 라
               // 스토어 구독이 끼어들지 않으므로 이 쓰기 하나로 원자성이 보장된다.
               await multiplayerService.updatePlayerState(multiRoomId, user.uid, {
+            const kept = loadMatch(multiRoomId, user.uid);
+            const replay = isWaveReplay(kept, restored);
+            const money = replay ? kept.money + restored.rewardLedger.gold - kept.appliedGold : restored.money + pendGold;
                 lives: s.lives, money: s.money,
                 appliedReward: { ...appliedRewardRef.current },
               });
               await multiplayerService.flushPlayerState(multiRoomId, user.uid);
             }
 
-            if (restored.towerDetails?.length) {
-              const restoredTowers = restored.towerDetails.map((td: any, idx: number) => ({
+            if (replay || restored.towerDetails?.length) {
+              const restoredTowers: GamePokemon[] = replay ? kept.towers : restored.towerDetails.map((td: any, idx: number) => fillLocalFields({
                 id: `restored-${idx}-${Date.now()}`,
                 pokemonId:      td.pokemonId,
                 displayName:    td.name,
@@ -584,12 +614,12 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame, onRetry }) 
                 statusEffect:   undefined,
                 gender:         "unknown",
                 targetEnemyId:  null,
-              } as any));
+              } as any, kept));
 
               useGameStore.setState({ towers: restoredTowers });
               console.log(`[GameLayout] Restored ${restoredTowers.length} towers from Firebase`);
 
-              const restoredDetails = buildTowerDetails(restored.towerDetails);
+              const restoredDetails = buildTowerDetails(restoredTowers);
               await multiplayerService.flushTowerUpdate(multiRoomId, user.uid, restoredDetails);
               console.log(`[GameLayout] Re-uploaded ${restoredDetails.length} towers after rejoin`);
             }
@@ -1040,6 +1070,7 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame, onRetry }) 
                 <Emoji glyph="🎒" size={16} /><HudVal $c="white">{towers.length}<Sub>/6</Sub></HudVal>
               </HudTile>
             </>
+    if (isMultiplayer) clearMatch();
   );
   const hudClock = (
           <>

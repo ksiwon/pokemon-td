@@ -21,6 +21,7 @@ import {
 } from '../../game/towerFactory';
 import { ModalOverlay, ModalPlainBox, ModalPlainHeader, ModalCloseBtn, MODAL_ACCENT } from '../shared/modal.styles';
 import { Emoji } from '../shared/Emoji';
+import { genderOf } from '../../data/genderRatio';
 import { TypeBadge } from '../shared/TypeBadge';
 import { showToast } from '../shared/Toast';
 
@@ -35,59 +36,6 @@ interface PokemonChoice {
   rarity: Rarity;
   gender: Gender;
 }
-
-const determineGender = (pokemonId: number): Gender => {
-  const genderlessIds = [
-    // Gen 1
-    81, 82, 100, 101, 120, 121, 132, 137, 144, 145, 146, 150, 151,
-
-    // Gen 2
-    201, 233, 243, 244, 245, 249, 250, 251,
-
-    // Gen 3
-    292, 337, 338, 343, 344, 374, 375, 376, 377, 378, 379, 382, 383, 384, 385, 386,
-
-    // Gen 4
-    436, 437, 462, 474, 479, 480, 481, 482, 483, 484, 486, 487,
-    489, 490, 491, 492, 493,
-
-    // Gen 5
-    494, 599, 600, 601, 615, 622, 623, 638, 639, 640,
-    643, 644, 646, 647, 648, 649,
-
-    // Gen 6
-    703, 716, 717, 718, 719, 720, 721,
-
-    // Gen 7
-    772, 773, 774, 781,
-    785, 786, 787, 788, 789, 790, 791, 792,
-    793, 794, 795, 796, 797, 798, 799,
-    800, 801, 802, 803, 804, 805, 806, 807, 808, 809,
-
-    // Gen 8
-    854, 855, 870, 880, 881, 882, 883,
-    888, 889, 890, 893, 894, 895, 896, 897, 898,
-
-    // Gen 9
-    924, 925,                // Tandemaus, Maushold 
-    984, 985, 986, 987, 988, 989, // Great Tusk~Sandy Shocks 
-    990, 991, 992, 993, 994, 995, // Iron Treads~Iron Thorns 
-    999, 1000,                    // Gimmighoul, Gholdengo 
-    1001, 1002, 1003, 1004,       // Wo-Chien, Chien-Pao, Ting-Lu, Chi-Yu 
-    1005, 1006,                   // Roaring Moon, Iron Valiant
-    1007, 1008,                   // Koraidon, Miraidon 
-    1009, 1010,                   // Walking Wake, Iron Leaves 
-    1012, 1013,                   // Poltchageist, Sinistcha
-    1020, 1021, 1022, 1023,       // Gouging Fire, Raging Bolt, Iron Boulder, Iron Crown 
-    1025                          // Pecharunt 
-  ];
-
-  if (genderlessIds.includes(pokemonId)) {
-    return 'genderless';
-  }
-  
-  return Math.random() < 0.5 ? 'male' : 'female';
-};
 
 const getGenderIcon = (gender: Gender) => {
   if (gender === 'male') return '♂';
@@ -161,7 +109,7 @@ export const PokemonPicker: React.FC<{ onClose: () => void; storyHeroPool?: numb
       const withCostAndRarityAndGender = await Promise.all(data.map(async (p) => {
         const cost = computePokemonCost(statTotalOf(p));
         const rarity = await pokeAPI.getRarity(p.id);
-        const gender = determineGender(p.id);
+        const gender = genderOf(p.id);
         const move = toEquippedMove(await pickUsableMove(p, t('picker.fallbackMove')));
         return { data: p, cost, rarity, gender, move, ability: pickRandomAbility(p) };
       }));
