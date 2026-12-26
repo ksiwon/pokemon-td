@@ -118,6 +118,7 @@ function preloadMapBackground(mapId: string): Promise<void> {
       resolve();
     };
     img.src = map.backgroundImage;
+    setTimeout(resolve, 10_000); // 답이 오지 않아도 판은 연다(못 받은 때와 같다)
   });
 }
 

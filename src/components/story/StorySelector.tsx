@@ -414,8 +414,11 @@ const suggestPulse = keyframes`
 
 const Root = styled(Screen)`
   ${backdrop('medium_multi_s')}
-  overflow: hidden;
+  overflow: clip;
   position: relative;
+  /* 두 단일 때는 화면 높이에 맞춰 목록만 민다 — 상단 바와 오른쪽 상세의 시작 단추가 늘 보인다. */
+  @media (min-width: 901px) and (min-height: 521px),
+         (min-width: 701px) and (orientation: landscape) and (min-height: 521px) { height: 100vh; height: 100dvh; }
 `;
 
 /* 상단 바는 공용 껍데기(ScreenTopBar) — 여백·반응형 단계가 다른 라우트 화면과 같다.
@@ -426,7 +429,6 @@ const Header = styled(ScreenTopBar)<{ $visible: boolean }>`
 
 const HeaderCenter = styled.div`
   text-align: center;
-  flex: 1;
   min-width: 0;
 `;
 
@@ -517,6 +519,8 @@ const ChapterList = styled.div`
   overflow-y: auto;
   padding: ${SP.lg};
   ${scrollArea}
+  /* 카드는 제 높이를 지키고 목록이 밀린다. 줄어들면 카드 안의 글이 잘린다. */
+  & > * { flex-shrink: 0; }
 
   @media (max-width: 900px) { padding: ${SP.md} ${SP.md} ${SP.xl}; overflow-y: visible; }
   @media (min-width: 701px) and (max-width: 1024px) and (orientation: landscape) {

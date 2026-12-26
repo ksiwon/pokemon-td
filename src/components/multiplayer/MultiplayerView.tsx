@@ -13,6 +13,7 @@ import { useModalEscape } from '../../hooks/useModalEscape';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import styled, { keyframes } from 'styled-components';
 import { seatName } from '../../utils/aiSeat';
+import { settledSeat } from '../../utils/settledSeat';
 import { Emoji } from '../shared/Emoji';
 import { multiplayerService } from '../../services/MultiplayerService';
 import { PlayerGameState, TowerDetail } from '../../types/multiplayer';
@@ -99,7 +100,7 @@ export const MultiplayerView = ({ roomId, onClose }: MultiplayerViewProps) => {
   //   공유해 두 경로가 서로의 예약 업로드를 취소했다. 읽기 전용 뷰로 되돌린다.
 
   // ─── [V5-FIX-MV-1] 정렬: Firebase 기준 ────────────────────
-  const sortedPlayers = [...players].sort((a, b) => {
+  const sortedPlayers = players.map(p => ({ ...p, ...settledSeat(p) })).sort((a, b) => {
     if (a.isAlive !== b.isAlive) return b.isAlive ? 1 : -1;
     return b.lives - a.lives;
   });

@@ -35,6 +35,8 @@ import { captureError } from "../../utils/sentry";
 import { C, FONT, SP, SCALE, TYPE_COLOR, ICON } from "../../styles/tokens";
 import { win, winThin, btnThin, sunken, pixelText, pixelBold, focusRing } from "../../styles/pixel";
 
+/** 진화 알림의 글. 메가진화·거다이맥스·합체는 앞뒤 이름이 같아 한 번만 쓴다. */
+const EVO_TOAST = { evo: 'game.evoToast', mega: 'game.megaToast', gmax: 'game.gmaxToast', fusion: 'game.fusionToast' } as const;
 const TILE_SIZE = 64;
 const MAP_WIDTH = 15;
 const MAP_HEIGHT = 10;
@@ -634,7 +636,7 @@ export const GameCanvas: React.FC = () => {
     <CanvasContainer ref={containerRef} onMouseLeave={handleMouseLeave}>
       {evolutionToast && (
         <EvolutionToast>
-          <span><Emoji glyph="✨" size={14} /> {t('game.evoToast', { fromName: evolutionToast.fromName, toName: evolutionToast.toName })}</span>
+          <span><Emoji glyph="✨" size={14} /> {t(EVO_TOAST[evolutionToast.kind ?? 'evo'], { fromName: evolutionToast.fromName, toName: evolutionToast.toName })}</span>
           <EvolutionToastButton onClick={() => useGameStore.setState({ evolutionToast: null })}><Emoji glyph="❌" size={13} /></EvolutionToastButton>
         </EvolutionToast>
       )}

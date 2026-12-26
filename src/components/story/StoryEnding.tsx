@@ -8,6 +8,7 @@ import type { StoryChapter } from '../../data/storyChapters';
 import { mapBackgroundById } from '../../data/maps';
 import { useTranslation } from '../../i18n';
 import { StarRating } from './StarRating';
+import { StoryProp } from './StoryProp';
 import { DialogueView, SkipBtn, StoryBackdrop, StoryRoot, useAdvanceKeys, useDialogue } from './dialogue';
 
 interface StoryEndingProps {
@@ -43,10 +44,11 @@ export const StoryEnding: React.FC<StoryEndingProps> = ({ chapter, stars, withCr
           <ClearEyebrow>CHAPTER {String(chapter.chapterNumber).padStart(2, '0')} CLEAR</ClearEyebrow>
           <ClearTitle>{language === 'en' && chapter.titleEn ? chapter.titleEn : chapter.title}</ClearTitle>
           <StarRating stars={stars} />
+          {talk.line?.prop && <StoryProp key={talk.idx} spec={talk.line.prop} inline />}
         </ClearBanner>
       )}
       <SkipBtn onClick={e => { e.stopPropagation(); onComplete(); }}>{t('storyUI.skip')} ▶</SkipBtn>
-      <DialogueView lines={lines} talk={talk} lastCue={chapter.chapterNumber < 8 ? t('storyUI.unlockNext') : t('storyUI.finale')} />
+      <DialogueView lines={lines} talk={talk} hideProp={talk.idx >= before} lastCue={chapter.chapterNumber < 8 ? t('storyUI.unlockNext') : t('storyUI.finale')} />
     </StoryRoot>
   );
 };

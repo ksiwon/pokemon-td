@@ -28,7 +28,7 @@ import { useEffect, useState } from 'react';
 import styled, { css } from 'styled-components';
 import { Coins, Sparkles, Settings as SettingsIcon } from 'lucide-react';
 import { media, lMedia } from '../../utils/responsive.utils';
-import { Screen, ScreenBody, ScreenTopBar as TopBar } from '../shared/screen';
+import { Screen, ScreenBody, ScreenTopBar } from '../shared/screen';
 import { SpriteParade, SpritePortrait } from '../shared/scene';
 import { Emoji } from '../shared/Emoji';
 import { askConfirm } from '../shared/Confirm';
@@ -305,6 +305,8 @@ const Root = styled(Screen)`
 // 액센트/외곽선으로 마감한 게임 HUD 바로 바꿨다.
 
 
+/** 메뉴에는 제목이 없다 — 두 칸을 양 끝에 둔다. */
+const TopBar = styled(ScreenTopBar)`display: flex; justify-content: space-between;`;
 const TopBarLeft = styled.div`display: flex; align-items: center; gap: ${SP.sm}; min-width: 0;`;
 
 const LogoImg = styled.img`

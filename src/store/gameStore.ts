@@ -743,6 +743,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
         evolutionToast: {
           fromName: tower.displayName,
           toName: newData.displayName,
+          kind: item?.startsWith('mega_stone_') ? 'mega' : item?.startsWith('max_mushroom') ? 'gmax' : undefined,
           timestamp: Date.now(),
         },
       }));
@@ -838,6 +839,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
         evolutionToast: {
           fromName: baseTower.displayName,
           toName: newData.displayName,
+          kind: 'fusion',
           timestamp: Date.now(),
         },
       }));

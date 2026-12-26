@@ -439,7 +439,8 @@ class PokeAPIService {
     // import() 가 아니라 fetch 로 받는다: 조각 파일 import 가 실패하면 앱의 '새 배포 감지 → 새로고침'
     // 장치가 먼저 움직여서, 여기의 catch 로 넘어오지 않는다.
     try {
-      const res = await fetch(pokemonStatsUrl);
+      // 답이 영영 오지 않으면 로딩 화면이 0%에서 멈춘다 — 15초가 지나면 끊고 아래 경로로 간다.
+      const res = await fetch(pokemonStatsUrl, { signal: AbortSignal.timeout?.(15_000) });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const bundled = (await res.json()) as StatOnlyData[];
       // 없는 경로는 SPA 폴백이 index.html 을 200 으로 돌려준다 — 모양까지 확인한다.

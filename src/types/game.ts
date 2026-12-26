@@ -359,6 +359,8 @@ export interface GameState {
   evolutionToast: {
     fromName: string;
     toName: string;
+    /** 모습만 바뀌고 이름은 그대로인 변화. 「A → A 진화」로 읽히지 않게 글을 따로 쓴다. */
+    kind?: 'mega' | 'gmax' | 'fusion';
     timestamp: number;
   } | null;
 

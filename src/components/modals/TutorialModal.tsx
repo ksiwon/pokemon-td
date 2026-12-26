@@ -415,8 +415,8 @@ const SlideIcon = styled.div`
   ${media.mobile}   { font-size: 36px; margin-bottom: ${SP.sm}; }
   /* 폰 가로는 키가 모자란다. 그림보다 설명이 먼저다 */
   ${lMedia.phoneSm} { display: none; }
-  /* 1024×600 — 그림을 줄여야 설명 세 줄이 다 보인다. */
-  @media (max-height: 640px) { margin-bottom: ${SP.xs}; svg { width: 24px; height: 24px; } }
+  /* 1024×600도 같다. 그림이 있으면 설명의 마지막 줄이 가려진다. */
+  @media (max-height: 640px) { display: none; }
 `;
 
 const SlideTitle = styled.h2`
@@ -448,6 +448,7 @@ const DetailRow = styled.div<{ $delay: number }>`
   animation: ${rowPop} .28s ease both;
   animation-delay: ${p => p.$delay * .06}s;
 
+  @media (max-height: 640px) { padding: ${SP.xs} ${SP.md}; }
   ${lMedia.phoneSm} { padding: ${SP.xs} ${SP.sm}; gap: ${SP.xs}; }
 `;
 

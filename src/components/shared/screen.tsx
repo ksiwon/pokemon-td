@@ -44,13 +44,18 @@ export const Screen = styled.div<{ $map?: string; $tone?: BackdropTone }>`
 
 /**
  * 상단 바 — [뒤로] · [제목] · [우측 슬롯] 3분할.
+ * 양옆 칸의 폭을 같게 잡아 제목이 화면 한가운데에 온다. 자리가 모자라면 양옆은 제 폭만 갖고 제목이 줄어든다.
  * 세 단계 반응형을 여기 한 곳에만 둔다(화면마다 있고 없고가 갈리던 자리).
+ *
+ * 스크롤해도 위에 붙어 있다(sticky). 바깥 틀에 `overflow: hidden` 을 주면 떨어지므로 `clip` 을 쓴다.
  */
 export const ScreenTopBar = styled.header`
   ${hudBar}
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
   align-items: center;
-  justify-content: space-between;
+  & > :first-child { justify-self: start; }
+  & > :last-child { justify-self: end; }
   gap: ${SP.md};
   padding: ${SP.sm} ${SP.lg};
   position: sticky;

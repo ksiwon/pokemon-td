@@ -34,6 +34,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import styled, { keyframes } from 'styled-components';
 import { seatName } from '../../utils/aiSeat';
+import { settledSeat } from '../../utils/settledSeat';
 import { Emoji } from '../shared/Emoji';
 import { lMedia} from '../../utils/responsive.utils';
 import { multiplayerService } from '../../services/MultiplayerService';
@@ -183,13 +184,16 @@ const ByeBonusBox = styled.div`
 `;
 const ByeCountdown = styled.div`color: ${C.textDim}; font-size: ${FONT.sm}; margin-top: ${SP.md};`;
 
+/** 요약의 촘촘한 배치 — 폰 가로에 더해 1024×600처럼 낮은 창도 두 칸이라야 순위가 다 보인다. */
+const SHORT = `${lMedia.compact}, (orientation: landscape) and (max-height: 640px)`;
+
 const SummaryOverlay = styled.div`
   position: fixed; inset: 0; z-index: 2000;
   background: rgba(20, 16, 26, 0.9);
   display: flex; align-items: center; justify-content: center;
   animation: ${fadeIn} 0.4s ease;
   padding: ${SP.md};
-  ${lMedia.compact} { padding: ${SP.xs}; }
+  ${SHORT} { padding: ${SP.xs}; }
 `;
 /** 제목과 단추는 제자리에 두고 가운데(SummaryBody)만 민다. 단추가 창 밖으로 잘리지 않는다. */
 const SummaryContainer = styled.div`
@@ -199,26 +203,26 @@ const SummaryContainer = styled.div`
   padding: ${SP.lg} ${SP.xl};
   width: 600px; max-width: 100%; max-height: 100%;
   display: flex; flex-direction: column; gap: ${SP.lg};
-  ${lMedia.compact} { width: 780px; padding: ${SP.xs} ${SP.md}; gap: ${SP.sm}; }
+  ${SHORT} { width: 780px; padding: ${SP.xs} ${SP.md}; gap: ${SP.sm}; }
 `;
 /** 폰 가로는 키가 모자라 폭을 쓴다 — 왼쪽에 대전 결과, 오른쪽에 순위. */
 const SummaryBody = styled.div`
   flex: 1 1 auto; min-height: 0; overflow-y: auto;
   display: flex; flex-direction: column; gap: ${SP.lg};
-  ${lMedia.compact} { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: ${SP.sm}; }
+  ${SHORT} { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: ${SP.sm}; }
 
   &::-webkit-scrollbar { width: 10px; }
   &::-webkit-scrollbar-track { background: ${C.panelSunk}; border: ${SCALE}px solid ${C.ink}; }
   &::-webkit-scrollbar-thumb { background: ${C.divider}; border: ${SCALE}px solid ${C.ink}; }
 `;
-const SummaryResults = styled.div`display: flex; flex-direction: column; gap: ${SP.lg}; ${lMedia.compact} { gap: ${SP.sm}; }`;
+const SummaryResults = styled.div`display: flex; flex-direction: column; gap: ${SP.lg}; ${SHORT} { gap: ${SP.sm}; }`;
 const SummaryHeader = styled.div`
   text-align: center; flex-shrink: 0;
-  ${lMedia.compact} { display: flex; align-items: baseline; justify-content: center; gap: ${SP.md}; }
+  ${SHORT} { display: flex; align-items: baseline; justify-content: center; gap: ${SP.md}; }
 `;
 const SummaryRound = styled.div`
   color: ${C.textDim}; font-size: ${FONT.sm}; margin-bottom: ${SP.xs};
-  ${lMedia.compact} { margin-bottom: 0; }
+  ${SHORT} { margin-bottom: 0; }
 `;
 /** 그라디언트 텍스트 클리핑을 걷어냈다 — 도트 글자는 단색 + 하드 그림자다. */
 const SummaryTitle = styled.div`
@@ -231,7 +235,7 @@ const SummaryMatchCard = styled.div<{ $isMyMatch?: boolean }>`
   ${p => winThin(p.$isMyMatch ? 'purple' : 'plain')}
   padding: ${SP.sm} ${SP.md};
   display: flex; align-items: center; gap: ${SP.sm}; flex-wrap: wrap;
-  ${lMedia.compact} { padding: ${SP.xs} ${SP.sm}; }
+  ${SHORT} { padding: ${SP.xs} ${SP.sm}; }
 `;
 const MatchPlayerName = styled.div<{ $winner?: boolean }>`
   ${pixelBold}
@@ -257,7 +261,7 @@ const ByeCard = styled.div`
 const SummaryStandings = styled.div`
   ${sunken()}
   padding: ${SP.md};
-  ${lMedia.compact} { padding: ${SP.sm}; }
+  ${SHORT} { padding: ${SP.sm}; }
 `;
 /** uppercase eyebrow를 걷어낸 자리 — 골드 라벨. */
 const StandingsTitle = styled.div`
@@ -300,7 +304,7 @@ const SummaryCloseBtn = styled.button`
 const MyResultBanner = styled.div<{ $win: boolean }>`
   ${p => winThin(p.$win ? 'green' : 'red')}
   text-align: center; padding: ${SP.md};
-  ${lMedia.compact} { padding: ${SP.xs} ${SP.sm}; }
+  ${SHORT} { padding: ${SP.xs} ${SP.sm}; }
 `;
 const MyResultIcon = styled.div`font-size: 32px; line-height: 1; margin-bottom: ${SP.xs};`;
 const MyResultText = styled.div<{ $win: boolean }>`
@@ -325,7 +329,7 @@ const RoundSummaryModal: React.FC<RoundSummaryModalProps> = ({ gameState, myUser
   const myResult = roundResults.find(r => r.player1Id === myUserId || r.player2Id === myUserId);
   const skipPlayerId = gameState.roundMatchups?.skipPlayerId ?? null;
   const iAmSkipped = skipPlayerId === myUserId;
-  const sortedPlayers = [...gameState.players].sort((a, b) => {
+  const sortedPlayers = gameState.players.map(p => ({ ...p, ...settledSeat(p) })).sort((a, b) => {
     if (a.isAlive !== b.isAlive) return a.isAlive ? -1 : 1;
     return b.lives - a.lives;
   });

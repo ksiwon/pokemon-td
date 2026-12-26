@@ -119,8 +119,8 @@ const Options = styled.div`
   margin-bottom: ${SP.lg};
 
   ${lMedia.phone} { margin-bottom: ${SP.md}; }
-  /* 폰 가로는 키가 모자라 옆으로 놓는다. */
-  ${LSm}  { margin-bottom: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+  /* 폰 가로와 낮은 창(1024×600)은 키가 모자라 옆으로 놓는다. */
+  @media (orientation: landscape) and (max-height: 640px) { margin-bottom: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
 `;
 
 const EvolveBtn = styled.button`

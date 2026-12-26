@@ -1,7 +1,7 @@
 // src/components/story/StoryProp.tsx
 // 이야기의 중심 물건 셋 — 4시 14분에 멈춘 시계, 배지 케이스, 무지개 깃털. 도트를 코드로 찍는다(그림 파일 없음).
 import React, { useEffect, useRef } from 'react';
-import styled, { keyframes } from 'styled-components';
+import styled, { css, keyframes } from 'styled-components';
 import type { StoryPropSpec } from '../../data/storyChapters';
 
 type Put = (x: number, y: number, color: string) => void;
@@ -77,8 +77,8 @@ const Dots: React.FC<{ art: Art; scale: number; delay?: number }> = ({ art, scal
   return <Canvas ref={ref} width={art.w + 2} height={art.h + 2} style={{ width: (art.w + 2) * scale, animationDelay: `${delay}s` }} />;
 };
 
-export const StoryProp: React.FC<{ spec: StoryPropSpec }> = ({ spec }) => (
-  <Stand aria-hidden>
+export const StoryProp: React.FC<{ spec: StoryPropSpec; inline?: boolean }> = ({ spec, inline = false }) => (
+  <Stand aria-hidden $inline={inline}>
     {spec.clock && <Dots art={clock} scale={5} />}
     {spec.badges !== undefined && <Dots art={badgeCase(spec.badges)} scale={5} />}
     {spec.feathers?.map((n, i) => <Dots key={n} art={feather(n)} scale={spec.feathers!.length > 1 ? 3 : 5} delay={i * -0.35} />)}
@@ -88,12 +88,13 @@ export const StoryProp: React.FC<{ spec: StoryPropSpec }> = ({ spec }) => (
 const float = keyframes`0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}`;
 const appear = keyframes`from{opacity:0}to{opacity:1}`;
 
-/** 두 사람 머리 위 가운데 — 얼굴도 대사도 가리지 않는다. */
-const Stand = styled.div`
+/** 두 사람 머리 위 가운데 — 얼굴도 대사도 가리지 않는다. `inline`이면 놓인 자리를 따른다(끝 장면의 제목 아래). */
+const Stand = styled.div<{ $inline: boolean }>`
   position:absolute; top:clamp(64px,16vh,150px); left:50%; transform:translateX(-50%);
   display:flex; align-items:flex-end; justify-content:center; gap:4px;
   pointer-events:none; animation:${appear} 0.4s ease-out both;
   @media(max-height:600px){top:44px; zoom:0.6;}
+  ${p => p.$inline && css`&&{position:static; transform:none; margin-top:12px;}`}
 `;
 const Canvas = styled.canvas`
   image-rendering:pixelated; animation:${float} 2.8s ease-in-out infinite;

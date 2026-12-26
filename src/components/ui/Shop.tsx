@@ -192,7 +192,7 @@ export const Shop: React.FC<Props> = ({ embedded = false }) => {
                   onClick={() => isSelectable && !busy && handleTargetSelect(tower.id)}>
                   <TowerImg src={tower.sprite} alt={tower.displayName} />
                   <TowerName>{tower.displayName}</TowerName>
-                  <TowerInfo>Lv.{tower.level} <span style={{ whiteSpace: "nowrap" }}>HP {Math.floor(tower.currentHp)}/{tower.maxHp}</span></TowerInfo>
+                  <TowerInfo>Lv.{tower.level} <span style={{ display: "block" }}>HP {Math.floor(tower.currentHp)}/{tower.maxHp}</span></TowerInfo>
                   {tower.isFainted && <FaintedLabel>{t("manager.fainted")}</FaintedLabel>}
                   {isSelectable && itemMode === "candy" && (
                     <PriceLabel $type="candy">{t("shop.cost", { cost: tower.level * 25 })}</PriceLabel>

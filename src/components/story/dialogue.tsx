@@ -70,21 +70,23 @@ interface DialogueViewProps {
   talk: ReturnType<typeof useDialogue>;
   /** 마지막 줄의 안내 글. */
   lastCue: string;
+  /** 물건 그림을 여기서 그리지 않는다. 끝 장면은 제목 아래에 따로 놓는다. */
+  hideProp?: boolean;
 }
 
-export const DialogueView: React.FC<DialogueViewProps> = ({ lines, talk, lastCue }) => {
+export const DialogueView: React.FC<DialogueViewProps> = ({ lines, talk, lastCue, hideProp }) => {
   const { t } = useTranslation();
   if (!talk.line) return null;
   return (
     <>
-      <Cast aria-hidden>
+      {talk.line.prop && !hideProp && <StoryProp key={talk.idx} spec={talk.line.prop} />}
+      <TextBox onClick={e => { e.stopPropagation(); talk.advance(); }}>
+        <Cast aria-hidden>
         {stageAt(lines, talk.idx).map((who, seat) => {
           const src = dialogueSpriteUrl(who ?? undefined);
           return <Seat key={seat}>{src && <Actor key={who!.pokemonId} src={src} alt="" $left={seat === 0} $talking={who!.pokemonId === talk.line!.pokemonId} onError={e => { e.currentTarget.style.display = 'none'; }} />}</Seat>;
         })}
       </Cast>
-      {talk.line.prop && <StoryProp key={talk.idx} spec={talk.line.prop} />}
-      <TextBox onClick={e => { e.stopPropagation(); talk.advance(); }}>
         <Inner>
           <Speaker>{talk.name}</Speaker>
           <Words>{talk.text}{talk.typing && <Caret />}</Words>
@@ -111,11 +113,13 @@ export const SkipBtn = styled.button`
   ${focusRing}
 `;
 
+/** 말 상자 윗변에 선다. 말이 길어 상자가 높아지면 함께 올라가 글과 겹치지 않는다. */
 const Cast = styled.div`
-  position:absolute; bottom:200px; left:50%; transform:translateX(-50%);
+  position:absolute; bottom:calc(100% - 25px); left:50%; transform:translateX(-50%);
   width:min(900px, 92vw);
   display:flex; align-items:flex-end; justify-content:space-between; pointer-events:none;
-  @media(max-height:600px){bottom:150px;}
+  @media(max-width:600px){bottom:calc(100% - 9px);}
+  @media(max-height:600px){bottom:calc(100% - 3px);}
 `;
 const Seat = styled.div`flex:0 1 46%; display:flex; justify-content:center; min-width:0;`;
 /** 원화는 대개 왼쪽을 본다 — 왼쪽에 선 이는 뒤집어 서로 마주 보게 한다. 듣는 쪽은 어둡게 물러난다. */

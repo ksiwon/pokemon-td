@@ -407,7 +407,9 @@
     "waveReached": "Reached Wave {wave}!",
     "restart": "Restart",
     "evoToast": "{fromName} → {toName} evolved!",
-    "fusionToast": "{fromName} → {toName} fused!",
+    "megaToast": "{fromName} Mega Evolved!",
+    "gmaxToast": "{fromName} Gigantamaxed!",
+    "fusionToast": "{fromName} fused!",
     "tooltipHP": "HP",
     "tooltipAttack": "Atk",
     "tooltipDefense": "Def",
@@ -1565,9 +1567,9 @@
     "v3_8_2": {
       "frames": "Fixed windows turning see-through and overlapping the text behind them on slow connections.",
       "reward": "Fixed the Go Back button being covered on phones when choosing a Pokémon for a reward. The bottom of the Settings and Achievements windows is no longer covered either.",
-      "summary": "The vs AI battle summary is no longer covered by other buttons, and Next Round is always visible.",
-      "gear": "Moved the Settings button to the top right on the map select, multiplayer and story screens.",
-      "words": "The last page of each guide now has a Close button."
+      "summary": "The vs AI battle summary is no longer covered by other buttons, and Next Round is always visible. Standings now show lives after the battle.",
+      "gear": "Moved the Settings button to the top right on the map select, multiplayer and story screens. The Back button stays in view when you scroll the story list.",
+      "words": "The last page of each guide now has a Close button. Fixed the Mega Evolution notice, and feathers covering the title after a story chapter."
     },
     "v3_8_1": {
       "phone": "Fixed the Settings button covering a corner of the sign-in window on small phones, and tidied line breaks in notices.",

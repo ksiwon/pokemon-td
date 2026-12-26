@@ -212,8 +212,8 @@ Galmuri 메트릭에서 글자 위아래가 잘려 보인다 — 받침 있는 �
 | 컴포넌트 | 역할 |
 |---|---|
 | `Screen` | 배경·글꼴·세로 배치 |
-| `ScreenTopBar` | [뒤로]·[제목]·[우측 슬롯] 3분할 상단 바 |
-| `ScreenBackBtn` `ScreenTitle` `ScreenSpacer` | 상단 바 조각 |
+| `ScreenTopBar` | [뒤로]·[제목]·[우측 슬롯] 3분할 상단 바. 제목은 화면 한가운데, 스크롤해도 위에 붙는다 |
+| `ScreenBackBtn` `ScreenTitle` | 상단 바 조각 |
 | `ScreenBody` | **화면 여백의 단일 출처.** `$narrow` 로 읽기 폭(620px) |
 | `SectionLabel` `EmptyState` | 본문 구획 제목 · 빈 목록 |
 
