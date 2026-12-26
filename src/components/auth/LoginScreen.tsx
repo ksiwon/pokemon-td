@@ -137,7 +137,8 @@ export const LoginScreen = () => {
 
               <OfflineBtn onClick={handleOfflinePlay} disabled={loading} $highlight={serverLimited}>
                 <BtnIcon><WifiOff size={16} aria-hidden /></BtnIcon>
-                <span>{t('login.offlinePlay')}</span>
+                {/* 괄호 안은 한 덩어리로 접는다 */}
+                <span>{t('login.offlinePlay').split(/ (?=\()/).map((part, i, all) => <NoBreak key={i}>{part}{i < all.length - 1 ? ' ' : ''}</NoBreak>)}</span>
               </OfflineBtn>
 
               <Notice>{serverLimited ? t('login.offlineHint') : guestMode ? t('login.noticeGuest') : t('login.noticeDefault')}</Notice>
@@ -231,11 +232,14 @@ const FormPanel = styled.div`
   display: flex; align-items: center; justify-content: center;
   padding: ${SP.xxl} ${SP.lg};
   ${media.tablet}   { padding: ${SP.xxl} ${SP.lg}; }
+  /* 키가 작은 폰에서는 창이 화면 위끝까지 온다. 오른쪽 위 「설정」의 자리를 비운다 */
+  ${media.mobile}   { padding-top: 56px; }
   ${lMedia.phoneSm} { padding: ${SP.xl} ${SP.md}; }
 `;
 
 /** 로그인 창 — 창틀 안에 담는다. */
 const FormCard = styled.div`
+  word-break: keep-all; text-wrap: pretty; /* 「기기 / 에선」처럼 낱말 가운데서 접히지 않게 */
   ${win('gold')}
   width: 100%; max-width: 400px;
   padding: ${SP.xl};
@@ -285,6 +289,8 @@ const GoogleLetter = styled.div`
 const OrRow = styled.div`display: flex; align-items: center; gap: ${SP.md}; margin: ${SP.md} 0;`;
 const OrLine = styled.div`flex: 1; height: ${SCALE}px; background: ${C.divider};`;
 /** uppercase 를 걷어낸 자리 — 번역된 '또는' 그대로. */
+const NoBreak = styled.span`display: inline-block; white-space: pre-wrap;`;
+
 const OrText = styled.span`font-size: ${FONT.sm}; color: ${C.textDim};`;
 
 const GhostBtn = styled(GoogleBtn)`

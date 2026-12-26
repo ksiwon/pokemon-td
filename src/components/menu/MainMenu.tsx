@@ -414,7 +414,7 @@ const OfflineBadge = styled.div`
 
 const OfflineDesc = styled.div`
   ${pixelText}
-  font-size: ${FONT.sm}; color: ${C.textSub};
+  font-size: ${FONT.sm}; color: ${C.textSub}; word-break: keep-all; text-wrap: pretty;
 `;
 
 // ── 타이틀 ───────────────────────────────────────────────────────────────────
@@ -619,6 +619,12 @@ const ShelfBtns = styled.div`
     & > :nth-child(4):last-child { grid-column: auto; }
     & > :nth-child(odd):last-child { grid-column: 1 / -1; }
   }
+  /* 폰 가로는 폭이 남고 키가 모자란다. 컴퓨터처럼 한 줄에 다섯을 세운다 */
+  ${lMedia.phoneSm} {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    & > :nth-child(4):last-child { grid-column: span 2; }
+    & > :nth-child(5):last-child { grid-column: auto; }
+  }
 `;
 
 const UtilBtn = styled.button`
@@ -628,7 +634,7 @@ const UtilBtn = styled.button`
   /* 얇은 창틀은 테두리가 6px뿐이라 세로 여백을 직접 줘야 한다. */
   padding: ${SP.xs} ${SP.xs};
   font-size: ${FONT.sm}; color: ${C.text};
-  text-align: center; word-break: keep-all;
+  display: flex; align-items: center; justify-content: center; text-align: center; word-break: keep-all;
 `;
 
 // 패치노트 미확인 표시 — 텍스트 배치를 건드리지 않도록 절대 위치로 띄운다.
@@ -655,5 +661,4 @@ const OtherGamesBtn = styled(UtilBtn)`
   color: ${C.text};
   /* <a>로 그려지므로 밑줄을 걷고, 버튼과 같은 자리에 같은 모양으로 선다 */
   text-decoration: none;
-  display: block;
 `;

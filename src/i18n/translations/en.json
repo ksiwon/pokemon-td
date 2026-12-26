@@ -1563,6 +1563,10 @@
       "changed": "Changed",
       "fixed": "Fixed"
     },
+    "v3_8_1": {
+      "phone": "Fixed the Settings button covering a corner of the sign-in window on small phones, and tidied line breaks in notices.",
+      "shelf": "On phones held sideways, the Achievements, Rankings and Patch Notes buttons now sit in one row."
+    },
     "v3_8": {
       "crash": "In story chapters 3, 5 and 7, your new ally now jumps in during the wave 30 boss fight and joins you on the spot.",
       "stage": "Story scenes now show both speakers, along with the clock, badges and feathers.",
