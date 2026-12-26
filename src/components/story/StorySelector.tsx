@@ -8,7 +8,8 @@ import { useNavigate } from 'react-router-dom';
 import { ResumeRun } from '../ui/ResumeRun';
 import type { SavedRun } from '../../services/RunSaveService';
 import { AEGIS_STORY_CHAPTERS, StoryChapter } from '../../data/storyChapters';
-import { Screen, ScreenBack, ScreenTitle, ScreenTopBar, SectionLabel, GEAR_CLEARANCE } from '../shared/screen';
+import { Screen, ScreenBack, ScreenTitle, ScreenTopBar, SectionLabel } from '../shared/screen';
+import { SettingsGear } from '../ui/SettingsGear';
 import { StarRating } from './StarRating';
 import { crashPool } from '../../game/storyCrash';
 import { SpritePortrait } from '../shared/scene';
@@ -241,6 +242,7 @@ export const StorySelector: React.FC<StorySelectorProps> = ({ onStart, onResume 
           <PageSubtitle>{t('storyUI.worldSub')}</PageSubtitle>
         </HeaderCenter>
         <ProgressSummary>
+          <ProgressStats>
           <ProgressStat>
             <ProgressNum>{clearedCount}</ProgressNum>
             <ProgressLabel>{t('storyUI.clearedCount', { total: AEGIS_STORY_CHAPTERS.length })}</ProgressLabel>
@@ -249,6 +251,8 @@ export const StorySelector: React.FC<StorySelectorProps> = ({ onStart, onResume 
             <ProgressNum>{totalStars}</ProgressNum>
             <ProgressLabel>/ {maxStars} ★</ProgressLabel>
           </ProgressStat>
+          </ProgressStats>
+          <SettingsGear />
         </ProgressSummary>
       </Header>
 
@@ -437,9 +441,17 @@ const PageSubtitle = styled.div`
 
 const ProgressSummary = styled.div`
   display: flex;
+  align-items: center;
   gap: ${SP.md};
   text-align: right;
   flex-shrink: 0;
+  ${media.mobile} { gap: ${SP.sm}; }
+`;
+
+/** 폰 세로에서는 두 줄로 쌓는다 — 한 줄이면 제목이 잘린다. */
+const ProgressStats = styled.div`
+  display: flex; gap: ${SP.md};
+  ${media.mobile} { flex-direction: column; align-items: flex-end; gap: 0; }
 `;
 
 /** 「0 / 8 클리어」를 한 줄로 — 예전엔 숫자만 윗줄에 떠 있어 라벨과 끝이 어긋났다. */
@@ -506,13 +518,11 @@ const ChapterList = styled.div`
   padding: ${SP.lg};
   ${scrollArea}
 
-  /* 한 단으로 쌓이는 화면에서는 이 목록이 화면 끝까지 내려간다 — 오른쪽 아래 떠 있는
-     설정 버튼이 마지막 카드 모서리를 덮지 않게 아래를 비운다(ScreenBody 와 같은 값). */
-  @media (max-width: 900px) { padding: ${SP.md} ${SP.md} ${GEAR_CLEARANCE}px; overflow-y: visible; }
+  @media (max-width: 900px) { padding: ${SP.md} ${SP.md} ${SP.xl}; overflow-y: visible; }
   @media (min-width: 701px) and (max-width: 1024px) and (orientation: landscape) {
     padding: ${SP.md}; overflow-y: auto;
   }
-  ${lMedia.phoneSm} { padding: ${SP.sm} ${SP.sm} ${GEAR_CLEARANCE}px; overflow-y: visible; }
+  ${lMedia.phoneSm} { padding: ${SP.sm} ${SP.sm} ${SP.xl}; overflow-y: visible; }
 `;
 
 const ChapterCard = styled.div<{

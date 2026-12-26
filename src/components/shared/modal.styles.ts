@@ -98,6 +98,9 @@ export const modalBoxCss = (accent: WinColor = MODAL_ACCENT.neutral) => css`
  * $zIndex : 기본 1000
  *
  * 반응형: 좁은 화면(모바일 세로/폰 가로)은 상단 정렬 + 스크롤, 그 외는 가운데.
+ *
+ * 경기 화면(data-game)에서는 오른쪽 아래의 「메뉴 · 설정」이 창 위에 남는다(GameLayout UtilRow, z 1100).
+ * 그보다 낮은 창은 그 줄만큼 아래를 비워, 창의 맨 아래 단추가 가려지지 않게 한다.
  */
 export const ModalOverlay = styled.div<{ $zIndex?: number }>`
   position: fixed; inset: 0;
@@ -113,6 +116,8 @@ export const ModalOverlay = styled.div<{ $zIndex?: number }>`
   ${lMedia.tablet} { align-items: center;     padding: ${SP.sm}; }
   ${lMedia.phone}  { align-items: flex-start; padding: ${SP.sm}; overflow-y: auto; }
   ${lMedia.phoneSm}{ align-items: flex-start; padding: ${SP.xs}; overflow-y: auto; }
+
+  ${p => (p.$zIndex ?? 1000) < 1100 && css`[data-game] & { padding-bottom: var(--util-clear); }`}
 `;
 
 type ModalSize = 'sm' | 'md' | 'lg' | 'xl';
@@ -144,7 +149,8 @@ export const ModalBox = styled.div<{
   ${pixelText}
   width: 100%;
   max-width: ${p => MAX_W[p.$size ?? 'md']};
-  max-height: 90vh;
+  /* 100% = 딤에서 여백을 뺀 높이. 경기 화면에서 아래를 비우면 창도 그만큼 낮아진다. */
+  max-height: min(90vh, 100%);
   color: ${C.text};
   overflow: ${p => (p.$scroll ? 'auto' : 'hidden')};
   display: ${p => (p.$scroll ? 'block' : 'flex')};
@@ -153,9 +159,9 @@ export const ModalBox = styled.div<{
     ? css`${modalSlideUp} 0.14s steps(4, end)`
     : css`${modalFadeIn} 0.12s steps(3, end)`)};
 
-  ${media.mobile}  { max-height: 96vh; }
-  ${lMedia.phone}  { max-height: 94vh; }
-  ${lMedia.phoneSm}{ max-height: 97vh; }
+  ${media.mobile}  { max-height: min(96vh, 100%); }
+  ${lMedia.phone}  { max-height: min(94vh, 100%); }
+  ${lMedia.phoneSm}{ max-height: min(97vh, 100%); }
 `;
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -207,7 +213,8 @@ export const ModalCloseBtn = styled.button`
   background: none;
   border: none;
   cursor: pointer;
-  width: 32px; height: 32px; flex-shrink: 0;
+  /* 누를 자리는 40px, 머리띠에서 차지하는 자리는 32px. */
+  width: 40px; height: 40px; margin: -4px; flex-shrink: 0;
   padding: 0;
   font-size: ${FONT.sm};
   color: ${C.textDim};

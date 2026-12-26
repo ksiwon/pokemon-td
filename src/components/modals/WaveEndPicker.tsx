@@ -4,7 +4,7 @@
 import React, { useEffect, useState } from 'react';
 import styled, { css } from 'styled-components';
 import { ChevronLeft } from 'lucide-react';
-import { ModalOverlay, MODAL_ACCENT, ModalPlainBox, ModalPlainHeader } from '../shared/modal.styles';
+import { ModalOverlay, MODAL_ACCENT, ModalBody, ModalPlainBox, ModalPlainHeader } from '../shared/modal.styles';
 import { Emoji } from '../shared/Emoji';
 import { media, lMedia } from '../../utils/responsive.utils';
 import { useTranslation } from '../../i18n';
@@ -110,7 +110,7 @@ export const WaveEndPicker: React.FC = () => {
   if (selectedItem) {
     return (
       <PickOverlay $armed={armed}>
-        <ModalPlainBox $size="xl" $accent={MODAL_ACCENT.green} $animate="slideUp" $scroll>
+        <ModalPlainBox $size="xl" $accent={MODAL_ACCENT.green} $animate="slideUp">
           <Header>
             <Title><Emoji glyph="🎯" size={16} /> {t('waveEnd.targetTitle', { name: getItemName(selectedItem) })}</Title>
           </Header>
@@ -119,6 +119,7 @@ export const WaveEndPicker: React.FC = () => {
             {selectedItem.type === 'heal'   && t('waveEnd.targetHeal')}
             {selectedItem.type === 'revive' && t('waveEnd.targetRevive')}
           </Subtitle>
+          <ModalBody>
           <TowerGrid>
             {towers.map(tower => {
               const isSelectable =
@@ -136,12 +137,13 @@ export const WaveEndPicker: React.FC = () => {
                   <TowerImg src={tower.sprite} alt={tower.displayName} />
                   <TowerName>{tower.displayName}</TowerName>
                   <TowerInfo>Lv.{tower.level}</TowerInfo>
-                  <TowerInfo>HP: {Math.floor(tower.currentHp)}/{tower.maxHp}</TowerInfo>
+                  <TowerInfo>HP {Math.floor(tower.currentHp)}/{tower.maxHp}</TowerInfo>
                   {tower.isFainted && <FaintedLabel><Emoji glyph="💀" size={ICON.sm} color={C.red} /> {t('manager.fainted')}</FaintedLabel>}
                 </TowerCard>
               );
             })}
           </TowerGrid>
+          </ModalBody>
           <CancelBtn onClick={handleCancelTarget}><ChevronLeft size={ICON.md} aria-hidden /> {t('common.back')}</CancelBtn>
         </ModalPlainBox>
       </PickOverlay>
@@ -150,11 +152,12 @@ export const WaveEndPicker: React.FC = () => {
 
   return (
     <PickOverlay $armed={armed}>
-      <ModalPlainBox $size="xl" $accent={MODAL_ACCENT.green} $animate="slideUp" $scroll>
+      <ModalPlainBox $size="xl" $accent={MODAL_ACCENT.green} $animate="slideUp">
         <Header>
           <Title><Emoji glyph="🎉" size={16} /> {t('waveEnd.clearTitle', { wave })}</Title>
         </Header>
         <Subtitle><Emoji glyph="✨" size={14} /> {t('waveEnd.clearSubtitle')}</Subtitle>
+        <ModalBody>
         <Grid>
           {waveEndItemPick.map((item, idx) => {
             const isSpecial = item.type === 'mega-stone' || item.type === 'max-mushroom';
@@ -169,6 +172,7 @@ export const WaveEndPicker: React.FC = () => {
             );
           })}
         </Grid>
+        </ModalBody>
         <CancelBtn onClick={handleSkip}><Emoji glyph="❌" size={13} /> {t('waveEnd.skip')}</CancelBtn>
       </ModalPlainBox>
     </PickOverlay>
@@ -180,7 +184,8 @@ export const WaveEndPicker: React.FC = () => {
 // 걷어낸 것: 그라디언트 텍스트 클리핑, 유리 카드, 글로우 그림자, hover 떠오름,
 //           둥근 모서리, 11~12px 미만 글자.
 
-// ── 반응형 헬퍼 (landscape 전용) ─────────────────────────────────
+// 제목 · 안내 · 맨 아래 단추는 늘 보이고, 카드 목록(ModalBody)만 민다. 창 전체를 밀던 때는
+// 낮은 화면에서 「뒤로 가기」가 창 밖으로 밀려 잘렸다.
 
 /** 마지막 적이 쓰러지는 장면을 보고 나서 뜬다 — 바로 뜨면 창이 처치 폭발을 덮는다. */
 const PickOverlay = styled(ModalOverlay)<{ $armed: boolean }>`
@@ -192,6 +197,7 @@ const PickOverlay = styled(ModalOverlay)<{ $armed: boolean }>`
 
 const Header = styled(ModalPlainHeader)`
   text-align: center;
+  ${lMedia.compact} { padding-top: ${SP.sm}; padding-bottom: ${SP.sm}; }
 `;
 
 const Title = styled.h2`
@@ -200,21 +206,21 @@ const Title = styled.h2`
   color: ${C.green};
   ${shadowLg}
   ${lMedia.tablet} { font-size: ${FONT.xl}; }
-  ${lMedia.phone}  { font-size: ${FONT.sm}; }
+  ${lMedia.compact} { font-size: ${FONT.sm}; }
   ${media.mobile} { font-size: ${FONT.xl}; }
 `;
 
 const Subtitle = styled.p`
   font-size: ${FONT.sm}; margin: ${SP.md} 0 0;
-  text-align: center; color: ${C.textSub};
-  ${lMedia.phone} { margin: ${SP.sm} 0 0; }
+  text-align: center; color: ${C.textSub}; flex-shrink: 0;
+  ${lMedia.compact} { margin: 0; }
 `;
 
 /* 좌우 여백은 창이 갖는다 — 여기서 또 주면 본문이 제목보다 안쪽으로 들어간다. */
 const Grid = styled.div`
   display: flex; gap: ${SP.md}; padding: ${SP.lg} 0;
   justify-content: center; flex-wrap: wrap;
-  ${lMedia.phone} { padding: ${SP.sm} 0; gap: ${SP.sm}; }
+  ${lMedia.compact} { padding: ${SP.sm} 0; gap: ${SP.sm}; }
 `;
 
 /** 보상 카드 — 특별 보상만 보라 창틀. 글로우 대신 창틀 색이 등급을 진다. */
@@ -224,7 +230,7 @@ const Card = styled.div<{ $isSpecial: boolean }>`
   padding: ${SP.lg} ${SP.md}; cursor: pointer;
   text-align: center; position: relative; overflow: hidden;
   ${lMedia.tablet} { flex: 1 1 150px; min-width: 140px; padding: ${SP.md} ${SP.sm}; }
-  ${lMedia.phone}  { flex: 1 1 120px; min-width: 110px; padding: ${SP.sm}; }
+  ${lMedia.compact} { flex: 1 1 120px; min-width: 110px; padding: ${SP.sm}; }
   ${media.mobile} { flex: 1 1 140px; min-width: 130px; max-width: 180px; padding: ${SP.md} ${SP.sm}; }
 `;
 
@@ -248,7 +254,7 @@ const TowerGrid = styled.div`
   display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
   gap: ${SP.md}; padding: ${SP.lg};
   ${lMedia.tablet} { gap: ${SP.sm}; padding: ${SP.md}; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
-  ${lMedia.phone}  { gap: ${SP.sm}; padding: ${SP.sm}; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+  ${lMedia.compact} { gap: ${SP.xs}; padding: ${SP.sm} 0; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 `;
 
 const TowerCard = styled.div<{ $isSelectable: boolean }>`
@@ -259,35 +265,42 @@ const TowerCard = styled.div<{ $isSelectable: boolean }>`
   opacity: ${p => (p.$isSelectable ? 1 : 0.35)};
   cursor: ${p => (p.$isSelectable ? 'pointer' : 'not-allowed')};
   ${p => p.$isSelectable && css`@media (hover: hover) { &:hover { ${cursorOn} } }`}
-  ${lMedia.phone} { padding: ${SP.sm}; }
+  /* 폰 가로는 그림을 왼쪽에 두고 글을 오른쪽에 붙여, 여섯 마리가 두 줄에 다 보인다. */
+  ${lMedia.compact} {
+    padding: 2px ${SP.xs}; text-align: left; line-height: 1.3;
+    display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; column-gap: ${SP.xs}; align-content: center;
+  }
 `;
 
 const TowerImg = styled.img`
   width: 80px; height: 80px; image-rendering: pixelated;
   margin-bottom: ${SP.sm};
   ${lMedia.tablet} { width: 56px; height: 56px; margin-bottom: ${SP.xs}; }
-  ${lMedia.phone}  { width: 44px; height: 44px; margin-bottom: ${SP.xs}; }
+  ${lMedia.compact} { width: 44px; height: 44px; margin: 0; grid-row: 1 / span 3; align-self: center; }
 `;
 const TowerName = styled.h4`
   ${pixelBold}
   font-size: ${FONT.sm}; margin: ${SP.xs} 0; color: ${C.text};
+  ${lMedia.compact} { margin: 0; grid-column: 2; }
 `;
 const TowerInfo = styled.p`
   font-size: ${FONT.sm}; margin: 2px 0; color: ${C.textSub};
+  ${lMedia.compact} { margin: 0; grid-column: 2; }
 `;
 const FaintedLabel = styled.p`
   ${pixelBold}
   /* 빨간 12px 글자는 창 바탕 위 2.65:1 — 빨강은 아이콘이 진다. */
   color: ${C.textSub}; font-size: ${FONT.sm}; margin-top: ${SP.xs};
+  ${lMedia.compact} { margin: 0; grid-column: 3; grid-row: 1 / span 3; align-self: center; }
 `;
 
 const CancelBtn = styled.button`
   ${btn('plain')}
   ${pixelBold}
-  width: 100%; margin: ${SP.md} 0 ${SP.lg};
+  width: 100%; margin: ${SP.md} 0 ${SP.xs}; flex-shrink: 0;
   padding: ${SP.sm};
   display: flex; align-items: center; justify-content: center; gap: ${SP.xs};
   font-size: ${FONT.sm}; color: ${C.text};
-  ${lMedia.phone} { width: 100%; margin: ${SP.sm} 0; }
+  ${lMedia.compact} { margin: 0; padding: ${SP.xs}; }
   ${focusRing}
 `;

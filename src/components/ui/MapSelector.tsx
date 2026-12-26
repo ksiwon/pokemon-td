@@ -7,9 +7,10 @@ import { MAPS, mapThumbnail } from "../../data/maps";
 import { useGameStore } from "../../store/gameStore";
 import { Difficulty, MapData } from "../../types/game";
 import { useNavigate } from "react-router-dom";
+import { SettingsGear } from "./SettingsGear";
 import { ResumeRun } from "./ResumeRun";
 import type { SavedRun } from "../../services/RunSaveService";
-import { Screen, ScreenBack, ScreenSpacer, ScreenTitle, ScreenTopBar, EmptyState } from "../shared/screen";
+import { Screen, ScreenBack, ScreenTitle, ScreenTopBar, EmptyState } from "../shared/screen";
 import { DiffBadge, DiffSwatch, DIFFICULTIES, diffColor, type MapDifficulty } from "../shared/DiffBadge";
 import { C, FONT, SP, SCALE } from "../../styles/tokens";
 import { btnThin, pixelBold, shadowLg, focusRing } from "../../styles/pixel";
@@ -50,7 +51,7 @@ export const MapSelector: React.FC<{ onSelect: (mapId: string) => void; onResume
       <ScreenTopBar>
         <ScreenBack onClick={() => navigate('/')} label={t('common.back')} />
         <ScreenTitle>{t('mapSelector.title')}</ScreenTitle>
-        <ScreenSpacer />
+        <SettingsGear />
       </ScreenTopBar>
 
       {/* ── Filter ── */}

@@ -7,7 +7,6 @@ import { GameManager } from '../../game/GameManager';
 import { applyCrash, crashDue, crashReady, loadCrashAlly, type CrashAlly } from '../../game/storyCrash';
 import type { StoryChapter } from '../../data/storyChapters';
 import { useTranslation } from '../../i18n';
-import { useImmersive } from '../ui/FloatingSettings';
 import { DialogueView, SkipBtn, useAdvanceKeys, useDialogue } from './dialogue';
 
 /** 보스 등장 연출(BossCutIn)이 끝날 때까지 기다리는 시간(ms) — 두 장면이 겹치지 않게. */
@@ -53,7 +52,6 @@ export const StoryCrash: React.FC<{ chapter: StoryChapter; onSeen: () => void }>
 const Scene: React.FC<{ chapter: StoryChapter; onDone: () => void }> = ({ chapter, onDone }) => {
   const { t } = useTranslation();
   const lines = chapter.crashDialogue!;
-  useImmersive();
   const talk = useDialogue(lines, true, onDone);
   useAdvanceKeys(talk.advance);
   return (

@@ -8,7 +8,7 @@ import { PlayerGameState } from '../../types/multiplayer';
 import { useTranslation } from '../../i18n';
 import { C, FONT, SP, SCALE, ICON } from '../../styles/tokens';
 import { winThin, btn, sunken, pixelBold, shadowLg, focusRing } from '../../styles/pixel';
-import { ModalOverlay, MODAL_ACCENT, ModalPlainBox, ModalPlainHeader } from '../shared/modal.styles';
+import { ModalOverlay, MODAL_ACCENT, ModalBody, ModalPlainBox, ModalPlainHeader } from '../shared/modal.styles';
 import { walletService } from '../../services/WalletService';
 import { achievementService } from '../../services/AchievementService';
 import { authService } from '../../services/AuthService';
@@ -96,7 +96,7 @@ export const MultiplayerGameOverModal = ({
 
   return (
     <ModalOverlay>
-      <ModalPlainBox $size="lg" $accent={MODAL_ACCENT.blue} $animate="slideUp" $scroll>
+      <ModalPlainBox $size="lg" $accent={MODAL_ACCENT.blue} $animate="slideUp">
         <Header>
           <Title>{t('multiGameOver.title')}</Title>
           <MyPlacement $placement={myPlacement}>
@@ -105,6 +105,8 @@ export const MultiplayerGameOverModal = ({
           </MyPlacement>
         </Header>
 
+        {/* 순위표와 내 전적만 밀리고 「메인 메뉴로」는 늘 아래에 보인다. */}
+        <ModalBody>
         <ResultsTable>
           <TableHeader $pve={isPve}>
             <HeaderCell>{t('multiGameOver.colRank')}</HeaderCell>
@@ -139,7 +141,7 @@ export const MultiplayerGameOverModal = ({
                   {player.leftGame && <Tag $c={C.orange}>{t('multiGameOver.tagLeft')}</Tag>}
                 </NameCell>
                 <Cell>
-                  <Wave>{t('multiGameOver.waveLabel', { wave: player.wave })}</Wave>
+                  <Wave>{player.wave}</Wave>
                 </Cell>
                 {!isPve && (
                   <RatingCell>
@@ -195,6 +197,7 @@ export const MultiplayerGameOverModal = ({
             )}
           </Summary>
         )}
+        </ModalBody>
 
         <ButtonRow>
           <BackButton onClick={onClose}>
@@ -223,11 +226,7 @@ const Header = styled(ModalPlainHeader)`
   justify-content: space-between;
   align-items: center;
   gap: ${SP.md};
-  ${lMedia.phoneSm} {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: ${SP.sm};
-  }
+  ${lMedia.phoneSm} { padding-top: ${SP.sm}; padding-bottom: ${SP.sm}; }
 `;
 
 const Title = styled.h2`
@@ -248,7 +247,8 @@ const MyPlacement = styled.div<{ $placement: number }>`
 `;
 
 const ResultsTable = styled.div`
-  margin-bottom: ${SP.xl};
+  margin-bottom: ${SP.lg};
+  ${lMedia.phoneSm} { margin-bottom: ${SP.sm}; }
   border: ${SCALE}px solid ${C.ink};
 `;
 
@@ -277,6 +277,7 @@ const TableHeader = styled.div<{ $pve: boolean }>`
   padding: ${SP.sm} ${SP.md};
   background: ${C.panelSunk};
   border-bottom: ${SCALE}px solid ${C.ink};
+  ${lMedia.phoneSm} { padding-top: 2px; padding-bottom: 2px; }
 `;
 
 const HeaderCell = styled.div`
@@ -299,6 +300,7 @@ const PlayerRow = styled.div<{ $isMe: boolean; $pve: boolean }>`
   background: ${props => (props.$isMe ? C.panelSunk : 'transparent')};
   border-bottom: 2px solid ${C.ink};
   &:last-child { border-bottom: none; }
+  ${lMedia.phoneSm} { padding-top: 2px; padding-bottom: 2px; }
 `;
 
 const Cell = styled.div`
@@ -364,7 +366,7 @@ const RatingChange = styled.div<{ $positive: boolean }>`
 const Summary = styled.div`
   ${winThin('blue')}
   padding: ${SP.md};
-  margin-bottom: ${SP.xl};
+  ${lMedia.phoneSm} { padding: ${SP.xs} ${SP.sm}; }
 `;
 
 const SummaryTitle = styled.h3`
@@ -372,6 +374,7 @@ const SummaryTitle = styled.h3`
   font-size: ${FONT.sm};
   color: ${C.text};
   margin: 0 0 ${SP.md};
+  ${lMedia.phoneSm} { margin-bottom: ${SP.xs}; }
 `;
 
 const SummaryStats = styled.div`
@@ -379,13 +382,14 @@ const SummaryStats = styled.div`
   grid-template-columns: repeat(4, 1fr);
   gap: ${SP.md};
   ${lMedia.phone}   { grid-template-columns: repeat(2, 1fr); }
-  ${lMedia.phoneSm} { grid-template-columns: repeat(2, 1fr); gap: ${SP.sm}; }
+  ${lMedia.phoneSm} { grid-template-columns: repeat(4, 1fr); gap: ${SP.sm}; }
 `;
 
 const SummaryStat = styled.div`
   ${sunken()}
   text-align: center;
   padding: ${SP.md};
+  ${lMedia.phoneSm} { padding: ${SP.xs}; }
 `;
 
 const StatLabel = styled.div`
@@ -422,9 +426,10 @@ const RewardNote = styled.span`
 `;
 
 const ButtonRow = styled.div`
-  display: flex;
+  display: flex; flex-shrink: 0;
   justify-content: center;
-  gap: ${SP.md};
+  gap: ${SP.md}; margin-top: ${SP.lg};
+  ${lMedia.phoneSm} { margin-top: ${SP.sm}; }
 `;
 
 const BackButton = styled.button`

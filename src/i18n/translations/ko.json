@@ -47,7 +47,7 @@
     "targetNotFound": "대상을 찾을 수 없어요.",
     "expCandyTargetInvalid": "가장 레벨이 낮은 포켓몬에게만 사용할 수 있어요.",
     "expCandyNotEnoughPokemon": "포켓몬이 부족하여 사용할 수 없어요.",
-    "levelChanged": "레벨이 {from}에서 {to}로 변경됐어요.",
+    "levelChanged": "레벨이 {from}에서 {to}(으)로 변경됐어요.",
     "evolutionSuccess": "진화 성공!",
     "evolutionFailed": "이 포켓몬은 해당 아이템으로 진화할 수 없어요.",
     "fusionBaseInvalid": "이 포켓몬은 합체의 베이스가 될 수 없어요.",
@@ -56,7 +56,7 @@
     "fusionSuccess": "합체 성공!",
     "fusionFailed": "합체 실패!",
     "confirmSell": "Lv.{level} {name}을(를) {price}G에 팔까요?",
-    "confirmFusion": "{base}와 {material}를 합체할까요?\n비용: {cost}G\n({material}는 사라져요)",
+    "confirmFusion": "{base}와(과) {material}을(를) 합체할까요?\n비용: {cost}G\n({material}은(는) 사라져요)",
     "confirmReset": "모든 데이터를 지울까요? 되돌릴 수 없어요.",
     "fetchPokemonError": "포켓몬 {id} 정보 로딩 실패",
     "fetchMoveError": "기술 {name} 정보 로딩 실패",
@@ -108,7 +108,7 @@
   "work": {
     "milestoneTitle": "근무 마일스톤 달성!",
     "milestoneDesc": "{name} 포켓몬이 {facility}에서 {waves}웨이브 동안 열심히 일했어요! (현재 Lv.{tier})",
-    "milestoneNext": "계속 근무하면 {n}웨이브 뒤에 Lv.{nextTier}로 올라가요.",
+    "milestoneNext": "계속 근무하면 {n}웨이브 뒤에 Lv.{nextTier}(으)로 올라가요.",
     "milestoneFinal": "최고 등급이에요. 이제부터는 웨이브 사이에 언제든 직접 옮기거나 팔 수 있어요.",
     "milestoneResetWarn": "⚠ 회수하면 누적 근무 {waves}웨이브가 0으로 초기화돼요. 다시 올리려면 처음부터 근무해야 해요.",
     "btnWithdraw": "회수하기 (근무 누적 초기화)",
@@ -273,7 +273,7 @@
     "targetCandy": "이상한 사탕을 사용할 포켓몬을 선택하세요. (비용: 레벨 × 25G)",
     "targetRevive": "기력의 조각을 사용할 기절한 포켓몬을 선택하세요. (비용: 레벨 × 10G)",
     "targetExpCandy": "경험치 사탕을 사용할 포켓몬을 선택하세요. (비용: 2위 레벨 × 50G)",
-    "targetItem": "{name}을 사용할 포켓몬을 선택하세요.",
+    "targetItem": "{name}을(를) 사용할 포켓몬을 선택하세요.",
     "fainted": "기절",
     "cost": "{cost}G",
     "costLevelChange": "{cost}G (Lv.{from} → {to})",
@@ -326,9 +326,9 @@
     "queue": "대기 중: {count}개"
   },
   "waveEnd": {
-    "megaStoneEffect": "{name}을 메가진화시켜요",
+    "megaStoneEffect": "{name}을(를) 메가진화시켜요",
     "maxMushroomName": "{name}의 다이버섯",
-    "maxMushroomEffect": "{name}을 거다이맥스시켜요",
+    "maxMushroomEffect": "{name}을(를) 거다이맥스시켜요",
     "targetTitle": "{name} 사용",
     "targetCandy": "레벨을 올릴 포켓몬을 선택하세요",
     "targetHeal": "체력을 회복할 포켓몬을 선택하세요",
@@ -336,16 +336,16 @@
     "fainted": "기절",
     "back": "뒤로 가기",
     "clearTitle": "웨이브 {wave} 클리어!",
-    "clearSubtitle": "보상을 선택하세요 (모든 포켓몬의 체력이 회복됐어요)",
+    "clearSubtitle": "보상을 선택하세요 (기절하지 않은 포켓몬의 체력이 회복됐어요)",
     "skip": "보상 건너뛰기",
     "candyName": "이상한 사탕",
     "candyDesc": "아군 1레벨 업",
     "reviveName": "기력의 조각",
     "reviveDesc": "기절한 아군 1마리를 50% HP로 부활",
     "megaStoneName": "{name}의 메가스톤",
-    "megaStoneDesc": "{name}을 메가진화시켜요",
+    "megaStoneDesc": "{name}을(를) 메가진화시켜요",
     "gigaMushroomName": "{name}의 다이버섯",
-    "gigaMushroomDesc": "{name}을 거다이맥스시켜요",
+    "gigaMushroomDesc": "{name}을(를) 거다이맥스시켜요",
     "evolveTargetNotFound": "해당 아이템을 사용할 포켓몬이 필드에 없어요!"
   },
   "waveClear": {
@@ -394,7 +394,7 @@
     "bugSend": "제보하기",
     "bugSending": "전송 중...",
     "bugEmail": "답장 받을 메일 (선택)",
-    "bugEmailPlaceholder": "고친 뒤 알림을 받고 싶으면 적어 주세요",
+    "bugEmailPlaceholder": "적으면 고친 뒤 알려 드려요",
     "bugEmailInvalid": "메일 주소 모양이 아니에요",
     "bugNotice": "만든 사람이 대학원생이라 확인과 수정이 늦을 수 있어요. 메일을 남기면 고친 뒤 알려 드려요.",
     "bugReportSuccess": "보냈어요. 읽고 고칠게요.\n대학원생이라 답이 조금 늦을 수 있어요.",
@@ -635,7 +635,7 @@
     },
     "galarica-wreath": {
       "name": "가라두구머리장식",
-      "description": "가라르 야돈을 야도킹으로 진화시키는 목걸이"
+      "description": "가라르 야돈을 야도킹으로 진화시키는 머리장식"
     },
     "black-augurite": {
       "name": "검은휘석",
@@ -717,7 +717,7 @@
     "colHighestWave": "최고 Wave",
     "colAchCount": "달성 수",
     "colAP": "AP",
-    "rankSuffix": "#{rank}위",
+    "rankSuffix": "{rank}위",
     "waveSuffix": "Wave {wave}",
     "quotaNotice": "지금은 서버 사용량 한도에 걸려 최신 랭킹을 불러올 수 없어요. 마지막으로 받아둔 기록을 보여주는 중이며, 잠시 후 자동으로 복구돼요."
   },
@@ -1028,7 +1028,6 @@
     "colWave": "웨이브",
     "colRating": "레이팅",
     "colChange": "변화",
-    "waveLabel": "{wave} 웨이브",
     "rankSuffix": "{rank}위",
     "myStats": "내 전적",
     "finalWave": "최종 웨이브",
@@ -1036,7 +1035,7 @@
     "towersPlaced": "배치 타워",
     "goldLeft": "남은 골드",
     "backToMenu": "메인 메뉴로",
-    "placement": "{rank}등",
+    "placement": "{rank}위",
     "tagSub": "대체 AI",
     "tagLeft": "이탈",
     "reward": "이번 판 보상",
@@ -1362,7 +1361,7 @@
       },
       "thrifty": {
         "name": "절약가",
-        "desc": "웨이브 5을 골드 100 미만으로 클리어"
+        "desc": "웨이브 5를 골드 100 미만으로 클리어"
       },
       "allstarters": {
         "name": "스타터 트리오",
@@ -1562,6 +1561,13 @@
       "added": "추가",
       "changed": "변경",
       "fixed": "수정"
+    },
+    "v3_8_2": {
+      "frames": "인터넷이 느릴 때 창이 투명하게 보여 뒤의 글과 겹치던 것을 고쳤습니다.",
+      "reward": "휴대폰에서 보상을 쓸 포켓몬을 고를 때 「뒤로 가기」 단추가 가려지던 것을 고쳤습니다. 설정과 업적 창의 아래쪽도 가려지지 않습니다.",
+      "summary": "AI 대전의 배틀 요약이 다른 단추에 덮이지 않고, 「다음 라운드로」가 늘 보입니다.",
+      "gear": "맵 선택과 멀티, 스토리 화면의 설정 단추를 오른쪽 위로 옮겼습니다.",
+      "words": "「파이리을」처럼 조사가 틀린 글과 도움말 마지막 장의 단추 이름을 고치고, 순위는 「위」로 맞췄습니다."
     },
     "v3_8_1": {
       "phone": "휴대폰에서 안내글이 낱말 가운데서 끊기던 것과, 작은 휴대폰에서 설정 단추가 로그인 창 모서리를 덮던 것을 고쳤습니다.",

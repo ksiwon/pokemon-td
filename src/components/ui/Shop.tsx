@@ -5,6 +5,7 @@
 import React, { useState, useMemo } from "react";
 import styled, { css } from "styled-components";
 import { useShallow } from "zustand/react/shallow";
+import { ModalBody } from "../shared/modal.styles";
 import { media, lMedia, isMobileOrTablet } from "../../utils/responsive.utils";
 import { useTranslation } from "../../i18n";
 import { useGameStore, noteItemUsed } from "../../store/gameStore";
@@ -162,6 +163,8 @@ export const Shop: React.FC<Props> = ({ embedded = false }) => {
             {itemMode === "exp_candy"    && t("shop.targetExpCandy")}
             {currentItem               && t("shop.targetItem", { name: t(`items.${currentItem.id}.name`) })}
           </TargetSubtitle>
+          {/* 대상 목록만 밀리고 「취소 (환불)」는 늘 아래에 보인다. */}
+          <ModalBody>
           <TowerGrid>
             {towers.map(tower => {
               let isSelectable   = false;
@@ -189,7 +192,7 @@ export const Shop: React.FC<Props> = ({ embedded = false }) => {
                   onClick={() => isSelectable && !busy && handleTargetSelect(tower.id)}>
                   <TowerImg src={tower.sprite} alt={tower.displayName} />
                   <TowerName>{tower.displayName}</TowerName>
-                  <TowerInfo>Lv.{tower.level} | HP:{Math.floor(tower.currentHp)}/{tower.maxHp}</TowerInfo>
+                  <TowerInfo>Lv.{tower.level} <span style={{ whiteSpace: "nowrap" }}>HP {Math.floor(tower.currentHp)}/{tower.maxHp}</span></TowerInfo>
                   {tower.isFainted && <FaintedLabel>{t("manager.fainted")}</FaintedLabel>}
                   {isSelectable && itemMode === "candy" && (
                     <PriceLabel $type="candy">{t("shop.cost", { cost: tower.level * 25 })}</PriceLabel>
@@ -215,6 +218,7 @@ export const Shop: React.FC<Props> = ({ embedded = false }) => {
               );
             })}
           </TowerGrid>
+          </ModalBody>
           <CancelBtn onClick={handleCancel} disabled={busy}>{t("shop.cancelRefund")}</CancelBtn>
         </TargetModal>
       </TargetOverlay>
@@ -556,6 +560,7 @@ const TargetOverlay = styled.div`
   display: flex; justify-content: center; align-items: center;
   z-index: 9999;
   padding: ${SP.lg};
+  ${lMedia.compact} { padding: ${SP.xs}; }
 `;
 
 const TargetModal = styled.div`
@@ -563,33 +568,31 @@ const TargetModal = styled.div`
   ${pixelText}
   color: ${C.text};
   padding: ${SP.xl};
-  max-width: 1000px; width: 100%; max-height: 90vh; overflow-y: auto;
+  max-width: 1000px; width: 100%; max-height: 100%;
+  display: flex; flex-direction: column;
 
-  &::-webkit-scrollbar { width: 10px; }
-  &::-webkit-scrollbar-track { background: ${C.panelSunk}; border: ${SCALE}px solid ${C.ink}; }
-  &::-webkit-scrollbar-thumb { background: ${C.divider}; border: ${SCALE}px solid ${C.ink}; }
-
-  ${media.mobile}  { padding: ${SP.md}; max-height: 92vh; }
-  ${lMedia.phone}  { padding: ${SP.md}; max-height: 94vh; }
+  ${media.mobile}  { padding: ${SP.md}; }
+  ${lMedia.compact} { padding: ${SP.sm} ${SP.md}; }
 `;
 const TargetTitle    = styled.h2`
   ${pixelBold}
   ${shadowLg}
   text-align: center; font-size: ${FONT.xl}; color: ${C.blue};
-  margin: 0 0 ${SP.md};
-  ${lMedia.phone} { font-size: ${FONT.sm}; }
+  margin: 0 0 ${SP.md}; flex-shrink: 0;
+  ${lMedia.compact} { font-size: ${FONT.sm}; margin-bottom: ${SP.xs}; }
 `;
 const TargetSubtitle = styled.p`
   text-align: center; font-size: ${FONT.sm}; color: ${C.textSub};
-  margin: 0 0 ${SP.xl};
+  margin: 0 0 ${SP.xl}; flex-shrink: 0;
+  ${lMedia.compact} { margin-bottom: ${SP.sm}; }
 `;
 
 const TowerGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: ${SP.lg}; padding-bottom: ${SP.xl};
-  ${media.mobile} { grid-template-columns: repeat(auto-fill,minmax(130px,1fr)); gap:${SP.sm}; padding-bottom:${SP.md}; }
-  ${lMedia.phone} { grid-template-columns: repeat(auto-fill,minmax(130px,1fr)); gap:${SP.sm}; padding-bottom:${SP.md}; }
+  gap: ${SP.lg};
+  ${media.mobile} { grid-template-columns: repeat(auto-fill,minmax(130px,1fr)); gap:${SP.sm}; }
+  ${lMedia.compact} { grid-template-columns: repeat(auto-fill,minmax(110px,1fr)); gap:${SP.xs}; }
 `;
 
 /** 대상 카드 — 진화 가능하면 초록 창틀, 아니면 파랑. hover로 떠오르지 않는다. */
@@ -597,6 +600,7 @@ const TowerCard = styled.div<{ $isSelectable: boolean; $isEvolveTarget: boolean 
   ${p => win(p.$isEvolveTarget ? 'green' : 'blue')}
   ${cursorMark}
   padding: ${SP.md} ${SP.sm};
+  ${lMedia.compact} { padding: 0 ${SP.xs}; }
   text-align: center;
   opacity: ${p => p.$isSelectable ? 1 : 0.35};
   cursor: ${p => p.$isSelectable ? "pointer" : "not-allowed"};
@@ -606,15 +610,18 @@ const TowerCard = styled.div<{ $isSelectable: boolean; $isEvolveTarget: boolean 
 `;
 const TowerImg  = styled.img`
   width: 80px; height: 80px; image-rendering: pixelated; margin-bottom: ${SP.sm};
+  ${lMedia.compact} { width: 44px; height: 44px; margin-bottom: 0; }
 `;
 const TowerName = styled.h4`
   ${pixelBold}
   font-size: ${FONT.sm}; margin: 0 0 ${SP.sm}; color: ${C.text};
+  ${lMedia.compact} { margin-bottom: 2px; }
 `;
 const TowerInfo = styled.p`font-size:${FONT.sm};margin:2px 0;color:${C.textSub};`;
 const FaintedLabel = styled.p`
   ${pixelBold}
   color: ${C.red}; font-size: ${FONT.sm}; margin-top: ${SP.sm};
+  ${lMedia.compact} { margin: 2px 0; }
 `;
 
 const PRICE_COLOR: Record<string, string> = {
@@ -627,12 +634,14 @@ const PriceLabel = styled.p<{ $type: "candy"|"revive"|"exp"|"evolve" }>`
   ${pixelBold}
   font-size: ${FONT.sm}; margin-top: ${SP.sm};
   color: ${p => PRICE_COLOR[p.$type] ?? C.text};
+  ${lMedia.compact} { margin: 2px 0; }
 `;
 
 const CancelBtn = styled.button`
   ${btn('red')}
   ${pixelBold}
-  width: 100%; margin-top: ${SP.xl}; padding: ${SP.md};
+  width: 100%; margin-top: ${SP.lg}; padding: ${SP.md}; flex-shrink: 0;
+  ${lMedia.compact} { margin-top: ${SP.sm}; padding: ${SP.xs}; }
   font-size: ${FONT.sm};
   color: ${C.text};
 `;

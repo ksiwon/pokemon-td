@@ -12,7 +12,8 @@
 
 import { useState } from 'react';
 import styled from 'styled-components';
-import { GEAR_CLEARANCE, Screen, ScreenBack, ScreenBody, ScreenSpacer, ScreenTitle, ScreenTopBar, SectionLabel } from '../shared/screen';
+import { Screen, ScreenBack, ScreenBody, ScreenTitle, ScreenTopBar, SectionLabel } from '../shared/screen';
+import { SettingsGear } from '../ui/SettingsGear';
 import { showToast } from '../shared/Toast';
 import { media, lMedia } from '../../utils/responsive.utils';
 import { MAPS } from '../../data/maps';
@@ -71,7 +72,7 @@ export const PveSetup = ({ onBack, onStartGame }: PveSetupProps) => {
       <ScreenTopBar>
         <ScreenBack onClick={onBack} label={t('lobby.back')} />
         <ScreenTitle>{t('multiMode.pveSetupTitle')}</ScreenTitle>
-        <ScreenSpacer />
+        <SettingsGear />
       </ScreenTopBar>
 
       <SetupBody>
@@ -117,8 +118,7 @@ export const PveSetup = ({ onBack, onStartGame }: PveSetupProps) => {
 // docs/DESIGN.md 의 디자인 시스템을 따른다(토큰·창틀 믹스인·공용 화면 껍데기).
 
 const SetupBody = styled(ScreenBody)`
-  /* 아래는 떠 있는 설정 버튼 자리를 비운다. */
-  ${lMedia.phoneSm} { padding: ${SP.sm} ${SP.sm} ${GEAR_CLEARANCE}px; gap: ${SP.sm}; }
+  ${lMedia.phoneSm} { padding: ${SP.sm} ${SP.sm} ${SP.xl}; gap: ${SP.sm}; }
 `;
 
 /** 넓으면 맵(왼쪽)·옵션(오른쪽) 두 단, 좁으면 한 단. 폰 가로는 높이가 없어 두 단을 유지한다. */

@@ -239,6 +239,12 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame, onRetry }) 
   const [phaseEndTime,  setPhaseEndTime]  = useState<number | null>(null);
   const [multiLoading,  setMultiLoading]  = useState(isMultiplayer);
 
+  // 배틀 요약이 떠 있는 동안은 같은 내용의 알림을 띄우지 않는다. 열고 닫을 때 비워 닫은 뒤에도 나오지 않는다.
+  const [summaryShown, setSummaryShown] = useState(false);
+  const handleSummaryShown = useCallback((shown: boolean) => {
+    setSummaryShown(shown);
+    setBattleResultToast(null);
+  }, []);
   const [battleResultToast, setBattleResultToast] = useState<{
     won: boolean; goldDelta: number; livesDelta: number; round: number;
   } | null>(null);
@@ -1148,12 +1154,14 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame, onRetry }) 
           {!isMultiplayer && userPaused && !gameOver && (
             <PausedBanner role="status">{pauseText.pause}</PausedBanner>
           )}
-          {multiRoomId && <BattlePhaseUI roomId={multiRoomId} />}
+          {multiRoomId && (
+            <BattlePhaseUI roomId={multiRoomId} summaryHidden={showGameOverModal} onSummaryShown={handleSummaryShown} />
+          )}
         </CenterPanel>
   );
 
   return (
-    <AppContainer>
+    <AppContainer data-game>
 
       {/* Portrait guard – mobile/tablet 세로 화면 */}
       <PortraitGuard>
@@ -1391,7 +1399,7 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame, onRetry }) 
         </GameOverOverlay>
       )}
 
-      {battleResultToast && isMultiplayer && (
+      {battleResultToast && isMultiplayer && !summaryShown && (
         <ResultToast $won={battleResultToast.won}>
           <ToastIco><Emoji glyph={battleResultToast.won ? "🏆" : "💔"} size={28} /></ToastIco>
           <ToastBody>
@@ -1440,6 +1448,9 @@ const AppContainer = styled.div`
   flex-direction: column;
   align-items: stretch;
   justify-content: center;
+  /* 오른쪽 아래 「메뉴 · 설정」 줄의 높이 + 틈. 창(ModalOverlay)이 이만큼 아래를 비운다. */
+  --util-clear: 56px;
+  ${lMedia.compact} { --util-clear: 48px; }
 `;
 
 // Portrait orientation guard (모바일/태블릿 세로 전용)

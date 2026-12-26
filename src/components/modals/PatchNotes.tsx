@@ -46,6 +46,16 @@ type PatchNote = {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    id: 'v3_8_2', version: 'v3.8.2', date: '2026-12-27',
+    items: [
+      { kind: 'fixed', key: 'frames' },
+      { kind: 'fixed', key: 'reward' },
+      { kind: 'changed', key: 'summary' },
+      { kind: 'changed', key: 'gear' },
+      { kind: 'fixed', key: 'words' },
+    ],
+  },
+  {
     id: 'v3_8_1', version: 'v3.8.1', date: '2026-12-26',
     items: [
       { kind: 'fixed', key: 'phone' },
@@ -241,7 +251,7 @@ export const PatchNotes: React.FC<PatchNotesProps> = ({ onClose }) => {
     <ModalOverlay onClick={onClose}>
       <ModalBox $size="md" $accent={MODAL_ACCENT.cyan} $animate="slideUp" onClick={e => e.stopPropagation()}>
         <ModalHeader>
-          <ModalTitle><Emoji glyph="📜" size={18} /> {t('patchNotes.title')}</ModalTitle>
+          <ModalTitle><Emoji glyph="📖" size={18} /> {t('patchNotes.title')}</ModalTitle>
           <ModalCloseBtn onClick={onClose}>✕</ModalCloseBtn>
         </ModalHeader>
 

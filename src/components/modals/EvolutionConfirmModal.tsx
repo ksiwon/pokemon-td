@@ -9,7 +9,7 @@ import { useTranslation, pickJosa } from '../../i18n';
 import { C, FONT, SP } from '../../styles/tokens';
 import { btn, pixelBold, shadowLg, focusRing } from '../../styles/pixel';
 import { useGameStore } from '../../store/gameStore';
-import { ModalOverlay, MODAL_ACCENT, ModalPlainBox, ModalPlainHeader } from '../shared/modal.styles';
+import { ModalOverlay, MODAL_ACCENT, ModalBody, ModalPlainBox, ModalPlainHeader } from '../shared/modal.styles';
 
 // ─── 반응형 헬퍼 ──────────────────────────────────────────────────────────────
 const LSm   = lMedia.phoneSm;  // landscape + max-height ≤520px
@@ -42,8 +42,9 @@ export const EvolutionConfirmModal: React.FC = () => {
 
   return (
     <ModalOverlay>
-      <ModalPlainBox $size="sm" $accent={MODAL_ACCENT.gold} $animate="slideUp" $scroll>
+      <ModalPlainBox $size="sm" $accent={MODAL_ACCENT.gold} $animate="slideUp">
         <Title><Emoji glyph="✨" size={16} /> {t('evoConfirm.title')}</Title>
+        <ModalBody>
         <Sprite src={tower.sprite} alt={tower.displayName} />
         <Message>
           <strong>{tower.displayName}</strong>{pickJosa(tower.displayName + t('evoConfirm.messageSuffix')).slice(tower.displayName.length)}
@@ -62,6 +63,7 @@ export const EvolutionConfirmModal: React.FC = () => {
             </EvolveBtn>
           ))}
         </Options>
+        </ModalBody>
 
         <CancelBtn onClick={handleCancel}>
           <Emoji glyph="❌" size={13} /> {t('evoConfirm.cancel')}
@@ -95,7 +97,7 @@ const Sprite = styled(LiveSprite)`
 
   ${lMedia.tablet} { width: 96px; height: 96px; }
   ${lMedia.phone}  { width: 80px; height: 80px; }
-  ${LSm}   { width: 64px; height: 64px; }
+  ${LSm}   { width: 56px; height: 56px; margin-bottom: ${SP.xs}; }
 `;
 
 const Message = styled.p`
@@ -117,7 +119,8 @@ const Options = styled.div`
   margin-bottom: ${SP.lg};
 
   ${lMedia.phone} { margin-bottom: ${SP.md}; }
-  ${LSm}  { margin-bottom: ${SP.sm}; }
+  /* 폰 가로는 키가 모자라 옆으로 놓는다. */
+  ${LSm}  { margin-bottom: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
 `;
 
 const EvolveBtn = styled.button`
@@ -148,6 +151,7 @@ const EvolveBtnMethod = styled.span`
 const CancelBtn = styled.button`
   ${btn('plain')}
   ${pixelBold}
+  flex-shrink: 0; margin-top: ${SP.sm};
   width: 100%;
   padding: ${SP.sm} ${SP.md};
   font-size: ${FONT.sm};

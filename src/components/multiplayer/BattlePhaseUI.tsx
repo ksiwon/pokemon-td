@@ -31,6 +31,7 @@
 //   - Human 매치는 양측 모두 로드되어야 arena 띄움 (opponentTeam 빈 배열이면 대기)
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import styled, { keyframes } from 'styled-components';
 import { seatName } from '../../utils/aiSeat';
 import { Emoji } from '../shared/Emoji';
@@ -47,6 +48,10 @@ import { win, winThin, btn, sunken, pixelText, pixelBold, shadowLg, focusRing } 
 
 interface BattlePhaseUIProps {
   roomId: string;
+  /** 결과 창이 떠 있으면 요약을 내지 않는다 — 요약은 그 창보다 위에 뜬다. */
+  summaryHidden?: boolean;
+  /** 요약이 뜨고 닫힐 때 알린다. 같은 내용의 「배틀 승리·패배」 알림을 겹쳐 띄우지 않으려고. */
+  onSummaryShown?: (shown: boolean) => void;
 }
 
 // [V7-FIX-BP-7] 90초로 확장 (prep 30 + reveal 5 + battle 40 + 여유 15)
@@ -184,23 +189,36 @@ const SummaryOverlay = styled.div`
   display: flex; align-items: center; justify-content: center;
   animation: ${fadeIn} 0.4s ease;
   padding: ${SP.md};
+  ${lMedia.compact} { padding: ${SP.xs}; }
 `;
+/** 제목과 단추는 제자리에 두고 가운데(SummaryBody)만 민다. 단추가 창 밖으로 잘리지 않는다. */
 const SummaryContainer = styled.div`
   ${win('purple')}
   ${pixelText}
   color: ${C.text};
-  padding: ${SP.xl};
-  width: 600px; max-width: 95vw; max-height: 85vh; overflow-y: auto;
+  padding: ${SP.lg} ${SP.xl};
+  width: 600px; max-width: 100%; max-height: 100%;
+  display: flex; flex-direction: column; gap: ${SP.lg};
+  ${lMedia.compact} { width: 780px; padding: ${SP.xs} ${SP.md}; gap: ${SP.sm}; }
+`;
+/** 폰 가로는 키가 모자라 폭을 쓴다 — 왼쪽에 대전 결과, 오른쪽에 순위. */
+const SummaryBody = styled.div`
+  flex: 1 1 auto; min-height: 0; overflow-y: auto;
+  display: flex; flex-direction: column; gap: ${SP.lg};
+  ${lMedia.compact} { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: ${SP.sm}; }
 
   &::-webkit-scrollbar { width: 10px; }
   &::-webkit-scrollbar-track { background: ${C.panelSunk}; border: ${SCALE}px solid ${C.ink}; }
   &::-webkit-scrollbar-thumb { background: ${C.divider}; border: ${SCALE}px solid ${C.ink}; }
-
-  ${lMedia.phoneSm} { padding: ${SP.md}; }
 `;
-const SummaryHeader = styled.div`text-align: center; margin-bottom: ${SP.xl};`;
+const SummaryResults = styled.div`display: flex; flex-direction: column; gap: ${SP.lg}; ${lMedia.compact} { gap: ${SP.sm}; }`;
+const SummaryHeader = styled.div`
+  text-align: center; flex-shrink: 0;
+  ${lMedia.compact} { display: flex; align-items: baseline; justify-content: center; gap: ${SP.md}; }
+`;
 const SummaryRound = styled.div`
   color: ${C.textDim}; font-size: ${FONT.sm}; margin-bottom: ${SP.xs};
+  ${lMedia.compact} { margin-bottom: 0; }
 `;
 /** 그라디언트 텍스트 클리핑을 걷어냈다 — 도트 글자는 단색 + 하드 그림자다. */
 const SummaryTitle = styled.div`
@@ -208,11 +226,12 @@ const SummaryTitle = styled.div`
   color: ${C.purple}; font-size: ${FONT.xl};
   ${shadowLg}
 `;
-const SummaryMatchList = styled.div`display: flex; flex-direction: column; gap: ${SP.sm}; margin-bottom: ${SP.lg};`;
+const SummaryMatchList = styled.div`display: flex; flex-direction: column; gap: ${SP.sm};`;
 const SummaryMatchCard = styled.div<{ $isMyMatch?: boolean }>`
   ${p => winThin(p.$isMyMatch ? 'purple' : 'plain')}
   padding: ${SP.sm} ${SP.md};
   display: flex; align-items: center; gap: ${SP.sm}; flex-wrap: wrap;
+  ${lMedia.compact} { padding: ${SP.xs} ${SP.sm}; }
 `;
 const MatchPlayerName = styled.div<{ $winner?: boolean }>`
   ${pixelBold}
@@ -237,7 +256,8 @@ const ByeCard = styled.div`
 `;
 const SummaryStandings = styled.div`
   ${sunken()}
-  padding: ${SP.md}; margin-bottom: ${SP.lg};
+  padding: ${SP.md};
+  ${lMedia.compact} { padding: ${SP.sm}; }
 `;
 /** uppercase eyebrow를 걷어낸 자리 — 골드 라벨. */
 const StandingsTitle = styled.div`
@@ -271,6 +291,7 @@ const StandingGold = styled.div`
 const SummaryCloseBtn = styled.button`
   ${btn('purple')}
   ${pixelBold}
+  flex-shrink: 0;
   width: 100%; padding: ${SP.sm};
   font-size: ${FONT.sm}; color: ${C.text};
   ${focusRing}
@@ -278,7 +299,8 @@ const SummaryCloseBtn = styled.button`
 
 const MyResultBanner = styled.div<{ $win: boolean }>`
   ${p => winThin(p.$win ? 'green' : 'red')}
-  text-align: center; margin-bottom: ${SP.lg}; padding: ${SP.md};
+  text-align: center; padding: ${SP.md};
+  ${lMedia.compact} { padding: ${SP.xs} ${SP.sm}; }
 `;
 const MyResultIcon = styled.div`font-size: 32px; line-height: 1; margin-bottom: ${SP.xs};`;
 const MyResultText = styled.div<{ $win: boolean }>`
@@ -309,7 +331,8 @@ const RoundSummaryModal: React.FC<RoundSummaryModalProps> = ({ gameState, myUser
   });
   const getPlayerName = (id: string) => (seatName(gameState.players.find(p => p.userId === id)?.userName, t) || id) + (id === myUserId ? t('battle.meBracket') : '');
 
-  return (
+  // body 에 붙인다. 이 부품은 맵 칸(z-index 1) 안에 있어, 그대로 그리면 맵 위 띠와 「메뉴 · 설정」이 창을 덮는다.
+  return createPortal(
     <SummaryOverlay onClick={onClose}>
       <SummaryContainer onClick={e => e.stopPropagation()}>
         <SummaryHeader>
@@ -317,6 +340,8 @@ const RoundSummaryModal: React.FC<RoundSummaryModalProps> = ({ gameState, myUser
           <SummaryTitle>{t('battle.summaryTitle')}</SummaryTitle>
         </SummaryHeader>
 
+        <SummaryBody>
+        <SummaryResults>
         {iAmSkipped ? (
           <MyResultBanner $win={true}>
             <MyResultIcon><Emoji glyph="😴" size={28} /></MyResultIcon>
@@ -359,12 +384,13 @@ const RoundSummaryModal: React.FC<RoundSummaryModalProps> = ({ gameState, myUser
             </ByeCard>
           )}
         </SummaryMatchList>
+        </SummaryResults>
 
         <SummaryStandings>
           <StandingsTitle>{t('battle.standingsTitle')}</StandingsTitle>
           {sortedPlayers.map((player, idx) => (
             <StandingRow key={player.userId} $isMe={player.userId === myUserId}>
-              <StandingRank>{idx < 3 ? <Emoji glyph={idx === 0 ? '🥇' : idx === 1 ? '🥈' : '🥉'} size={15} /> : `#${idx + 1}`}</StandingRank>
+              <StandingRank>{idx < 3 ? <Emoji glyph={idx === 0 ? '🥇' : idx === 1 ? '🥈' : '🥉'} size={15} /> : t('multiGameOver.rankSuffix', { rank: idx + 1 })}</StandingRank>
               <StandingName $isMe={player.userId === myUserId}>
                 {seatName(player.userName, t)}{player.userId === myUserId ? t('battle.meBracket') : ''}{!player.isAlive ? <> <Emoji glyph="💀" size={11} /></> : ''}
               </StandingName>
@@ -373,15 +399,17 @@ const RoundSummaryModal: React.FC<RoundSummaryModalProps> = ({ gameState, myUser
             </StandingRow>
           ))}
         </SummaryStandings>
+        </SummaryBody>
 
         <SummaryCloseBtn onClick={onClose}>{t('battle.nextRound')}</SummaryCloseBtn>
       </SummaryContainer>
-    </SummaryOverlay>
+    </SummaryOverlay>,
+    document.body,
   );
 };
 
 // ─── 메인 BattlePhaseUI 컴포넌트 ────────────────────────────────
-export const BattlePhaseUI: React.FC<BattlePhaseUIProps> = ({ roomId }) => {
+export const BattlePhaseUI: React.FC<BattlePhaseUIProps> = ({ roomId, summaryHidden = false, onSummaryShown }) => {
   const { t } = useTranslation();
   const [gameState, setGameState] = useState<MultiplayerGameState | null>(null);
   const gameStateRef = useRef<MultiplayerGameState | null>(null);
@@ -398,6 +426,8 @@ export const BattlePhaseUI: React.FC<BattlePhaseUIProps> = ({ roomId }) => {
   const [showRoundSummary, setShowRoundSummary] = useState(false);
   const [summaryRoundNumber, setSummaryRoundNumber] = useState<number>(0);
   const summaryShownForRoundRef = useRef<number>(-1);
+  const summaryOpen = showRoundSummary && !summaryHidden;
+  useEffect(() => { onSummaryShown?.(summaryOpen); }, [summaryOpen, onSummaryShown]);
 
   // ─── 게임 상태 구독 ──────────────────────────────────────────
   useEffect(() => {
@@ -956,7 +986,7 @@ export const BattlePhaseUI: React.FC<BattlePhaseUIProps> = ({ roomId }) => {
   // ─── 조건부 렌더링 ─────────────────────────────────────────
 
   if (gameState?.currentPhase !== 'battle') {
-    return showRoundSummary && gameState ? (
+    return summaryOpen && gameState ? (
       <RoundSummaryModal
         gameState={gameState}
         myUserId={user?.uid ?? ''}
@@ -978,7 +1008,7 @@ export const BattlePhaseUI: React.FC<BattlePhaseUIProps> = ({ roomId }) => {
             <ByeCountdown>{t('battle.byeCountdown')}</ByeCountdown>
           </ByeContainer>
         </ByeOverlay>
-        {showRoundSummary && gameState && (
+        {summaryOpen && gameState && (
           <RoundSummaryModal
             gameState={gameState}
             myUserId={user?.uid ?? ''}
@@ -1020,7 +1050,7 @@ export const BattlePhaseUI: React.FC<BattlePhaseUIProps> = ({ roomId }) => {
             onBattleComplete={handleArenaBattleComplete}
           />
         </TFTArenaOverlay>
-        {showRoundSummary && gameState && (
+        {summaryOpen && gameState && (
           <RoundSummaryModal
             gameState={gameState}
             myUserId={user?.uid ?? ''}
@@ -1066,7 +1096,7 @@ export const BattlePhaseUI: React.FC<BattlePhaseUIProps> = ({ roomId }) => {
             : <StatusMessage>{t('battle.fighting')}</StatusMessage>}
         </BattleContainer>
       </BattleOverlay>
-      {showRoundSummary && gameState && (
+      {summaryOpen && gameState && (
         <RoundSummaryModal
           gameState={gameState}
           myUserId={user?.uid ?? ''}

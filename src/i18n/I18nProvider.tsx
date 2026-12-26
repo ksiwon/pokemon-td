@@ -22,12 +22,31 @@ const translations = { ko, en };
  * 문제를 만든다. 호스트의 UI가 한국어인데 영어 방을 열었다면 지문이 영어로 나가야 한다 —
  * useTranslation의 t는 UI 언어에 묶여 있어 쓸 수 없다.
  */
-/** 「리자드(이)가」 → 「리자드가」. 바로 앞이 한글이면 받침을 보고 고르고, 숫자·괄호·영문 뒤는 그대로 둔다. */
+/** 소리 내어 읽었을 때 끝소리가 받침인가. ㄹ 받침은 「로」를 고를 때만 따로 본다(「서울로」 · 「7로」). */
+const finalSound = (c: string): 'none' | 'rieul' | 'other' => {
+  if (/[0-9]/.test(c)) return '178'.includes(c) ? 'rieul' : '036'.includes(c) ? 'other' : 'none'; // 일·칠·팔 / 영(십)·삼·육
+  if (/[a-z]/i.test(c)) return /[lr]/i.test(c) ? 'rieul' : /[mn]/i.test(c) ? 'other' : 'none';    // 엘·알 / 엠·엔
+  const jong = (c.charCodeAt(0) - 0xac00) % 28;
+  return jong === 0 ? 'none' : jong === 8 ? 'rieul' : 'other';
+};
+
+/** 원문에 적는 두 꼴 표기 → [받침 있을 때, 없을 때]. */
+const JOSA: Record<string, [string, string]> = {
+  '(이)가': ['이', '가'], '이(가)': ['이', '가'], '을(를)': ['을', '를'], '은(는)': ['은', '는'],
+  '와(과)': ['과', '와'], '과(와)': ['과', '와'], '(으)로': ['으로', '로'],
+};
+
+/**
+ * 「리자드(이)가」 → 「리자드가」. 바로 앞 글자의 받침을 보고 고른다. 숫자와 영문은 읽는 소리로 본다.
+ * 성별 기호 · 닫는 낫표 · 닫는 태그는 건너뛰고 그 앞 글자를 본다. 그 밖의 글자 뒤는 그대로 둔다.
+ */
 export const pickJosa = (s: string): string =>
-  s.replace(/([가-힣])((?:<\/\w+>)?)(?:\(이\)가|이\(가\)|을\(를\)|은\(는\))/g, (m, c: string, tag: string) => {
-    const closed = (c.charCodeAt(0) - 0xac00) % 28 > 0;
-    return c + tag + (m.endsWith('을(를)') ? (closed ? '을' : '를') : m.endsWith('은(는)') ? (closed ? '은' : '는') : closed ? '이' : '가');
-  });
+  s.replace(/([가-힣0-9A-Za-z])([♂♀」』]*(?:<\/\w+>)?)(\(이\)가|이\(가\)|을\(를\)|은\(는\)|와\(과\)|과\(와\)|\(으\)로)/g,
+    (_, c: string, skip: string, form: string) => {
+      const end = finalSound(c);
+      const closed = form === '(으)로' ? end === 'other' : end !== 'none';
+      return c + skip + JOSA[form][closed ? 0 : 1];
+    });
 
 export const translateIn = (
   lang: Language, key: string, params?: Record<string, string | number>,

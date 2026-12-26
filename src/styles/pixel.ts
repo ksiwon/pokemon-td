@@ -23,10 +23,18 @@ export type WinColor =
 export type BtnColor = WinColor;
 
 /**
+ * 창틀 안쪽 바탕 — PNG 의 채움과 같은 색을 테두리 **안쪽에만** 한 겹 더 깐다.
+ *
+ * PNG 가 늦게 오거나 못 오는 동안에도 창이 불투명해야 뒤의 글과 겹치지 않는다. padding-box 로
+ * 자르는 것이 핵심이다. 테두리 밑까지 칠하면 PNG 에서 깎아낸 둥근 모서리 바깥으로 네모난 색이
+ * 삐져나온다. PNG 가 오면 fill 이 같은 색으로 위를 덮어 그림은 달라지지 않는다.
+ */
+const backing = (fill: string) => css`background: ${fill} padding-box;`;
+
+/**
  * 창·패널 — 검은 외곽선 + 액센트 띠 2겹 + 안쪽 그림자 + 보라회색 채움.
  *
- * slice에 fill 키워드를 붙여 가운데까지 PNG로 그린다. 채움을 CSS 배경으로 두면
- * PNG에서 깎아낸 둥근 모서리 바깥으로 네모난 색이 삐져나온다.
+ * slice에 fill 키워드를 붙여 가운데까지 PNG로 그린다(바탕 한 겹은 위 backing).
  */
 /**
  * 여백 하한.
@@ -45,7 +53,7 @@ export const win = (color: WinColor = 'plain') => css`
   border-image-source: url('/images/ui/win-${color}.png');
   border-image-slice: ${SLICE} fill;
   border-image-repeat: stretch;
-  background: none;
+  ${backing(C.panel)}
   ${PAD_WIN}
 `;
 
@@ -87,7 +95,7 @@ export const btn = (color: BtnColor = 'plain') => css`
   border-image-source: url('/images/ui/btn-${color}.png');
   border-image-slice: ${SLICE} fill;
   border-image-repeat: stretch;
-  background: none;
+  ${backing(C.panelBtn)}
   cursor: pointer;
   transition: none;
   ${PAD_BTN}
@@ -98,6 +106,7 @@ export const btn = (color: BtnColor = 'plain') => css`
      띠 자체가 이미 윗면/아랫면 명암을 갖고 있어 그림자가 필요 없다. */
   &:active:not(:disabled) {
     border-image-source: url('/images/ui/btn-${color}-in.png');
+    ${backing(C.panelSunk)}
   }
 
   &:disabled {
@@ -123,13 +132,14 @@ export const btnThin = (color: BtnColor = 'plain') => css`
   border-image-source: url('/images/ui/btn-${color}-thin.png');
   border-image-slice: ${SLICE_THIN} fill;
   border-image-repeat: stretch;
-  background: none;
+  ${backing(C.panelBtn)}
   cursor: pointer;
   transition: none;
   ${PAD_THIN}
 
   &:active:not(:disabled) {
     border-image-source: url('/images/ui/btn-${color}-thin-in.png');
+    ${backing(C.panelSunk)}
   }
 
   &:disabled {
@@ -149,7 +159,7 @@ export const winThin = (color: WinColor = 'plain') => css`
   border-image-source: url('/images/ui/win-${color}-thin.png');
   border-image-slice: ${SLICE_THIN} fill;
   border-image-repeat: stretch;
-  background: none;
+  ${backing(C.panel)}
   ${PAD_THIN}
 `;
 
@@ -222,7 +232,7 @@ export const backdrop = (map = LANDING_MAP, tone: BackdropTone = 'quiet', focus?
   /* 화면 자신의 배경을 비운다. 아래 두 겹은 z-index 음수라 화면의 불투명 배경 **뒤로** 숨는다 —
      메인 메뉴가 그래서 한동안 단색이었다.
      여기서 쌓임 맥락(isolation·z-index)을 만들어 풀지 않는다: 그러면 화면 안의 모달·스토리 연출
-     (z-index 2000~3000)이 그 맥락에 갇혀, 화면 밖에 떠 있는 설정 버튼(1000)이 그 위로 올라온다.
+     (z-index 2000~3000)이 그 맥락에 갇혀, 화면 밖에 뜨는 창(1000)이 그 위로 올라온다.
      맥락이 없으면 두 겹은 문서 바탕(body) 바로 위, 모든 본문 아래에 깔린다. */
   background: none;
   &::before {

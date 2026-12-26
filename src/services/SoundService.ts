@@ -114,7 +114,7 @@ class SoundService {
   /**
    * [대역폭] 첫 클릭·키입력·터치가 올 때까지 BGM 생성을 미룬다.
    *
-   * 이 서비스는 Settings → FloatingSettings → App 경로로 **앱 부팅 시점에** import된다.
+   * 이 서비스는 Settings → SettingsGear → 화면들 경로로 **앱 부팅 시점에** import된다.
    * 예전엔 그 순간 Howl을 만들었고, html5:true는 `<audio preload="auto">`를 뜻하므로
    * 브라우저가 곧바로 트랙을 받기 시작했다. 자동재생 정책 때문에 소리는 나지도
    * 않는데(조작 전에는 재생이 차단된다) 트래픽만 나갔다 — 로그인 화면만 보고 나간

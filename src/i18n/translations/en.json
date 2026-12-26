@@ -336,7 +336,7 @@
     "fainted": "Fainted",
     "back": "Go Back",
     "clearTitle": "Wave {wave} Clear!",
-    "clearSubtitle": "Select a reward (All Pokémon have been healed)",
+    "clearSubtitle": "Select a reward (Pokémon that haven't fainted were healed)",
     "skip": "Skip Reward",
     "candyName": "Rare Candy",
     "candyDesc": "Level up one ally",
@@ -394,7 +394,7 @@
     "bugSend": "Submit",
     "bugSending": "Sending...",
     "bugEmail": "Reply email (optional)",
-    "bugEmailPlaceholder": "Leave it if you'd like to hear back once it's fixed",
+    "bugEmailPlaceholder": "I'll write once it's fixed",
     "bugEmailInvalid": "That doesn't look like an email address.",
     "bugNotice": "The developer is a grad student, so fixes may take a while. Leave your email if you'd like to hear back once it's fixed.",
     "bugReportSuccess": "Sent. I'll read it and fix it.\nReplies may be slow — I'm a grad student.",
@@ -996,7 +996,6 @@
     "colWave": "Wave",
     "colRating": "Rating",
     "colChange": "Change",
-    "waveLabel": "Wave {wave}",
     "rankSuffix": "#{rank}",
     "myStats": "My Stats",
     "finalWave": "Final Wave",
@@ -1562,6 +1561,13 @@
       "added": "New",
       "changed": "Changed",
       "fixed": "Fixed"
+    },
+    "v3_8_2": {
+      "frames": "Fixed windows turning see-through and overlapping the text behind them on slow connections.",
+      "reward": "Fixed the Go Back button being covered on phones when choosing a Pokémon for a reward. The bottom of the Settings and Achievements windows is no longer covered either.",
+      "summary": "The vs AI battle summary is no longer covered by other buttons, and Next Round is always visible.",
+      "gear": "Moved the Settings button to the top right on the map select, multiplayer and story screens.",
+      "words": "The last page of each guide now has a Close button."
     },
     "v3_8_1": {
       "phone": "Fixed the Settings button covering a corner of the sign-in window on small phones, and tidied line breaks in notices.",

@@ -19,6 +19,7 @@ import { win, winThin, btn, btnThin, sunken, pixelText, pixelBold, focusRing } f
 import { AchievementsPanel } from '../modals/Achievements';
 import { HallOfFame } from '../modals/HallOfFame';
 import { Rankings } from '../modals/Rankings';
+import { SettingsGear } from '../ui/SettingsGear';
 import { showToast } from '../shared/Toast';
 import { MapPicker, useMapLabel } from './MapPicker';
 import { DiffBadge } from '../shared/DiffBadge';
@@ -295,6 +296,7 @@ export const MultiplayerLobby = ({ onBack, onStartGame }: MultiplayerLobbyProps)
               <Emoji glyph="🔄" size={16} />
             </RefreshBtn>
             <CreateRoomBtn onClick={() => setView('create')}>+ {t('lobby.createRoom')}</CreateRoomBtn>
+            <SettingsGear />
           </HeaderActions>
         </PageHeader>
 
@@ -360,6 +362,7 @@ export const MultiplayerLobby = ({ onBack, onStartGame }: MultiplayerLobbyProps)
             <ActionBtn onClick={() => setShowAchievements(true)}><Emoji glyph="🏅" size={16} /></ActionBtn>
             <ActionBtn onClick={() => setShowHallOfFame(true)}><Emoji glyph="🏆" size={16} /></ActionBtn>
             <ActionBtn onClick={() => setShowRankings(true)}><Emoji glyph="📊" size={16} /></ActionBtn>
+            <SettingsGear />
           </HeaderActions>
         </PageHeader>
         <Content>
@@ -397,6 +400,7 @@ export const MultiplayerLobby = ({ onBack, onStartGame }: MultiplayerLobbyProps)
               <ActionBtn onClick={() => setShowAchievements(true)}><Emoji glyph="🏅" size={16} /></ActionBtn>
               <ActionBtn onClick={() => setShowHallOfFame(true)}><Emoji glyph="🏆" size={16} /></ActionBtn>
               <ActionBtn onClick={() => setShowRankings(true)}><Emoji glyph="📊" size={16} /></ActionBtn>
+              <SettingsGear />
             </HeaderActions>
           </PageHeader>
 

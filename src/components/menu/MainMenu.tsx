@@ -376,7 +376,7 @@ const WalletChip = styled.span<{ $c: string }>`
 const SignOutBtn = styled.button`
   ${pixelText}
   background: none; border: none; cursor: pointer;
-  padding: ${SP.xs} ${SP.sm};
+  min-height: 32px; padding: ${SP.xs} ${SP.sm};
   font-size: ${FONT.sm}; color: ${C.textDim};
   white-space: nowrap; flex-shrink: 0;
   transition: none;
@@ -396,6 +396,8 @@ const Main = styled(ScreenBody)`
   justify-content: center;
   ${media.mobile}   { justify-content: flex-start; }
   ${lMedia.phoneSm} { justify-content: flex-start; }
+  /* 낮은 데스크톱 창(1280×720) — 위아래 여백을 줄여 책장 맨 아랫줄까지 한 화면에 든다. */
+  @media (min-width: 769px) and (max-height: 740px) { padding-top: ${SP.md}; padding-bottom: ${SP.md}; }
 `;
 
 // [FREE-TIER] 오프라인 안내 — 얇은 띠. 두꺼운 빨간 창이던 시절엔 화면에서 가장 먼저 읽혔다.
@@ -432,6 +434,7 @@ const HeroEmblem = styled.img`
   width: 168px; height: 168px; object-fit: contain; flex-shrink: 0;
   ${media.tablet} { width: 120px; height: 120px; }
   ${media.mobile} { width: 152px; height: 152px; }
+  @media (min-width: 769px) and (max-height: 740px) { width: 136px; height: 136px; }
 `;
 
 const HeroText = styled.div`

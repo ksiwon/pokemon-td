@@ -334,7 +334,7 @@ export const TutorialModal: React.FC<TutorialModalProps> = ({ mode, onClose, onP
               onClick={() => isLast ? close() : go(page + 1)}
             >
               {isLast
-                ? (onProceed ? <>{t('tutorial.start')} <Emoji glyph="🚀" size={14} /></> : t('tutorial.next'))
+                ? (onProceed ? <>{t('tutorial.start')} <Emoji glyph="🚀" size={14} /></> : t('common.close'))
                 : <>{t('tutorial.next')} <ChevronRight size={ICON.md} /></>}
             </NextBtn>
           </NavButtons>
@@ -405,6 +405,7 @@ const SlideArea = styled.div<{ $dir: 'fwd' | 'bck' }>`
 
   ${media.mobile}   { padding: ${SP.md} 0 ${SP.xs}; }
   ${lMedia.phoneSm} { padding: ${SP.sm} 0 ${SP.xs}; }
+  @media (max-height: 640px) { padding-top: ${SP.xs}; }
 `;
 
 const SlideIcon = styled.div`
@@ -414,6 +415,8 @@ const SlideIcon = styled.div`
   ${media.mobile}   { font-size: 36px; margin-bottom: ${SP.sm}; }
   /* 폰 가로는 키가 모자란다. 그림보다 설명이 먼저다 */
   ${lMedia.phoneSm} { display: none; }
+  /* 1024×600 — 그림을 줄여야 설명 세 줄이 다 보인다. */
+  @media (max-height: 640px) { margin-bottom: ${SP.xs}; svg { width: 24px; height: 24px; } }
 `;
 
 const SlideTitle = styled.h2`

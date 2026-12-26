@@ -7,7 +7,6 @@ import { pixelBold } from '../../styles/pixel';
 import type { StoryChapter } from '../../data/storyChapters';
 import { mapBackgroundById } from '../../data/maps';
 import { useTranslation } from '../../i18n';
-import { useImmersive } from '../ui/FloatingSettings';
 import { StarRating } from './StarRating';
 import { DialogueView, SkipBtn, StoryBackdrop, StoryRoot, useAdvanceKeys, useDialogue } from './dialogue';
 
@@ -22,7 +21,6 @@ interface StoryEndingProps {
 
 export const StoryEnding: React.FC<StoryEndingProps> = ({ chapter, stars, withCrash, onComplete }) => {
   const { t, language } = useTranslation();
-  useImmersive();
   const [visible, setVisible] = useState(false);
   const before = withCrash ? chapter.crashDialogue?.length ?? 0 : 0;
   const lines = useMemo(

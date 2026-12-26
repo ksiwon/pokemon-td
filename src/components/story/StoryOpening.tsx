@@ -8,7 +8,6 @@ import type { StoryChapter } from '../../data/storyChapters';
 import { mapBackgroundById } from '../../data/maps';
 import { dialogueSpriteUrl } from '../../utils/storySprite';
 import { useTranslation } from '../../i18n';
-import { useImmersive } from '../ui/FloatingSettings';
 import { DialogueView, SkipBtn, StoryBackdrop, StoryRoot, useAdvanceKeys, useDialogue } from './dialogue';
 
 interface StoryOpeningProps {
@@ -24,7 +23,6 @@ const LOAD_LIMIT_MS = 5000;
 
 export const StoryOpening: React.FC<StoryOpeningProps> = ({ chapter, onComplete, onSkip }) => {
   const { t, language } = useTranslation();
-  useImmersive();
   const [visible, setVisible] = useState(false);
   const [progress, setProgress] = useState(0);
   const [waited, setWaited] = useState(false);
