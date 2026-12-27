@@ -85,7 +85,7 @@ const Title = styled.h2`
   ${pixelBold}
   ${shadowLg}
   margin: 0 0 ${SP.sm};
-  font-size: ${FONT.display}; color: ${C.red};
+  font-size: ${FONT.display}; color: ${C.text};
   ${lMedia.compact} { margin: 0; font-size: ${FONT.xl}; }
 `;
 const Reached = styled.p`${pixelBold} margin: 0; font-size: ${FONT.lg};`;

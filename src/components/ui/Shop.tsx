@@ -13,7 +13,7 @@ import { useSteadyTowers } from '../../hooks/useSteadyTowers';
 import { canEvolveWithItem, getEvolvableWithItem } from "../../data/evolution";
 import { Emoji } from "../shared/Emoji";
 import { showToast } from "../shared/Toast";
-import { C, FONT, SP, SCALE } from "../../styles/tokens";
+import { C, FONT, ICON, SP, SCALE } from "../../styles/tokens";
 import { win, btn, btnThin, sunken, pixelText, pixelBold, cursorMark, cursorOn, shadowLg, focusRing } from "../../styles/pixel";
 import {
   EVOLUTION_ITEMS_BY_CATEGORY,
@@ -193,7 +193,7 @@ export const Shop: React.FC<Props> = ({ embedded = false }) => {
                   <TowerImg src={tower.sprite} alt={tower.displayName} />
                   <TowerName>{tower.displayName}</TowerName>
                   <TowerInfo>Lv.{tower.level} <span style={{ display: "block" }}>HP {Math.floor(tower.currentHp)}/{tower.maxHp}</span></TowerInfo>
-                  {tower.isFainted && <FaintedLabel>{t("manager.fainted")}</FaintedLabel>}
+                  {tower.isFainted && <FaintedLabel><Emoji glyph="💀" size={ICON.sm} color={C.red} /> {t("manager.fainted")}</FaintedLabel>}
                   {isSelectable && itemMode === "candy" && (
                     <PriceLabel $type="candy">{t("shop.cost", { cost: tower.level * 25 })}</PriceLabel>
                   )}
@@ -622,13 +622,13 @@ const TowerName = styled.h4`
 const TowerInfo = styled.p`font-size:${FONT.sm};margin:2px 0;color:${C.textSub};`;
 const FaintedLabel = styled.p`
   ${pixelBold}
-  color: ${C.red}; font-size: ${FONT.sm}; margin-top: ${SP.sm};
+  color: ${C.textSub}; font-size: ${FONT.sm}; margin-top: ${SP.sm};
   ${lMedia.compact} { margin: 2px 0; }
 `;
 
 const PRICE_COLOR: Record<string, string> = {
   candy:  C.gold,
-  revive: C.red,
+  revive: C.text,
   exp:    C.purple,
   evolve: C.green,
 };

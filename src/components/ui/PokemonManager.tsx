@@ -328,7 +328,7 @@ const FusionBtn = styled.button<{ $fusionMode: boolean }>`
   ${pixelBold}
   font-size: ${FONT.sm};
   padding: ${SP.xs} ${SP.md};
-  color: ${p => (p.$fusionMode ? C.red : C.blue)};
+  color: ${C.text};
   ${focusRing}
 `;
 

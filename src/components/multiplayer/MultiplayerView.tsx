@@ -179,7 +179,7 @@ export const MultiplayerView = ({ roomId, onClose }: MultiplayerViewProps) => {
                   </PokemonIcons>
                 </PokemonSection>
 
-                {!player.isAlive && <DeadBadge><Emoji glyph="💀" size={12} /> {t('multiView.eliminated')}</DeadBadge>}
+                {!player.isAlive && <DeadBadge><Emoji glyph="💀" size={12} color={C.red} /> {t('multiView.eliminated')}</DeadBadge>}
               </PlayerRow>
             );
           })}
@@ -355,7 +355,7 @@ const PokemonPlaceholder = styled.div`
 const DeadBadge = styled.div`
   ${pixelBold}
   position: absolute; top: ${SP.xs}; right: ${SP.xs};
-  font-size: ${FONT.sm}; line-height: 1.3; color: ${C.red};
+  font-size: ${FONT.sm}; line-height: 1.3; color: ${C.text};
   background: ${C.panelSunk};
   border: 2px solid ${C.ink};
   padding: 0 ${SP.xs};

@@ -1566,6 +1566,9 @@
       "changed": "Changed",
       "fixed": "Fixed"
     },
+    "v3_9_1": {
+      "red": "Red text that was hard to read on dark panels is now white: lives, defeats, eliminations, fainted Pokémon, and the game over title."
+    },
     "v3_9": {
       "japanese": "Added Japanese. Pick it in Settings; Japanese browsers open in Japanese from the start.",
       "names": "In Japanese, Pokémon, moves and items use their names from the Japanese games. All story dialogue is translated too."

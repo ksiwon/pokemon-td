@@ -172,7 +172,7 @@ const TextCol = styled.div`
 const Warn = styled.div`
   ${pixelBold}
   font-size: ${FONT.sm};
-  color: ${C.red};
+  color: ${C.text};
   text-shadow: 1px 1px 0 ${C.ink};
   animation: ${textRise} 0.4s steps(6, end) 0.25s both;
 `;

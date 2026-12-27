@@ -135,7 +135,7 @@ const PlayerName = styled.div`
 const ResultText = styled.div<{ $win: boolean }>`
   ${pixelBold}
   font-size: ${FONT.sm}; margin-top: ${SP.sm};
-  color: ${p => (p.$win ? C.green : C.red)};
+  color: ${p => (p.$win ? C.green : C.text)};
 `;
 const VSBadge = styled.div`
   ${pixelBold}
@@ -286,7 +286,7 @@ const StandingName = styled.div<{ $isMe?: boolean }>`
 `;
 const StandingLives = styled.div`
   ${pixelBold}
-  color: ${C.red}; font-size: ${FONT.sm};
+  color: ${C.text}; font-size: ${FONT.sm};
 `;
 const StandingGold = styled.div`
   ${pixelBold}
@@ -310,7 +310,7 @@ const MyResultIcon = styled.div`font-size: 32px; line-height: 1; margin-bottom: 
 const MyResultText = styled.div<{ $win: boolean }>`
   ${pixelBold}
   font-size: ${FONT.sm};
-  color: ${p => (p.$win ? C.green : C.red)};
+  color: ${p => (p.$win ? C.green : C.text)};
 `;
 const MyResultSub = styled.div`color: ${C.textSub}; font-size: ${FONT.sm}; margin-top: ${SP.xs};`;
 

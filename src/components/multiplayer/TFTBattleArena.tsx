@@ -932,7 +932,7 @@ const PosVS = styled.div`
 const PosLabel = styled.div<{ $isMe: boolean }>`
   ${pixelBold}
   font-size: ${FONT.sm};
-  color: ${p => (p.$isMe ? C.green : C.red)};
+  color: ${p => (p.$isMe ? C.green : C.text)};
 `;
 /* [FIX-3] 타이머 — 모든 화면 크기에서 항상 보임 */
 const CountdownBadge = styled.div`
@@ -1174,7 +1174,7 @@ const Fallback = styled.div<{ $team: 'my' | 'opp' }>`
   font-size: ${FONT.sm};
   background: ${C.panelSunk};
   border: 2px solid ${C.ink};
-  color: ${p => (p.$team === 'my' ? C.green : C.red)};
+  color: ${p => (p.$team === 'my' ? C.green : C.text)};
   text-shadow: none;
 `;
 const FloatEl = styled.div<{ $crit: boolean }>`

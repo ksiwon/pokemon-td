@@ -1535,7 +1535,8 @@ const HudVal = styled.span<{ $c: string }>`
   white-space: nowrap;
   /* 폰 가로에서는 칸이 70px까지 줄어 24px 숫자가 넘친다. 12px이 도트 폰트의
      하한이므로 그 아래로는 내리지 않고 라벨과 같은 크기까지만 내린다. */
-  ${lMedia.compact} { font-size: ${FONT.sm}; text-shadow: 1px 1px 0 ${C.textShadow}; }
+  /* 24px 빨강은 3.30:1 로 큰 글자 기준(3)을 넘지만 12px 에서는 모자란다. 빨강은 하트가 진다. */
+  ${lMedia.compact} { font-size: ${FONT.sm}; text-shadow: 1px 1px 0 ${C.textShadow}; ${p => p.$c === 'red' && `color: ${C.text};`} }
 `;
 
 const Sub = styled.span`
@@ -1591,7 +1592,7 @@ const PausedBanner = styled.div`
 const PHASE_COLOR: Record<string, string> = {
   shopping:       C.gold,
   wave:           C.green,
-  battle:         C.red,
+  battle:         C.text,
   waiting_wave:   C.blue,
   waiting_battle: C.blue,
   loading:        C.blue,
@@ -1985,7 +1986,7 @@ const GameOverTitle = styled.h2`
   ${pixelBold}
   ${shadowLg}
   font-size: ${FONT.display};
-  color: ${C.red};
+  color: ${C.text};
   margin-bottom: ${SP.lg};
   ${lMedia.phone} { font-size: ${FONT.xl}; margin-bottom: ${SP.sm}; }
 `;

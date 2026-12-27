@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { useModalEscape } from '../../hooks/useModalEscape';
 import styled from 'styled-components';
 import { useTranslation } from '../../i18n';
-import { C, FONT, SP } from '../../styles/tokens';
+import { C, FONT, ICON, SP } from '../../styles/tokens';
 import { btn, sunken, pixelText, pixelBold, focusRing } from '../../styles/pixel';
 import { Emoji } from '../shared/Emoji';
 import { showToast } from '../shared/Toast';
@@ -161,7 +161,7 @@ export const BugReport: React.FC<BugReportProps> = ({ onClose }) => {
                 aria-invalid={emailInvalid}
                 aria-describedby={emailInvalid ? 'bug-email-error' : undefined}
               />
-              {emailInvalid && <FieldError id="bug-email-error">{t('settings.bugEmailInvalid')}</FieldError>}
+              {emailInvalid && <FieldError id="bug-email-error"><Emoji glyph="⚠️" size={ICON.sm} color={C.red} /> {t('settings.bugEmailInvalid')}</FieldError>}
             </FormGroup>
 
           </Form>
@@ -241,11 +241,11 @@ const TextArea = styled.textarea`
   &::placeholder { color: ${C.textDim}; }
 `;
 
-/** 잘못된 메일 — 칸 바로 아래에 작게 */
+/** 잘못된 메일 — 칸 바로 아래에 작게. 빨강은 아이콘이 진다(DESIGN.md '대비') */
 const FieldError = styled.span`
   ${pixelText}
   font-size: ${FONT.sm};
-  color: ${C.red};
+  color: ${C.text};
 `;
 
 /** 대학원생 안내 — 폼 맨 위, 흐린 글씨로 */

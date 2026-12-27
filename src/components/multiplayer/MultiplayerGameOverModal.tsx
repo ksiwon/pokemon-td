@@ -359,7 +359,7 @@ const Rating = styled.div`
 const RatingChange = styled.div<{ $positive: boolean }>`
   ${pixelBold}
   font-size: ${FONT.sm};
-  color: ${props => (props.$positive ? C.green : C.red)};
+  color: ${props => (props.$positive ? C.green : C.text)};
   ${lMedia.phoneSm} { display: none; }
 `;
 

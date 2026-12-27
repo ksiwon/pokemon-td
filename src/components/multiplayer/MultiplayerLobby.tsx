@@ -667,9 +667,9 @@ const RoomMapName = styled.div`font-size: ${FONT.sm}; color: ${C.textDim};`;
 const PlayerCount = styled.div<{ $full: boolean }>`
   ${pixelBold}
   font-size: ${FONT.sm};
-  color: ${p => (p.$full ? C.red : C.green)};
+  color: ${p => (p.$full ? C.text : C.green)};
   background: ${C.panelSunk};
-  border: 2px solid ${C.ink};
+  border: 2px solid ${p => (p.$full ? C.red : C.ink)};
   padding: 0 ${SP.xs};
   display: inline-block;
 `;
