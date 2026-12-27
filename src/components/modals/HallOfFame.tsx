@@ -12,7 +12,7 @@ import { HallOfFameEntry, LeaderboardEntry } from '../../types/multiplayer';
 import { MAPS } from '../../data/maps';
 import { authService } from '../../services/AuthService';
 import { quotaGuard } from '../../services/QuotaGuard';
-import { useTranslation } from '../../i18n';
+import { useTranslation, LOCALE, type Language } from '../../i18n';
 
 import { C, FONT, SP, SCALE } from '../../styles/tokens';
 import { winThin, btnThin, pixelBold, FRAME_W, shadowLg, focusRing } from '../../styles/pixel';
@@ -35,8 +35,8 @@ const formatTime = (ms: number | undefined, t: (k: string, p?: Record<string, st
   return t('hallOfFame.minuteSecond', { m, s: sec.toString().padStart(2, '0') });
 };
 
-const formatDate = (ts: number, lang: string) =>
-  new Date(ts).toLocaleDateString(lang === 'ko' ? 'ko-KR' : 'en-US', {
+const formatDate = (ts: number, lang: Language) =>
+  new Date(ts).toLocaleDateString(LOCALE[lang], {
     year: 'numeric', month: 'short', day: 'numeric',
     hour: '2-digit', minute: '2-digit',
   });

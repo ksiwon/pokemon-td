@@ -1,0 +1,1854 @@
+{
+  "loading": {
+    "checkingUser": "ユーザー情報を確認中...",
+    "pokemon": "ポケモンのデータを読み込み中...",
+    "map": "マップ背景を読み込み中...",
+    "almostDone": "もうすぐ完了です！",
+    "mapDetail": "マップの背景画像を読み込んでいます...",
+    "retryConfirm": "ゲームデータの読み込みに失敗しました。もう一度試しますか？"
+  },
+  "common": {
+    "close": "閉じる",
+    "cancel": "キャンセル",
+    "confirm": "OK",
+    "back": "もどる",
+    "level": "レベル",
+    "levelShort": "Lv",
+    "money": "G",
+    "physical": "物理",
+    "special": "特殊",
+    "male": "♂",
+    "female": "♀",
+    "genderless": "⚪",
+    "day": "昼",
+    "night": "夜",
+    "on": "オン",
+    "off": "オフ"
+  },
+  "alerts": {
+    "notEnoughMoney": "お金が足りません！",
+    "notEnoughMoneyWithCost": "お金が足りません！（必要：{cost}G）",
+    "notEnoughMoneyPicker": "お金が足りません！（入場料：20G）",
+    "notEnoughMoneyPokemon": "お金が足りません！（ポケモン：{cost}G）",
+    "notEnoughMoneyReroll": "お金が足りません！（リロール：{cost}G）",
+    "notEnoughMoneyRevive": "お金が足りません！（必要：{cost}G）",
+    "notEnoughMoneyCandy": "お金が足りません！（必要：{cost}G）",
+    "notEnoughMoneyExpCandy": "お金が足りません！（必要：{cost}G）",
+    "notEnoughMoneyFusion": "お金が足りません！（必要：{cost}G）",
+    "cannotPlaceHere": "ここには置けません！",
+    "placeOnPath": "敵が通る道の上には置けません！",
+    "placeNearGate": "敵の出口と拠点から3マス以内には置けません！",
+    "placeOnObstacle": "木や岩、水のあるマスです！",
+    "placeTaken": "ほかのポケモンがいるマスです！",
+    "placeInLine": "縦や横に3匹並べて置くことはできません。1マスずらしてみてください。",
+    "startWithoutPokemon": "まだポケモンがいません。\nこのままウェーブを始めますか？",
+    "maxPokemon": "ポケモンは6匹までしか置けません！",
+    "cannotUseItem": "この道具を使えない相手です。",
+    "targetNotFound": "対象が見つかりません。",
+    "expCandyTargetInvalid": "いちばんレベルの低いポケモンにだけ使えます。",
+    "expCandyNotEnoughPokemon": "ポケモンが足りないので使えません。",
+    "levelChanged": "レベルが{from}から{to}になりました。",
+    "evolutionSuccess": "進化成功！",
+    "evolutionFailed": "このポケモンはこの道具では進化できません。",
+    "fusionBaseInvalid": "このポケモンは合体のベースになれません。",
+    "fusionMaterialInvalid": "同じポケモンは選べません。",
+    "fusionPairInvalid": "この2匹は合体できません。",
+    "fusionSuccess": "合体成功！",
+    "fusionFailed": "合体失敗！",
+    "confirmSell": "Lv.{level} {name}を{price}Gで売りますか？",
+    "confirmFusion": "{base}と{material}を合体させますか？\n費用：{cost}G\n（{material}はいなくなります）",
+    "confirmReset": "すべてのデータを消しますか？元に戻せません。",
+    "fetchPokemonError": "ポケモン{id}の情報を読み込めませんでした",
+    "fetchMoveError": "わざ{name}の情報を読み込めませんでした",
+    "fetchLearnableMovesError": "覚えるわざの情報を読み込めませんでした",
+    "cannotFuseBase": "このポケモンは合体のベースになれません。",
+    "cannotSelectSamePokemon": "同じポケモンは選べません。",
+    "cannotFusePokemon": "この組み合わせでは合体できません。",
+    "skillLoadFailed": "わざの情報を読み込めませんでした。もう一度試してください。",
+    "saveFailed": "記録を保存できていません。ブラウザの保存容量がいっぱいか、保存が止められている可能性があります。"
+  },
+  "nav": {
+    "achievements": "実績",
+    "settings": "設定"
+  },
+  "hud": {
+    "startWave": "ウェーブ開\u2060始",
+    "addPokemon": "ポケモン（20G）",
+    "managePokemon": "管理／売却",
+    "rival": "ライバル",
+    "speed": "速度",
+    "inProgress": "進行中",
+    "pause": "一時停止",
+    "resume": "再開",
+    "menu": "メニュー",
+    "multiView": "マルチビュー",
+    "gold": "ゴールド",
+    "lives": "ライフ",
+    "wave": "ウェーブ",
+    "pokemon": "ポケモン",
+    "rotateDevice": "画面を横向きにしてください"
+  },
+  "mapSelector": {
+    "tip": "「ふつう」からは10ウェーブ前後が山場です。最初のゴールドで2、3匹を先に置き、同じタイプ2匹でシナジーをつけましょう。",
+    "title": "マップ選択",
+    "filterAll": "すべて",
+    "easiest": "とてもかんたん",
+    "easy": "かんたん",
+    "medium": "ふつう",
+    "hard": "むずかしい",
+    "expert": "エキスパート",
+    "diffEasiest": "とてもかんたん",
+    "diffEasy": "かんたん",
+    "diffMedium": "ふつう",
+    "diffHard": "むずかしい",
+    "diffExpert": "エキスパート",
+    "noMaps": "この難易度のマップはありません。",
+    "clickToSelect": "クリックで選択"
+  },
+  "work": {
+    "milestoneTitle": "勤務の節目を達成！",
+    "milestoneDesc": "{name}が{facility}で{waves}ウェーブがんばりました！（今はLv.{tier}）",
+    "milestoneNext": "このまま続けると、あと{n}ウェーブでLv.{nextTier}になります。",
+    "milestoneFinal": "最高ランクです。ここからはウェーブの合間にいつでも動かしたり売ったりできます。",
+    "milestoneResetWarn": "⚠ 引き上げると、これまでの勤務{waves}ウェーブが0に戻ります。上げ直すには最初から勤務が必要です。",
+    "btnWithdraw": "引き上げる（勤務をリセット）",
+    "btnContinue": "勤務を続ける",
+    "facilityShop": "フレンドリィショップ",
+    "facilityContest": "コンテスト会場",
+    "freeWithdrawNote": "最高ランク：いつでも引き上げられます。",
+    "lockedUntilFree": "あと{n}ウェーブで自由に引き上げられます（5・10ウェーブの節目でも可能）",
+    "withdrawBetweenWaves": "引き上げはウェーブの合間だけです。",
+    "placeHint": "{name}を置く空きマスをクリックしてください。",
+    "placeOnEmpty": "引き上げたポケモンは空きマスにだけ置けます（入れ替え不可）。",
+    "errNotFound": "ポケモンが見つかりません。",
+    "errNoTile": "置ける空きマスがありません。場所を空けてから引き上げてください。"
+  },
+  "facility": {
+    "shop": "フレンドリィショップ",
+    "contest": "コンテスト会場",
+    "heldItemsTitle": "もちもの",
+    "open": "開く",
+    "view": "見る",
+    "tileWorking": "バイト {n}",
+    "tileOpen": "営業 Lv{n}",
+    "tileContestPrep": "準備 {n}",
+    "tileContest": "コンテスト Lv{n}",
+    "badgeWorking": "バイト中",
+    "badgeOpen": "営業 Lv.{n}",
+    "badgeContestPrep": "準備中",
+    "badgeContest": "コンテスト Lv.{n}",
+    "contestPrepNote": "準備中：入賞まで{n}ウェーブ。（出場中のポケモンは攻撃・経験値なし）",
+    "contestActiveNote": "累計{waves}ウェーブ出場中 · ポケモンショップで高レアが出やすくなります（Lv{tier}）。長く置くほど↑（10・15ウェーブ）。",
+    "shopLockNote": "バイト中：あと{n}ウェーブで開店（バイト中のポケモンは攻撃・経験値なし）",
+    "shopGradeNote": "累計バイト{waves}ウェーブ · 長く置くほどランク↑（Lv2：10、Lv3：15ウェーブ）。買った道具は保管箱に入ります。",
+    "once": "1回",
+    "equippedTitle": "このポケモンのもちもの",
+    "noneEquipped": "もちものなし",
+    "equipHint": "保管箱から持たせてください",
+    "withdraw": "はずす",
+    "inventoryTitle": "保管箱",
+    "inventoryWaveOnly": "（持たせるのはウェーブの合間だけ）",
+    "inventoryEmpty": "保管箱は空です。フレンドリィショップで道具を買いましょう。",
+    "swap": "交換",
+    "equip": "持たせる",
+    "manageItems": "道具の管理",
+    "working": "勤務中",
+    "mItemsDisabledWave": "道具の管理はウェーブの合間だけです",
+    "mItemsDisabledWork": "勤務中のポケモンの道具は管理できません",
+    "teraInline": "テラスタル：{type}",
+    "teraStabOn": "（タイプ一致あり）",
+    "teraDefConv": "（防御側も変化）",
+    "teraTileTitle": "テラスタルのマス",
+    "teraTileL1": "乗ったポケモンが{type}タイプになります",
+    "teraTileL2": "同じタイプのわざはタイプ一致↑、受ける相性も変わります",
+    "teraTileL3": "※ 場所は5ウェーブごとに変わります",
+    "shopTileTitle": "フレンドリィショップのマス",
+    "shopTileL1": "ポケモンにバイトをさせると道具屋が開きます",
+    "shopTileL2": "累計5 / 10 / 15ウェーブ → Lv1 / 2 / 3を解放（15ウェーブから自由に引き上げ）",
+    "shopTileL3": "※ バイト中のポケモンは攻撃せず、経験値も入りません",
+    "contestTileTitle": "コンテスト会場",
+    "contestTileL1": "コンテストに出すと、ショップに高レアが出やすくなります",
+    "contestTileL2": "累計5 / 10 / 15ウェーブ → 確率が少しずつ↑（15ウェーブから自由に引き上げ）",
+    "contestTileL3": "※ 出場中のポケモンは攻撃せず、経験値も入りません",
+    "alertCannotMoveSwap": "勤務中のポケモンは移動も入れ替えもできません。（累計15ウェーブから自由）",
+    "alertCannotMove": "勤務中のポケモンは移動できません。（累計15ウェーブから自由）",
+    "alertSellDuringWave": "ウェーブの途中では売れません。",
+    "alertCannotSell": "バイト中やコンテスト中のポケモンは売れません。（累計15ウェーブから自由）",
+    "alertCannotFuse": "勤務中のポケモンは合体できません。（累計15ウェーブから自由）"
+  },
+  "heldItems": {
+    "sitrus-berry": {
+      "name": "オボンのみ",
+      "desc": "HPが50%以下になると20%回復（1回）"
+    },
+    "liechi-berry": {
+      "name": "チイラのみ",
+      "desc": "次の攻撃1回の威力×1.5（1回）"
+    },
+    "enigma-berry": {
+      "name": "ナゾのみ",
+      "desc": "効果ばつぐんの攻撃を受けるとHPを25%回復（1回）"
+    },
+    "muscle-band": {
+      "name": "ちからのハチマキ",
+      "desc": "物理わざの威力×1.06"
+    },
+    "wise-glasses": {
+      "name": "ものしりメガネ",
+      "desc": "特殊わざの威力×1.06"
+    },
+    "expert-belt": {
+      "name": "たつじんのおび",
+      "desc": "効果ばつぐんのわざの威力×1.1"
+    },
+    "scope-lens": {
+      "name": "ピントレンズ",
+      "desc": "急所に当たる確率+8%"
+    },
+    "shell-bell": {
+      "name": "かいがらのすず",
+      "desc": "与えたダメージの8%だけHPを回復"
+    },
+    "leftovers": {
+      "name": "たべのこし",
+      "desc": "戦闘中、毎秒最大HPの2%を回復"
+    },
+    "life-orb": {
+      "name": "いのちのたま",
+      "desc": "すべてのわざの威力×1.12、ただし攻撃のたびに最大HPの1%を失う"
+    }
+  },
+  "abilityEffect": {
+    "crit": "急所率 {n}倍",
+    "lifesteal": "与えたダメージの{n}%を回復",
+    "aoe": "範囲ダメージ {n}倍",
+    "speed": "素早さ {n}倍",
+    "tank": "受けるダメージ {n}%減"
+  },
+  "picker": {
+    "loading": "ポケモンの情報を読み込み中...",
+    "fallbackMove": "たいあたり",
+    "title": "ポケモンを選ぶ",
+    "subtitle": "3匹の中から1匹を選んでください。",
+    "hp": "HP",
+    "attack": "攻撃",
+    "defense": "防御",
+    "spAttack": "特攻",
+    "spDefense": "特防",
+    "speed": "素早さ",
+    "move": "わざ",
+    "movePower": "威力 {power}",
+    "ability": "とくせい",
+    "total": "合計",
+    "cost": "{cost}G",
+    "currentMoney": "所持金 {money}G",
+    "reroll": "リロール（20G）",
+    "allPlacedTitle": "仲間をすべて配置しました！",
+    "allPlacedDesc1L1": "この章に登場するポケモンを",
+    "allPlacedDesc1L2": "全員配置しました。残りの仲間はいません。",
+    "allPlacedDesc2L1": "進化や強化の道具を使って",
+    "allPlacedDesc2L2": "もっと強く育てましょう。"
+  },
+  "manager": {
+    "title": "ポケモンの管理／売却（{towers}/6）",
+    "currentMoney": "{money}G",
+    "cancel": "キャンセル",
+    "fusion": "合体",
+    "fusionInfoBase": "合体のベースになるポケモンを選んでください（キュレム、ネクロズマ、バドレックス） | 費用：{cost}G",
+    "fusionInfoMaterial": "合体の素材になるポケモンを選んでください | 費用：{cost}G",
+    "empty": "手持ちのポケモンがいません。",
+    "fainted": "ひんし",
+    "level": "レベル",
+    "hp": "HP",
+    "kills": "撃破",
+    "skill": "わざ",
+    "sell": "売る（{price}G）",
+    "canEvolve": "進化できる！"
+  },
+  "shop": {
+    "targetTitle": "対象を選ぶ",
+    "targetPotion": "キズぐすりを使うポケモンを選んでください。",
+    "targetPotionGood": "いいキズぐすりを使うポケモンを選んでください。",
+    "targetPotionSuper": "すごいキズぐすりを使うポケモンを選んでください。",
+    "targetCandy": "ふしぎなアメを使うポケモンを選んでください。（費用：レベル×25G）",
+    "targetRevive": "げんきのかけらを使うひんしのポケモンを選んでください。（費用：レベル×10G）",
+    "targetExpCandy": "けいけんアメを使うポケモンを選んでください。（費用：2番目のレベル×50G）",
+    "targetItem": "{name}を使うポケモンを選んでください。",
+    "fainted": "ひんし",
+    "cost": "{cost}G",
+    "costLevelChange": "{cost}G（Lv.{from} → {to}）",
+    "canEvolve": "進化できる！",
+    "cancelRefund": "キャンセル（返金）",
+    "evolveFailedRefund": "進化に失敗しました。{cost}Gを返金しました。",
+    "title": "ショップ",
+    "currentMoney": " {money}G",
+    "tabGeneral": "一般",
+    "tabEvolution": "進化",
+    "potionName": "キズぐすり",
+    "potionDesc": "HPを30回復",
+    "potionCost": "20G",
+    "potionGoodName": "いいキズぐすり",
+    "potionGoodDesc": "HPを150か10%回復",
+    "potionGoodCost": "100G",
+    "potionSuperName": "すごいキズぐすり",
+    "potionSuperDesc": "最大HPの50%を回復",
+    "potionSuperCost": "500G",
+    "reviveName": "げんきのかけら",
+    "reviveDesc": "ひんしのポケモンを復活",
+    "reviveCost": "レベル×10G",
+    "candyName": "ふしぎなアメ",
+    "candyDesc": "レベルが1上がる",
+    "candyCost": "レベル×25G",
+    "expCandyName": "けいけんアメ",
+    "expCandyPrice": "レベル×50G",
+    "expCandyDesc": "いちばん低いポケモンのレベルを、次に低いポケモンに合わせる",
+    "expCandyCost": "目標レベル×50G",
+    "categoryStone": "進化の石",
+    "categoryTrade": "通信交換の道具",
+    "categoryFriendship": "なつき度の道具",
+    "categoryOthers": "その他の道具",
+    "categorySpecial": "特別な道具",
+    "itemCost": "{cost}G",
+    "badgeUsableNow": " 今すぐ使えます！",
+    "usableTag": "✓ 使える"
+  },
+  "skillPicker": {
+    "levelUpName": "{name} レベルアップ！",
+    "pokemonLevel": "（Lv.{level}）",
+    "selectSkill": "わざの入れ替え",
+    "current": "今のわざ",
+    "new": "新しいわざ",
+    "statusEffect": "{status}（{chance}%）",
+    "drain": "吸収（{percent}%）",
+    "aoe": "範囲",
+    "keep": "そのまま",
+    "learn": "覚える",
+    "queue": "待ち：{count}個"
+  },
+  "waveEnd": {
+    "megaStoneEffect": "{name}をメガシンカさせます",
+    "maxMushroomName": "{name}のダイキノコ",
+    "maxMushroomEffect": "{name}をキョダイマックスさせます",
+    "targetTitle": "{name}を使う",
+    "targetCandy": "レベルを上げるポケモンを選んでください",
+    "targetHeal": "HPを回復するポケモンを選んでください",
+    "targetRevive": "復活させるポケモンを選んでください",
+    "fainted": "ひんし",
+    "back": "もどる",
+    "clearTitle": "ウェーブ{wave} クリア！",
+    "clearSubtitle": "ごほうびを選んでください（ひんしでないポケモンのHPが回復しました）",
+    "skip": "ごほうびを受け取らない",
+    "candyName": "ふしぎなアメ",
+    "candyDesc": "味方のレベルを1上げる",
+    "reviveName": "げんきのかけら",
+    "reviveDesc": "ひんしの味方1匹をHP50%で復活",
+    "megaStoneName": "{name}のメガストーン",
+    "megaStoneDesc": "{name}をメガシンカさせます",
+    "gigaMushroomName": "{name}のダイキノコ",
+    "gigaMushroomDesc": "{name}をキョダイマックスさせます",
+    "evolveTargetNotFound": "この道具を使えるポケモンがフィールドにいません！"
+  },
+  "waveClear": {
+    "endless": "60ウェーブからは10ウェーブごとに新しい称号がもらえます。",
+    "title": "おめでとうございます！",
+    "subtitle": "ウェーブ50をクリアしました！",
+    "prompt": "続けますか？",
+    "continue": "続ける",
+    "restart": "最初から"
+  },
+  "evoConfirm": {
+    "title": "進化の確認",
+    "message": "<strong>{name}</strong>が進化できます！",
+    "messageSuffix": "が進化できます！",
+    "evolveTo": "{name}",
+    "methodLevel": "レベル {level}",
+    "methodItem": "道具が必要",
+    "methodGender": "（{gender}）",
+    "methodTime": "（{time}）",
+    "cancel": "進化をやめる"
+  },
+  "achievements": {
+    "title": "実績",
+    "loading": "実績を読み込み中...",
+    "unlocked": "達成！",
+    "progress": "進み具合：{progress}/{target}"
+  },
+  "achievement": {
+    "unlocked": "実績を達成：{name} "
+  },
+  "settings": {
+    "title": "設定",
+    "musicVolume": "音楽の音量",
+    "sfxVolume": "効果音の音量",
+    "showDamage": "ダメージの数字を表示",
+    "showGrid": "グリッドを表示",
+    "resetData": "データを初期化",
+    "language": "言語 (Language)",
+    "gameSpeed": "ゲーム速度",
+    "bugReport": "バグ報告",
+    "bugReportTitle": "バグを報告する",
+    "bugSubject": "件名",
+    "bugSubjectPlaceholder": "件名を入力してください",
+    "bugMessage": "内容",
+    "bugMessagePlaceholder": "バグの内容と再現のしかたを書いてください",
+    "bugSend": "送る",
+    "bugSending": "送信中...",
+    "bugEmail": "返信用のメール（任意）",
+    "bugEmailPlaceholder": "書いておくと直したあとにお知らせします",
+    "bugEmailInvalid": "メールアドレスの形ではありません",
+    "bugNotice": "作者が大学院生のため、確認や修正が遅れることがあります。メールを残すと、直したあとにお知らせします。",
+    "bugReportSuccess": "送りました。読んで直します。\n大学院生なので返事が少し遅れるかもしれません。",
+    "bugReportSuccessEmail": "送りました。直したら{email}にお知らせします。\n大学院生なので返事が少し遅れるかもしれません。",
+    "bugReportFail": "バグ報告を送れませんでした。メール(getosukuri@gmail.com)で直接お送りください。",
+    "dangerZone": "取り消せない操作"
+  },
+  "game": {
+    "gameOver": "ゲームオーバー",
+    "waveReached": "ウェーブ{wave}まで到達！",
+    "restart": "もう一度",
+    "evoToast": "{fromName} → {toName} に進化！",
+    "megaToast": "{fromName}がメガシンカ！",
+    "gmaxToast": "{fromName}がキョダイマックス！",
+    "fusionToast": "{fromName}が合体！",
+    "tooltipHP": "HP",
+    "tooltipAttack": "攻撃",
+    "tooltipDefense": "防御",
+    "tooltipSpAttack": "特攻",
+    "tooltipSpDefense": "特防",
+    "tooltipSpeed": "素早さ",
+    "miss": "MISS",
+    "cost": "{cost}G",
+    "loopError": "ゲーム中にエラーが起きて止まりました。ページを読み込み直してください。"
+  },
+  "synergy": {
+    "specialDesc": "{count}匹 · 能力{mult}倍",
+    "title": "発動中のシナジー",
+    "empty": "対象のポケモンがいません。",
+    "level": "（Lv.{level}）",
+    "genName": "第{gen}世代",
+    "typeDesc6": "6匹以上 · 能力1.3倍、そのタイプの弱点ダメージ0.5倍",
+    "typeDesc4": "4匹以上 · 能力1.3倍",
+    "typeDesc2": "2匹以上 · 能力1.1倍",
+    "genDesc6": "6匹以上 · 能力1.3倍",
+    "genDesc4": "4匹以上 · 能力1.2倍",
+    "genDesc2": "2匹以上 · 能力1.1倍",
+    "emptyHintL1": "ポケモンを置くと",
+    "emptyHintL2": "シナジーが発動します",
+    "barLabel": "シナジー",
+    "barEmpty": "同じタイプか世代の2匹から発動します",
+    "barMore": "シナジーをあと{n}個見る"
+  },
+  "status": {
+    "burn": "やけど",
+    "paralysis": "まひ",
+    "poison": "どく",
+    "sleep": "ねむり",
+    "freeze": "こおり",
+    "confusion": "こんらん"
+  },
+  "arena": {
+    "readyWait": "相手が配置中...",
+    "loadingPokemon": "ポケモンの情報を読み込んでいます...",
+    "prepPhase": "準備",
+    "revealPhase": "公開",
+    "battlePhase": "バトル",
+    "myTeam": "自分のチーム",
+    "opponentTeam": "相手チーム",
+    "survived": "生存"
+  },
+  "types": {
+    "normal": "ノーマル",
+    "fire": "ほのお",
+    "water": "みず",
+    "electric": "でんき",
+    "grass": "くさ",
+    "ice": "こおり",
+    "fighting": "かくとう",
+    "poison": "どく",
+    "ground": "じめん",
+    "flying": "ひこう",
+    "psychic": "エスパー",
+    "bug": "むし",
+    "rock": "いわ",
+    "ghost": "ゴースト",
+    "dragon": "ドラゴン",
+    "dark": "あく",
+    "steel": "はがね",
+    "fairy": "フェアリー"
+  },
+  "mapData": {
+    "easiest_straight": {
+      "name": "はじめての細道",
+      "description": "まっすぐな道の基本マップ。火力を集めやすいです。"
+    },
+    "easy_loop": {
+      "name": "城壁の周回路",
+      "description": "マップの外側を回る道。置ける場所が限られます。"
+    },
+    "extreme_aggro_shortcut": {
+      "name": "危険な近道",
+      "description": "道がとても長いです。中央に置くと同じ敵を何度も攻撃できます。"
+    },
+    "medium_multi_s": {
+      "name": "くねくね洞窟",
+      "description": "道が長く曲がりくねっていて、攻撃できる時間が長いです。"
+    },
+    "medium_merge": {
+      "name": "合流地点",
+      "description": "2本の道が中央で合流します。序盤の守りが大切です。"
+    },
+    "hard_straight_wide": {
+      "name": "広い草原",
+      "description": "中央の広い道（幅3マス）を敵が通ります。片側に寄せると反対側の敵に届きません。"
+    },
+    "hard_dual_path": {
+      "name": "分かれた雪原",
+      "description": "2本の道が完全に分かれていて、両側を別々に守ります。"
+    },
+    "extreme_central": {
+      "name": "中央の祭壇",
+      "description": "四方から敵が現れて中央へ突進します。"
+    }
+  },
+  "items": {
+    "fire-stone": {
+      "name": "ほのおのいし",
+      "description": "ほのおタイプのポケモンを進化させる赤い石"
+    },
+    "water-stone": {
+      "name": "みずのいし",
+      "description": "みずタイプのポケモンを進化させる青い石"
+    },
+    "thunder-stone": {
+      "name": "かみなりのいし",
+      "description": "でんきタイプのポケモンを進化させる黄色い石"
+    },
+    "leaf-stone": {
+      "name": "リーフのいし",
+      "description": "くさタイプのポケモンを進化させる緑の石"
+    },
+    "moon-stone": {
+      "name": "つきのいし",
+      "description": "特定のポケモンを進化させる黒い石"
+    },
+    "sun-stone": {
+      "name": "たいようのいし",
+      "description": "特定のポケモンを進化させる明るい石"
+    },
+    "shiny-stone": {
+      "name": "ひかりのいし",
+      "description": "特定のポケモンを進化させる輝く石"
+    },
+    "dusk-stone": {
+      "name": "やみのいし",
+      "description": "特定のポケモンを進化させる暗い石"
+    },
+    "dawn-stone": {
+      "name": "めざめいし",
+      "description": "特定のポケモンを進化させる目覚めの石"
+    },
+    "ice-stone": {
+      "name": "こおりのいし",
+      "description": "こおりタイプのポケモンを進化させる冷たい石"
+    },
+    "linking-cord": {
+      "name": "つながりのヒモ",
+      "description": "通信交換で進化するポケモンを進化させる"
+    },
+    "kings-rock": {
+      "name": "おうじゃのしるし",
+      "description": "ヤドンやニョロゾを進化させる王冠の形の石"
+    },
+    "metal-coat": {
+      "name": "メタルコート",
+      "description": "イワークやストライクを進化させる金属の膜"
+    },
+    "dragon-scale": {
+      "name": "りゅうのウロコ",
+      "description": "シードラをキングドラに進化させる竜のウロコ"
+    },
+    "upgrade": {
+      "name": "アップグレード",
+      "description": "ポリゴンをポリゴン2に進化させる装置"
+    },
+    "protector": {
+      "name": "プロテクター",
+      "description": "サイドンをドサイドンに進化させる防具"
+    },
+    "electirizer": {
+      "name": "エレキブースター",
+      "description": "エレブーをエレキブルに進化させる電気の装置"
+    },
+    "magmarizer": {
+      "name": "マグマブースター",
+      "description": "ブーバーをブーバーンに進化させるマグマの装置"
+    },
+    "dubious-disc": {
+      "name": "あやしいパッチ",
+      "description": "ポリゴン2をポリゴンZに進化させるディスク"
+    },
+    "reaper-cloth": {
+      "name": "れいかいのぬの",
+      "description": "サマヨールをヨノワールに進化させる布"
+    },
+    "razor-claw": {
+      "name": "するどいツメ",
+      "description": "ニューラをマニューラに進化させる鋭いツメ"
+    },
+    "razor-fang": {
+      "name": "するどいキバ",
+      "description": "グライガーをグライオンに進化させる鋭いキバ"
+    },
+    "friendship-evolution": {
+      "name": "友情の玉",
+      "description": "なつき度で進化するポケモンを進化させる玉"
+    },
+    "special-evolution": {
+      "name": "ふしぎな粉",
+      "description": "特別な条件で進化するポケモンを進化させる粉"
+    },
+    "deep-sea-tooth": {
+      "name": "しんかいのキバ",
+      "description": "パールルをハンテールに進化させるキバ"
+    },
+    "deep-sea-scale": {
+      "name": "しんかいのウロコ",
+      "description": "パールルをサクラビスに進化させるウロコ"
+    },
+    "sachet": {
+      "name": "においぶくろ",
+      "description": "シュシュプをフレフワンに進化させるにおい袋"
+    },
+    "whipped-dream": {
+      "name": "ホイップポップ",
+      "description": "ペロッパフをペロリームに進化させるホイップクリーム"
+    },
+    "tart-apple": {
+      "name": "すっぱいりんご",
+      "description": "カジッチュをアップリューに進化させるりんご"
+    },
+    "sweet-apple": {
+      "name": "あまーいりんご",
+      "description": "カジッチュをタルップルに進化させるりんご"
+    },
+    "galarica-cuff": {
+      "name": "ガラナツブレス",
+      "description": "ガラルのヤドンをヤドランに進化させる腕輪"
+    },
+    "galarica-wreath": {
+      "name": "ガラナツリース",
+      "description": "ガラルのヤドンをヤドキングに進化させる頭飾り"
+    },
+    "black-augurite": {
+      "name": "くろのきせき",
+      "description": "ストライクをバサギリに進化させる黒い鉱石"
+    },
+    "auspicious-armor": {
+      "name": "イワイノヨロイ",
+      "description": "カルボウをグレンアルマに進化させるヨロイ"
+    },
+    "malicious-armor": {
+      "name": "ノロイノヨロイ",
+      "description": "カルボウをソウブレイズに進化させるヨロイ"
+    },
+    "syrupy-apple": {
+      "name": "みついりりんご",
+      "description": "カジッチュをカミッチュに進化させるりんご"
+    },
+    "metal-alloy": {
+      "name": "ふくごうきんぞく",
+      "description": "ジュラルドンをブリジュラスに進化させる合金"
+    },
+    "water-scroll": {
+      "name": "みずのかけじく",
+      "description": "ダクマをウーラオス（れんげきのかた）に進化させる掛け軸"
+    },
+    "dark-scroll": {
+      "name": "あくのかけじく",
+      "description": "ダクマをウーラオス（いちげきのかた）に進化させる掛け軸"
+    }
+  },
+  "achievementsPanel": {
+    "title": " 実績",
+    "apBadge": " {ap} AP",
+    "showHidden": " 隠し実績を見る",
+    "hideHidden": " 隠し実績をしまう",
+    "progressStats": "{unlocked} / {total} 達成",
+    "progressTotalCompletions": "合計{count}回達成",
+    "tabAchievements": " 実績",
+    "tabRanking": " APランキング",
+    "myRankBadge": "#{rank}",
+    "catAll": " すべて",
+    "loading": "読み込み中...",
+    "empty": "表示する実績がありません。",
+    "apPerCompletion": "{pts}AP / 達成",
+    "tier": {
+      "legendary": "伝説",
+      "diamond": "ダイヤモンド",
+      "gold": "ゴールド",
+      "silver": "シルバー",
+      "bronze": "ブロンズ"
+    },
+    "hiddenDesc": "隠された実績です。",
+    "apEarned": " {pts} AP 獲得",
+    "rankingLoading": "ランキングを読み込み中...",
+    "rankingEmpty": "ランキングのデータがありません。",
+    "rankingColRank": "順位",
+    "rankingColTrainer": "トレーナー",
+    "rankingColCount": "達成回数",
+    "rankingColAP": "AP",
+    "rankingMe": "自分",
+    "rankingCountSuffix": "{count}回"
+  },
+  "rankings": {
+    "reference": "参考用の順位です。公式大会の記録ではありません。",
+    "title": " ランキング",
+    "mapLabel": "マップ：",
+    "tabMap": "マップ記録",
+    "tabAP": "APランキング",
+    "tabRating": "レートランキング",
+    "tabClearTime": " 最速クリア",
+    "tabHighestWave": " 最高Wave",
+    "myRank": "自分の順位：{rank}位",
+    "loading": "読み込み中...",
+    "empty": "まだランキングのデータがありません",
+    "colRank": "順位",
+    "colPlayer": "プレイヤー",
+    "colRating": "レート",
+    "colClearTime": "クリアタイム",
+    "colHighestWave": "最高Wave",
+    "colAchCount": "達成数",
+    "colAP": "AP",
+    "rankSuffix": "{rank}位",
+    "waveSuffix": "Wave {wave}",
+    "quotaNotice": "サーバーの使用量が上限に達したため、最新のランキングを読み込めません。最後に受け取った記録を表示しています。しばらくすると自動で戻ります。"
+  },
+  "hallOfFame": {
+    "title": " 殿堂入り",
+    "tabClear": " 最速クリア",
+    "tabWave": " 最高ウェーブ",
+    "tabMine": " 自分の記録",
+    "mapAll": "全マップ",
+    "loading": " 読み込み中...",
+    "emptyClear": " まだクリア記録がありません。",
+    "emptyWave": " まだ記録がありません。",
+    "emptyMine": "まだクリア記録がありません。\nウェーブ50をクリアするとここに残ります！",
+    "colRank": "順位",
+    "colPlayer": "プレイヤー",
+    "colMap": "マップ",
+    "colClearTime": " クリアタイム",
+    "colPokemon": "ポケモン",
+    "colDate": "日付",
+    "colHighestWave": " 最高ウェーブ",
+    "colTimeClear": " クリアタイム",
+    "colRating": " レート",
+    "rankSuffix": "{rank}位",
+    "minuteSecond": "{m}分{s}秒",
+    "pokemonUsed": "使ったポケモン",
+    "quotaNotice": "サーバーの使用量が上限に達したため、最新の記録を読み込めません。しばらくすると自動で戻ります。",
+    "dataNotice": "各マップのクリアタイム上位10件は、日付に関係なくずっと残ります。11位以下で60日が過ぎた記録は自動で消えることがあります。"
+  },
+  "login": {
+    "defaultOfflineName": "プレイヤー",
+    "title": "Pokemon X Tower Defense X TFT",
+    "google": "Googleでログイン",
+    "loggingIn": "ログイン中...",
+    "or": "または",
+    "guestBtn": " ゲストで遊ぶ",
+    "guestPlaceholder": "ニックネーム（2～12文字）",
+    "guestEnter": "ゲストで入る",
+    "guestEntering": "入場中...",
+    "cancel": "キャンセル",
+    "noticeGuest": " ゲストでもランキングと実績が残ります。ほかのブラウザや端末では続きから遊べませんが、あとでGoogleログインすると、このブラウザの実績・コレクション・進行はそのまま引き継がれます（すでに載った殿堂入りの記録は除く）",
+    "noticeDefault": " Googleログインかゲストで遊べます",
+    "errEmpty": "ニックネームを入力してください",
+    "errLength": "ニックネームは2～12文字にしてください",
+    "errDefault": "ログインに失敗しました",
+    "errPopupClosed": "ログイン画面が閉じられました",
+    "errNetwork": "ネットワークエラーが起きました",
+    "errCancelled": "ログインがキャンセルされました",
+    "errNotAllowed": "許可されていないログイン方法です",
+    "serverLimitedTitle": "⚠️ 無料サーバーの上限に到達",
+    "serverLimitedDesc": "無料サーバーの使用量を超えたため、今はログインできません。今日はシングルプレイとストーリーモードだけ遊べます。",
+    "offlinePlay": "オフラインで遊ぶ （シングル・ストーリー・AI対戦）",
+    "offlineHint": "ログインなしでシングルプレイとストーリーモードを遊べます",
+    "brandTagline": "守る者たちの戦い",
+    "feat1": "ポケモン1025種のタワーディフェンス",
+    "feat2": "リアルタイムのマルチバトル",
+    "feat3": "シナジーと進化",
+    "feat4": "世界ランキング",
+    "signInHeading": "ログイン",
+    "checkingUser": "ユーザー情報を確認中..."
+  },
+  "multiplayer": {
+    "phase": {
+      "loading": " データを読み込み中...",
+      "shopping": " 買い物中",
+      "waitingWaveStart": " ゲーム開始：{countdown}秒",
+      "waitingWaveNext": " 次のウェーブ：{countdown}秒",
+      "wave": " ウェーブ{round} 進行中",
+      "waitingBattle": " 対戦の準備：{countdown}秒",
+      "battle": " 対戦中！"
+    }
+  },
+  "lobby": {
+    "roomOf": "{name}の部屋",
+    "errRoomLimit": "サーバーが混み合っています。しばらくしてからもう一度試すか、今ある部屋に参加してください。（同時に開ける部屋数の上限）",
+    "title": "ユーザー対戦ロビー",
+    "back": "もどる",
+    "createRoom": "部屋を作る",
+    "emptyList": "部屋がありません。",
+    "map": "マップ",
+    "host": "部屋主",
+    "join": "参加",
+    "createTitle": "新しい部屋を作る",
+    "selectMap": "マップ選択",
+    "difficulty": "難易度",
+    "createRoomAction": "部屋を作成",
+    "leave": "部屋を出る",
+    "players": "プレイヤー",
+    "readyOn": "準備完了",
+    "readyWait": "準備待ち",
+    "btnReadyCancel": "準備をやめる",
+    "btnReady": "準備",
+    "btnStart": "ゲーム開始",
+    "checkingRejoin": "再接続を確認中...",
+    "rejoinTitle": "途中のゲームがあります",
+    "rejoinMsg": "部屋「{name}」に参加中の記録があります。\n続きから遊びますか？",
+    "rejoinYes": "はい（もう一度参加）",
+    "rejoinNo": "いいえ（部屋を出る）",
+    "confirmLeaveTitle": "部屋を出る",
+    "confirmLeaveMsg": "部屋を出ますか？",
+    "confirmLeaveHostMsg": "部屋主が出ると部屋は閉じ、ほかのプレイヤーもロビーに戻ります。",
+    "btnCancel": "キャンセル",
+    "btnLeave": "出る",
+    "kickBtn": "退出させる",
+    "kickConfirmTitle": "プレイヤーを退出させる",
+    "kickConfirmMsg": "{name}さんを部屋から退出させますか？",
+    "kickConfirmYes": "退出させる",
+    "kickConfirmNo": "キャンセル",
+    "kicked": "部屋主によって退出させられました。",
+    "emptyHintCreate": "自分で部屋を作ってみましょう",
+    "refresh": "部屋の一覧を更新",
+    "playersCount": "{cur} / {max} プレイヤー",
+    "emptySlot": "— 待機中 —",
+    "needHumans": "ユーザー対戦は2人以上集まると始められます。",
+    "errAiNotAllowed": "ユーザー対戦にはAIを追加できません。AIと戦うにはAI対戦を選んでください。",
+    "leaverNote": "途中で抜けると、その席はAIが引き継ぎ、抜けた人のレートはその時点の順位で精算されます。",
+    "roomClosed": "部屋主が出たため部屋が閉じました。",
+    "settledAbandoned": "途中で終わっていた前回のユーザー対戦のレートが精算されました（{delta}）。"
+  },
+  "battle": {
+    "roundLabel": "ROUND {round}",
+    "pvpBattle": "PvP BATTLE",
+    "meSuffix": "（自分）",
+    "win": "WIN",
+    "lose": "LOSE",
+    "winKo": "勝利！",
+    "loseKo": "敗北",
+    "fighting": "バトル中...",
+    "finished": "バトル終了！次のラウンドの準備中...",
+    "opponentTowers": "相手のタワー（{name}）",
+    "byeTitle": "休みのターン！",
+    "byeSubtitle": "人数が奇数のため、このラウンドは\nバトルなしで進みます。\n次のラウンドに備えましょう！",
+    "byeBonus": " 休みボーナス +50G",
+    "byeCountdown": "バトルが終わると自動で次に進みます",
+    "summaryRound": "ラウンド{round} · バトル結果",
+    "summaryTitle": " バトルのまとめ",
+    "summaryByeTurn": "休みのターン",
+    "summaryByeDesc": "このラウンドはバトルなし",
+    "summaryWin": "勝利！",
+    "summaryLose": "敗北",
+    "summaryWinDetail": "残ったポケモン：{count}匹",
+    "summaryLoseDetail": "ライフが{lost}減少（基本3 + 相手の残り{remaining}匹）",
+    "standingsTitle": " 現在の順位",
+    "byeTurnLabel": "{name}は休み（バトルなし）",
+    "nextRound": "次のラウンドへ ",
+    "arenaTitle": "TFTバトルアリーナ",
+    "activeSynergies": "💎 発動中のシナジー",
+    "noSynergies": "発動中のシナジーなし",
+    "meBracket": "（自分）",
+    "myZone": "自分のエリア",
+    "opponentZone": "相手のエリア",
+    "waitingOpponent": "相手を待っています...",
+    "startIn": "バトル開始まで{countdown}秒",
+    "winMsg": "🏆 自分のチームの勝利！",
+    "loseMsg": "💀 {name}の勝利！",
+    "opponentTowersCount": "📡 相手のタワー（{count}）",
+    "myBenchCount": "📦 自分のベンチ（{count}）",
+    "placedCount": "🟢 配置：{count}",
+    "allPlaced": "✅ すべて配置しました",
+    "ready": "準備完了",
+    "placementHint": "ベンチで選び、空きマスをクリックで配置<br />置いたポケモンは右クリックで戻す",
+    "placementHintTouch": "ベンチで選び、空きマスをタップで配置<br />置いたポケモンは長押しで戻す",
+    "prepTime": "準備時間",
+    "you": "自分",
+    "vs": "VS"
+  },
+  "tutorial": {
+    "dontShowAgain": "次から表示しない",
+    "openDocs": "数値や計算式は資料室で",
+    "prev": "前へ",
+    "next": "次へ",
+    "start": "はじめる",
+    "tower": {
+      "label": "シングルプレイ",
+      "slide0": {
+        "title": "ポケモンタワーディフェンス",
+        "desc": "ポケモンを置いて、押し寄せる敵を防ぎましょう！\nライフが0になる前にウェーブ50を守りきれば勝ちです。",
+        "d0": "ライフ：敵が最後まで通り抜けると1ずつ減る",
+        "d1": "ゴールド：敵を倒すかウェーブをクリアすると手に入る",
+        "d2": "目標：ウェーブ50まですべてクリア！"
+      },
+      "slide1": {
+        "title": "ポケモンの購入と配置",
+        "desc": "右下のボタンでポケモンを買い、\n緑に光る空きマスをクリックして好きな場所に置きます。（道と出入口の近くは不可）",
+        "d0": "入場料20G + ランクごとの費用（最大6匹）。ウェーブの合間は自由に置き直しや入れ替えができます。縦や横に3匹並べることはできません",
+        "d1": "💎 テラスタルのマス：乗ったポケモンのタイプが変わり、タイプ一致と受ける相性が強化されます",
+        "d2": "🏪 フレンドリィショップ / 🎀 コンテスト会場：バイトさせると（攻撃・経験値なし）、累計ウェーブで道具屋や高レアの確率を解放"
+      },
+      "slide2": {
+        "title": "タイプ相性とシナジー",
+        "desc": "タイプ相性で大きなダメージを与えましょう！\n同じタイプや同じ世代を集めるとシナジーが発動します。",
+        "d0": "弱点を突くと2倍、両方のタイプに弱点なら4倍",
+        "d1": "同じタイプ2・4・6匹ごとに能力が上がります",
+        "d2": "進化とメガシンカでさらに強くなります"
+      },
+      "slide3": {
+        "title": "ウェーブのごほうび",
+        "desc": "ウェーブをクリアしたら、ごほうびの道具を選びましょう。",
+        "d0": "ふしぎなアメ：ポケモン1匹がレベルアップ",
+        "d1": "げんきのかけら：ひんしのポケモンをHP50%で復活",
+        "d2": "メガストーン・ダイキノコ：メガシンカ・キョダイマックス"
+      }
+    },
+    "multi": {
+      "label": " マルチプレイ",
+      "slide0": {
+        "title": "マルチプレイモード",
+        "desc": "最大8人が同時にタワーディフェンスを進め、\n競い合うバトルモードです！",
+        "d0": "AI対戦：ひとりでAIとすぐに開始（オフライン可）",
+        "d1": "ユーザー対戦：部屋を作るか参加して、人どうしで対戦",
+        "d2": "レートはユーザー対戦だけで変わります"
+      },
+      "slide1": {
+        "title": "ゲームの流れ",
+        "desc": "買い物とウェーブを3回行うと、バトルが1回あります。",
+        "d0": "買い物：ポケモンの購入・自由配置・強化",
+        "d1": "ウェーブ：全員が同時にタワーディフェンス",
+        "d2": "バトル：ランダムな相手と、自分のチーム対相手のチームで自動バトル"
+      },
+      "slide2": {
+        "title": "バトルとライフ",
+        "desc": "バトルに負けると、3に相手の残りポケモン数を足した分だけライフが減ります。\nライフが0になると脱落です！",
+        "d0": "ライフ50から始まり、バトルに負けるたびに減ります",
+        "d1": "最後までライフが残った1人が優勝",
+        "d2": "勝敗に応じてレートが変わります"
+      },
+      "slide3": {
+        "title": "TFTバトルアリーナ",
+        "desc": "バトルでは、ポケモンが6×6のボードで\n自分で動いて戦います！",
+        "d0": "自分のチームは手前の2列（MY ZONE）に配置・相手は反対側の2列",
+        "d1": "バトル前の準備時間に位置を変えられます",
+        "d2": "タイプ相性と能力がそのまま反映されます。シナジーをそろえるほど有利です"
+      }
+    },
+    "story": {
+      "label": "ストーリーモード",
+      "slide0": {
+        "title": "人が消えたジョウト地方",
+        "desc": "隊長のジョウト漂流記。暴走した野生のポケモンから\n8つのジム（章）を順に取り戻しましょう！",
+        "d0": "章を順番に進めるストーリーモード",
+        "d1": "章ごとに決まったウェーブを守りきればクリア",
+        "d2": "特定のウェーブには「野生暴走」のボスが登場"
+      },
+      "slide1": {
+        "title": "ユンガノムと仲間たち",
+        "desc": "隊長ユンガノムとポケモンの仲間たちで戦います。\n章が進むほど仲間が増えます。",
+        "d0": "これまでに出会った仲間がショップに並びます",
+        "d1": "開始とクリアのときに会話が流れます",
+        "d2": "ストーリーでもタイプ・世代のシナジーが発動します"
+      },
+      "slide2": {
+        "title": "ジムごとの敵のタイプ",
+        "desc": "それぞれのジムでは特定のタイプが暴走しています。\n先にタイプ相性を考えて備えましょう！",
+        "d0": "敵のタイプに強いポケモンでチームを組む",
+        "d1": "弱点を突くと2倍、両方のタイプに弱点なら4倍",
+        "d2": "ボスはジムのエースが暴走したもの。とても頑丈です"
+      },
+      "slide3": {
+        "title": "進行と基本ルール",
+        "desc": "章をクリアすると次の章が開きます。\n配置や進化などの操作はシングルプレイと同じです。",
+        "d0": "前の章をクリアすると次の章が開きます",
+        "d1": "道と出入口の近く以外は自由に配置、テラスタルとショップのマスも使えます（シングルと同じ）",
+        "d2": "レベルアップ・進化・わざで仲間を強化"
+      }
+    }
+  },
+  "mainMenu": {
+    "signOut": "ログアウト",
+    "signOutConfirm": "ログアウトしますか？",
+    "gameMode": "ゲームモード",
+    "selectGameMode": "ゲームモード選択",
+    "storyPlay": "ストーリーモード",
+    "storyPlayDesc": "人が消えたジョウト地方",
+    "singlePlay": "タワーディフェンス シングル",
+    "singlePlayDesc": "ひとりでマップを選んでウェーブを防ぎます",
+    "pvePlay": "タワーディフェンス X\u00a0TFT\u00a0PvE",
+    "pvePlayDesc": "この端末の中でAIと戦います（オフライン可）",
+    "pvpPlay": "タワーディフェンス X\u00a0TFT\u00a0PvP",
+    "pvpPlayDesc": "人どうしのレート戦",
+    "pvpPlayDescOffline": "ログインすると遊べます",
+    "walletCoins": "コイン",
+    "walletShards": "ほしのかけら",
+    "myInfo": "マイ情報",
+    "help": "ヘルプ",
+    "achievements": "実績",
+    "hallOfFame": "殿堂",
+    "rankings": "ランキング",
+    "patchNotes": "更新情報",
+    "settings": "設定",
+    "helpSingle": "シングルガイド",
+    "helpStory": "ストーリーガイド",
+    "helpMulti": "マルチガイド",
+    "helpDocs": "資料室",
+    "otherGames": "ほかのゲームもどうぞ",
+    "otherGamesSub": "作者のゲーム一覧 · siwon.it.kr/games",
+    "gameTitle": "ポケモン アイギス",
+    "ratingLabel": "⭐ Rating: {rating}",
+    "offlineBadge": "オフラインモード",
+    "offlineBannerDesc": "シングル、ストーリー、AI対戦を遊べます。ユーザー対戦とランキングはログインすると開きます。",
+    "offlineMultiBlocked": "オフラインモードではユーザー対戦を遊べません。\nAI対戦はオフラインでも遊べます。",
+    "offlineRankingBlocked": "オフラインモードではランキングと殿堂を利用できません。",
+    "shop": "着せ替え",
+    "shopDesc": "称号と名札のふち"
+  },
+  "multiGameOver": {
+    "title": "ゲーム終了！",
+    "colRank": "順位",
+    "colPlayer": "プレイヤー",
+    "colWave": "ウェーブ",
+    "colRating": "レート",
+    "colChange": "変化",
+    "rankSuffix": "{rank}位",
+    "myStats": "自分の成績",
+    "finalWave": "最終ウェーブ",
+    "livesLeft": "残りライフ",
+    "towersPlaced": "配置数",
+    "goldLeft": "残りゴールド",
+    "backToMenu": "メインメニューへ",
+    "placement": "{rank}位",
+    "tagSub": "代理AI",
+    "tagLeft": "離脱",
+    "reward": "この対戦のごほうび",
+    "pveNote": "AI対戦のごほうびはユーザー対戦の{pct}%です。"
+  },
+  "gameLayout": {
+    "faintHint": "ひんしのポケモンはショップの「げんきのかけら」で復活できます。",
+    "navAchievements": "実績",
+    "navHallOfFame": "殿堂入り",
+    "navRankings": "ランキング",
+    "navSettings": "設定",
+    "navMultiView": " マルチビュー",
+    "navMainMenu": " メインメニュー",
+    "loadingTitle": " ゲームの準備中...",
+    "loadingDesc1": "全員の読み込みが終わるまでお待ちください。",
+    "loadingDesc2": "終わると同時に1分のタイマーが始まります。",
+    "vanishedTitle": "部屋がなくなりました",
+    "vanishedRated": "順位が決まったあとなので、レートはそのまま反映しました。",
+    "vanishedVoid": "勝負がつく前なので、レートは変わりません。",
+    "vanishedLeave": "ロビーへ",
+    "gameOverTitle": "ゲームオーバー",
+    "waveReached": "{wave}ウェーブ到達",
+    "resultNewBest": "最高記録を更新しました。{prev}ウェーブ → {wave}ウェーブ",
+    "resultFirst": "このマップの初記録です。{wave}ウェーブまで防ぎました",
+    "resultBest": "これまでの最高は{prev}ウェーブ、今回は{wave}ウェーブまで防ぎました",
+    "resultNone": "まだ最後まで防いだウェーブがありません",
+    "resultAce": "いちばん多く倒したポケモン",
+    "resultKills": "{n}匹",
+    "resultLeaks": "ライフを多く減らした敵",
+    "resultLives": "-{n}",
+    "retryMap": "このマップをもう一度",
+    "retryChapter": "この章をもう一度",
+    "toMaps": "マップを選ぶ",
+    "toChapters": "章を選ぶ",
+    "toastWin": "バトルに勝利！",
+    "toastLose": "バトルに敗北",
+    "toastGoldEarned": "+{gold}G 獲得",
+    "toastLivesLost": " {lives} ライフ",
+    "toastConsolation": "+{gold}G なぐさめ金",
+    "achUnlocked": "実績を達成",
+    "achFirstTime": "（初達成！）",
+    "notEnoughMoneyPicker": "ゴールドが足りません！",
+    "leaveConfirmPve": "AI対戦をやめますか？\nこの対戦は続きから遊べず、ごほうびも受け取れません。",
+    "leaveConfirmPvp": "ゲームから出ますか？\n席はAIが引き継ぎ、戻ることはできません。レートは今の順位で精算され、ごほうびは受け取れません。",
+    "leaveConfirmPvpLast": "ゲームから出ますか？\nほかのユーザーがいないため、対戦はここで終わります。レートは今の順位で精算され、ごほうびは受け取れません。"
+  },
+  "multiView": {
+    "playerRank": "プレイヤーの順位",
+    "refreshing": "更新中...",
+    "manualRefresh": "手動で更新",
+    "me": "（自分）",
+    "faintedSuffix": "（ひんし）",
+    "eliminated": "脱落",
+    "liveSync": "リアルタイムで同期中"
+  },
+  "resume": {
+    "button": "つづきから",
+    "info": "W{wave}まで · ライフ{lives}",
+    "overwriteNote": "新しいゲームで最初のウェーブを越えると、この記録は消えます。"
+  },
+  "storyUI": {
+    "skip": "スキップ",
+    "unlockFirst": "ゲームを始めると開きます。",
+    "unlockAfter": "{n}章をクリアすると開きます。",
+    "clearGrade": "クリア評価",
+    "highestWave": "最高ウェーブ",
+    "appearPokemon": "登場ポケモン（ショップ優先）",
+    "gymType": "ジムのタイプ",
+    "bossAppears": "ボス（ウェーブ{wave}に登場）",
+    "openingPreview": "オープニング",
+    "replay": "▶ もう一度",
+    "start": "▶ はじめる",
+    "selectChapter": "章を選んでください",
+    "badgeClear": "クリア",
+    "badgeNext": "つぎ",
+    "chapterShort": "{n}章",
+    "clearedCount": "/ {total} クリア",
+    "chapterAria": "{n}章：{title}",
+    "loadingImages": "画像を読み込み中... {progress}%",
+    "clickToContinue": "クリックかスペースキーで進む",
+    "next": "つぎへ ▶",
+    "begin": "はじめる ▶",
+    "unlockNext": "次の章が開く ▶",
+    "backToFight": "バトルへ ▶",
+    "starRule": "ライフを失わなければ星3つ、失った数が15以下なら星2つ",
+    "finale": "完結 ▶",
+    "tagline": "弱いポケモンでジョウトの8つのジムを取り戻せ",
+    "fiction": "ファンが作った物語です。登場する人物とセリフは実在の人とは関係ありません。",
+    "worldTitle": "人が消えたジョウト地方",
+    "worldSub": "隊長のジョウト漂流記 · Story Mode",
+    "worldSubShort": "隊長のジョウト漂流記",
+    "quote": "「{text}」"
+  },
+  "boss": {
+    "incoming": "ボス出現",
+    "approaching": "ボス出現",
+    "taunt": {
+      "1": "風を切るこの羽ばたきに耐えてみろ。",
+      "2": "遅いな。カマの切れ味、試してみるか？",
+      "3": "モォーー ころがるぞぉー！",
+      "4": "キヒヒ…影からは逃げられない。",
+      "5": "拳も激流も、どちらもよけられまい。",
+      "6": "グオオー 鋼は砕けぬ。",
+      "7": "吹雪の中でそのまま凍りつけ。",
+      "8": "深海の竜に逆らうつもりか。"
+    },
+    "quote": "「{text}」"
+  },
+  "synergyData": {
+    "baby": {
+      "name": "ベイビィポケモン"
+    },
+    "yoonga": {
+      "name": "ユンガノムのパーティ"
+    },
+    "nunparty": {
+      "name": "ヌンパティのパーティ"
+    },
+    "sejun": {
+      "name": "パク・セジュンのパーティ"
+    },
+    "etusha": {
+      "name": "エトゥーシャのパーティ"
+    },
+    "legendary_birds": {
+      "name": "伝説の鳥ポケモン"
+    },
+    "legendary_dogs": {
+      "name": "ジョウトの三犬"
+    },
+    "baruki": {
+      "name": "バルキーズ"
+    },
+    "fossil": {
+      "name": "カセキ"
+    },
+    "legendary_jellyfish": {
+      "name": "湖のポケモン"
+    },
+    "three_monkeys": {
+      "name": "3匹のおさる"
+    },
+    "lati": {
+      "name": "ラティアス＆ラティオス"
+    },
+    "swords_of_justice": {
+      "name": "聖剣士4匹"
+    },
+    "forces_of_nature": {
+      "name": "ロス4兄弟"
+    },
+    "ash_no_crown": {
+      "name": "サトシ 無冠チーム"
+    },
+    "ash_alola_champion": {
+      "name": "サトシ リーグ優勝チーム"
+    },
+    "ash_world_champion": {
+      "name": "サトシ 世界王者チーム"
+    },
+    "volcanion_magearna": {
+      "name": "ボルケニオン＆マギアナ"
+    },
+    "tapu": {
+      "name": "カプ4兄弟"
+    },
+    "ultra_beast": {
+      "name": "ウルトラビースト"
+    },
+    "regi": {
+      "name": "レジシリーズ"
+    },
+    "accelgor_escavalier": {
+      "name": "ヘイラッシャ＆シャリタツ"
+    },
+    "four_treasures": {
+      "name": "災いのポケモン"
+    },
+    "loyal_three": {
+      "name": "ともっこ4兄弟"
+    }
+  },
+  "achData": {
+    "category": {
+      "wave": "進行",
+      "combat": "バトル",
+      "economy": "経済",
+      "collect": "収集",
+      "growth": "成長",
+      "synergy": "シナジー",
+      "challenge": "挑戦",
+      "story": "ストーリー",
+      "multi": "マルチプレイ"
+    },
+    "synType": {
+      "name2": "{type}デュオ",
+      "desc2": "{type}タイプのポケモンを2匹配置",
+      "name4": "{type}カルテット",
+      "desc4": "{type}タイプのポケモンを4匹配置",
+      "name6": "{type}軍団",
+      "desc6": "{type}タイプ6匹で最大シナジー"
+    },
+    "synGen": {
+      "name2": "{gen}コンビ",
+      "desc2": "第{n}世代のポケモンを2匹配置",
+      "name4": "{gen}パーティ",
+      "desc4": "第{n}世代のポケモンを4匹配置",
+      "name6": "{gen}オールスター",
+      "desc6": "第{n}世代のポケモン6匹で最大シナジー"
+    },
+    "synSpecial": {
+      "desc": "「{name}」のシナジーを発動（2匹以上を同時に配置）"
+    },
+    "genLabel": {
+      "1": "第1世代（カントー）",
+      "2": "第2世代（ジョウト）",
+      "3": "第3世代（ホウエン）",
+      "4": "第4世代（シンオウ）",
+      "5": "第5世代（イッシュ）",
+      "6": "第6世代（カロス）",
+      "7": "第7世代（アローラ）",
+      "8": "第8世代（ガラル）",
+      "9": "第9世代（パルデア）"
+    },
+    "item": {
+      "wave3": {
+        "name": "生き残り",
+        "desc": "ウェーブ3に到達"
+      },
+      "wave5": {
+        "name": "はじめの一歩",
+        "desc": "ウェーブ5に到達"
+      },
+      "wave10": {
+        "name": "初心者卒業",
+        "desc": "ウェーブ10に到達"
+      },
+      "wave20": {
+        "name": "中級者",
+        "desc": "ウェーブ20に到達"
+      },
+      "wave30": {
+        "name": "上級者",
+        "desc": "ウェーブ30に到達"
+      },
+      "wave40": {
+        "name": "ベテラン",
+        "desc": "ウェーブ40に到達"
+      },
+      "wave50": {
+        "name": "マスター",
+        "desc": "ウェーブ50をクリア！"
+      },
+      "kill50": {
+        "name": "新米ハンター",
+        "desc": "敵を50匹倒す"
+      },
+      "kill100": {
+        "name": "ハンター",
+        "desc": "敵を100匹倒す"
+      },
+      "kill300": {
+        "name": "ベテランハンター",
+        "desc": "敵を300匹倒す"
+      },
+      "kill500": {
+        "name": "殲滅者",
+        "desc": "敵を500匹倒す"
+      },
+      "kill1000": {
+        "name": "戦いの神",
+        "desc": "敵を1000匹倒す"
+      },
+      "boss1": {
+        "name": "ボス狩りの始まり",
+        "desc": "ボスを1匹倒す"
+      },
+      "boss5": {
+        "name": "ボスハンター",
+        "desc": "ボスを5匹倒す"
+      },
+      "boss15": {
+        "name": "ボスキラー",
+        "desc": "ボスを15匹倒す"
+      },
+      "boss30": {
+        "name": "ボスの天敵",
+        "desc": "ボスを30匹倒す"
+      },
+      "crit_kill": {
+        "name": "急所の一撃",
+        "desc": "急所でボスを倒す"
+      },
+      "combo10": {
+        "name": "コンボの神",
+        "desc": "1ウェーブで敵を10匹倒す"
+      },
+      "combo20": {
+        "name": "連続撃破",
+        "desc": "1ウェーブで敵を20匹倒す"
+      },
+      "money5k": {
+        "name": "やりくり上手",
+        "desc": "1ゲームで合計5,000Gを獲得"
+      },
+      "money20k": {
+        "name": "お金持ち",
+        "desc": "1ゲームで合計20,000Gを獲得"
+      },
+      "money50k": {
+        "name": "大富豪",
+        "desc": "1ゲームで合計50,000Gを獲得"
+      },
+      "sell5": {
+        "name": "取引入門",
+        "desc": "ポケモンを5匹売る"
+      },
+      "sell20": {
+        "name": "取引の達人",
+        "desc": "ポケモンを20匹売る"
+      },
+      "sell50": {
+        "name": "ポケモンブローカー",
+        "desc": "ポケモンを50匹売る"
+      },
+      "thrifty": {
+        "name": "節約家",
+        "desc": "ウェーブ5を100G未満でクリア"
+      },
+      "allstarters": {
+        "name": "最初の3匹",
+        "desc": "フシギダネ、ヒトカゲ、ゼニガメをすべて集める"
+      },
+      "legendary": {
+        "name": "伝説のトレーナー",
+        "desc": "伝説のポケモンを手に入れる"
+      },
+      "all_types": {
+        "name": "タイプコレクター",
+        "desc": "18タイプすべてを手に入れたことがある"
+      },
+      "evolve1": {
+        "name": "はじめての進化",
+        "desc": "ポケモンを1匹進化させる"
+      },
+      "evolve5": {
+        "name": "進化入門",
+        "desc": "ポケモンを5匹進化させる"
+      },
+      "evolve20": {
+        "name": "進化マニア",
+        "desc": "ポケモンを20匹進化させる"
+      },
+      "evolve50": {
+        "name": "進化の達人",
+        "desc": "ポケモンを50匹進化させる"
+      },
+      "mega1": {
+        "name": "メガシンカ！",
+        "desc": "メガシンカを1回"
+      },
+      "mega5": {
+        "name": "メガパワー",
+        "desc": "メガシンカを5回"
+      },
+      "gigamax1": {
+        "name": "キョダイマックス！",
+        "desc": "キョダイマックスを1回"
+      },
+      "fusion1": {
+        "name": "神話の合体",
+        "desc": "ポケモンを1回合体させる"
+      },
+      "level50": {
+        "name": "レベル50",
+        "desc": "ポケモンをレベル50まで育てる"
+      },
+      "level100": {
+        "name": "レベルMAX！",
+        "desc": "ポケモンをレベル100まで育てる"
+      },
+      "max_team": {
+        "name": "最強チーム",
+        "desc": "ポケモン6匹すべてがレベル50以上"
+      },
+      "synergy_any": {
+        "name": "シナジー入門",
+        "desc": "シナジーを1つ以上発動"
+      },
+      "synergy_multi3": {
+        "name": "複合戦略家",
+        "desc": "シナジーを3つ同時に発動"
+      },
+      "synergy_multi5": {
+        "name": "シナジーマスター",
+        "desc": "シナジーを5つ同時に発動"
+      },
+      "synergy_lv3": {
+        "name": "最大シナジー",
+        "desc": "1つのシナジーを最大（6匹）にする"
+      },
+      "perfect": {
+        "name": "完ぺきな守り",
+        "desc": "ライフを失わずにウェーブ10をクリア"
+      },
+      "perfect30": {
+        "name": "鉄壁",
+        "desc": "ライフを失わずにウェーブ30をクリア"
+      },
+      "perfect50": {
+        "name": "無傷の防衛線",
+        "desc": "ライフ50のままウェーブ50をクリア"
+      },
+      "nofaint10": {
+        "name": "不屈の意志",
+        "desc": "ポケモンがひんしにならずにウェーブ10をクリア"
+      },
+      "nolosses": {
+        "name": "不敗神話",
+        "desc": "ポケモンがひんしにならずにウェーブ30に到達"
+      },
+      "speedrun": {
+        "name": "スピードランナー",
+        "desc": "ウェーブ20を30分以内にクリア"
+      },
+      "speed50": {
+        "name": "50ウェーブ最速",
+        "desc": "ウェーブ50を60分以内にクリア"
+      },
+      "hard_clear": {
+        "name": "挑戦者",
+        "desc": "難易度「むずかしい」でウェーブ30をクリア"
+      },
+      "expert_clear": {
+        "name": "エキスパート",
+        "desc": "難易度「エキスパート」でウェーブ30をクリア"
+      },
+      "all_maps": {
+        "name": "探検家",
+        "desc": "すべてのマップでウェーブ20以上に到達"
+      },
+      "no_item": {
+        "name": "道具なしクリア",
+        "desc": "道具を使わずにウェーブ20をクリア"
+      },
+      "solo_type": {
+        "name": "タイプ統一",
+        "desc": "同じタイプのポケモンだけでウェーブ20に到達"
+      },
+      "legendary_trio": {
+        "name": "伝説の始まり",
+        "desc": "第1世代の伝説のポケモン3種を同時に配置"
+      },
+      "multi_first_win": {
+        "name": "はじめての勝利",
+        "desc": "ユーザー対戦ではじめて1位"
+      },
+      "multi_5wins": {
+        "name": "勝負師",
+        "desc": "ユーザー対戦で1位を5回"
+      },
+      "multi_20wins": {
+        "name": "支配者",
+        "desc": "ユーザー対戦で1位を20回"
+      },
+      "multi_50wins": {
+        "name": "最強の者",
+        "desc": "ユーザー対戦で1位を50回"
+      },
+      "rating1000": {
+        "name": "シルバーランク",
+        "desc": "レート1000を達成"
+      },
+      "rating1200": {
+        "name": "ゴールドランク",
+        "desc": "レート1200を達成"
+      },
+      "rating1500": {
+        "name": "ダイヤランク",
+        "desc": "レート1500を達成"
+      },
+      "rating1800": {
+        "name": "伝説ランク",
+        "desc": "レート1800を達成"
+      },
+      "story_ch1": {
+        "name": "キキョウシティ奪還",
+        "desc": "ストーリー1章「目が覚めたらコロボーシ」をクリア（ひこうタイプ）"
+      },
+      "story_ch2": {
+        "name": "ヒワダタウン奪還",
+        "desc": "ストーリー2章「虫の町と、一枚の羽根」をクリア（むしタイプ）"
+      },
+      "story_ch3": {
+        "name": "コガネシティ奪還",
+        "desc": "ストーリー3章「ころがる、そして乱入」をクリア（ノーマルタイプ）"
+      },
+      "story_ch4": {
+        "name": "エンジュシティ奪還",
+        "desc": "ストーリー4章「塔からもれる光」をクリア（ゴーストタイプ）"
+      },
+      "story_ch5": {
+        "name": "タンバシティ奪還",
+        "desc": "ストーリー5章「スミ一発の登場」をクリア（かくとうタイプ）"
+      },
+      "story_ch6": {
+        "name": "アサギシティ奪還",
+        "desc": "ストーリー6章「六つの光が集まる」をクリア（はがねタイプ）"
+      },
+      "story_ch7": {
+        "name": "チョウジタウン奪還",
+        "desc": "ストーリー7章をクリア。吹雪の牙 野生のイノムーを撃破（こおりタイプ）"
+      },
+      "story_ch8": {
+        "name": "ジョウト解放 フスベシティ奪還",
+        "desc": "ストーリー最終章をクリア。深海の竜 野生のキングドラを撃破（ドラゴンタイプ）"
+      }
+    }
+  },
+  "patchNotes": {
+    "title": "更新情報",
+    "intro": "最近の更新内容です。バグの報告はゲーム画面の「バグ報告」から送ってください。",
+    "latest": "最新",
+    "kind": {
+      "added": "追加",
+      "changed": "変更",
+      "fixed": "修正"
+    },
+    "v3_9": {
+      "japanese": "日本語を追加しました。設定で選べます。日本語のブラウザでは最初から日本語で開きます。",
+      "names": "日本語では、ポケモンとわざ、道具の名前が日本語版の名前になります。ストーリーのセリフもすべて訳しました。"
+    },
+    "v3_8_4": {
+      "menu": "大きな画面で、最初の画面とメニュー、マップ選択、ストーリー一覧、対戦ロビーを大きく表示します。",
+      "toast": "赤い文字だったお知らせや案内を、読みやすい白い文字にしました。",
+      "resume": "「つづきから」があるとき、メインメニューが画面からはみ出していたのを直しました。"
+    },
+    "v3_8_3": {
+      "login": "スマホを横向きにしたとき、最初の画面のログインと紹介が1画面に収まります。",
+      "wide": "大きな画面で、ゲーム中のショップとボタン、マップ上のお知らせの文字を大きくしました。"
+    },
+    "v3_8_2": {
+      "frames": "通信が遅いとき、ウィンドウが透けて後ろの文字と重なっていたのを直しました。",
+      "reward": "スマホでごほうびを使うポケモンを選ぶとき、「もどる」が隠れていたのを直しました。設定と実績の下側も隠れません。",
+      "summary": "AI対戦のバトルのまとめがほかのボタンに隠れず、「次のラウンドへ」がいつも見えます。順位にはバトルで減ったあとのライフが出ます。",
+      "gear": "マップ選択、マルチ、ストーリー画面の設定ボタンを右上に移しました。ストーリー一覧を下げても「もどる」が上に残ります。",
+      "words": "助詞のまちがい（韓国語）、ヘルプ最後のページのボタン名、メガシンカのお知らせの文を直しました。ストーリーで章をクリアしたあと、羽根の絵がタイトルに重なっていたのも直しました。"
+    },
+    "v3_8_1": {
+      "phone": "スマホで案内文が単語の途中で切れていたのと、小さなスマホで設定ボタンがログイン欄の角に重なっていたのを直しました。",
+      "shelf": "スマホを横向きにすると、実績、ランキング、更新情報のボタンが1列に並びます。",
+      "guide": "スマホを横向きにしたとき、ヘルプの説明が最後まで見えます。"
+    },
+    "v3_8": {
+      "crash": "ストーリー3・5・7章の乱入シーンが、ウェーブ30のボスと戦っている途中で起こります。飛び込んだ仲間がすぐにいっしょに戦います。",
+      "stage": "ストーリーの会話で2人が並んで立ち、時計とバッジ、羽根が絵で出ます。",
+      "stars": "ストーリーの星を残りライフで決めます。すでに受け取った星は減りません。",
+      "cave": "くねくね洞窟とストーリー4章をやさしくしました。",
+      "opening": "最初の2ウェーブの敵の攻撃を下げ、最初のくじで前に置けるポケモンが1匹は出ます。",
+      "lifeOrb": "いのちのたまの反動を4%から1%に下げました。",
+      "titles": "60・70・80ウェーブに届くと称号がもらえます。",
+      "board": "敵が集まると、拠点に近い敵だけHPバーが出て、ダメージの数字をまとめて表示します。",
+      "ui": "置けない理由を表示し、ポケモンを持ち上げたときに道具ボタンもいっしょに出ます。確認画面もゲームのウィンドウになりました。",
+      "ready": "AI対戦で配置を終えたら「準備完了」ですぐに始められます。",
+      "pvp": "ユーザー対戦で再読み込みしても、経験値、道具、売値がそのままです。",
+      "growth": "とても低い能力がレベルアップでも上がらなかったのと、ポケモンの性別の比率を直しました。",
+      "keep": "実績と記録、ストーリーの進行、設定はそのまま引き継がれます。"
+    },
+    "v3_7": {
+      "resume": "シングルとストーリーを閉じても続きから遊べます。ウェーブが終わるたびにこの端末に保存されます。",
+      "sfx": "バトルの効果音がつきました。設定で音楽とは別に調節できます。",
+      "result": "負けたとき、いちばん多く倒したポケモンとこれまでの記録、ライフを減らした敵を表示します。",
+      "picker": "くじのカードで、わざととくせいを先に見られます。",
+      "spdef": "特攻の高い敵は特殊攻撃をします。このときは特防で受けます。",
+      "merge": "合流地点とストーリー5章をやさしくしました。",
+      "storyText": "ストーリーの羽根の話と合わないセリフを直し、8章の結末に説明を足しました。",
+      "achievements": "達成できなかった実績20個が開きます。",
+      "pvp": "ユーザー対戦で、勝負がつく前に部屋がなくなっても負けになりません。セキュリティも強化しました。",
+      "dot": "アリーナで、やけどとどくがHPの低いポケモンに大きく入りすぎていたのを直しました。",
+      "night": "雪原と砂漠の夜でも道がよく見えます。",
+      "keep": "実績と記録、ストーリーの進行、設定はそのまま引き継がれます。"
+    },
+    "v3_6": {
+      "sprites": "ポケモンが動くドット絵になり、色が濃くなりました。",
+      "maps": "8つのマップを本編風のドット絵で描き直しました。",
+      "dayNight": "マップに昼と夜が見え、マップごとに天気がつきました。",
+      "fx": "わざのエフェクトとボス登場の演出を描き直しました。",
+      "plates": "四角い板をなくし、ポケモン・テラ・ショップのマスを足場の形で分けました。",
+      "arena": "1対1のバトル場を描き直しました。",
+      "expert": "難易度「エキスパート」の敵のHPと攻撃を下げました。",
+      "story": "ストーリーモードをさらにやさしくしました。",
+      "perf": "遅い端末でもバトルがなめらかに動きます。"
+    },
+    "v3_4": {
+      "menu": "メインメニューを、シングル・TFT PvE・TFT PvP・ストーリー・着せ替えの5つにまとめました。",
+      "aiEngine": "AIが人と同じルールでウェーブを戦い、ショップ・配置・道具を使います。",
+      "aiFormation": "「ふつう」と「むずかしい」のAIが、相手チームを見てアリーナの陣形を組みます。",
+      "aiDifficulty": "AIの強さ「弱い・ふつう・強い」の差を調整し直しました。"
+    },
+    "v3_3": {
+      "mapArt": "8つのマップ背景を描き直しました。",
+      "obstacles": "木・岩・水などの障害物のマスにはポケモンを置けません。",
+      "gameLayout": "シナジー・ゴールドなどをマップ上の1列に移し、マップが大きくなりました。",
+      "motion": "攻撃と被弾の演出を整えました。",
+      "reducedMotion": "端末の「視差効果を減らす」をオンにすると、点滅と揺れが止まります。",
+      "screens": "ボタンとバッジの形をそろえ、お金の単位をGにしました。",
+      "escClose": "ウィンドウをESCで閉じられます。",
+      "gridSetting": "「グリッドを表示」の設定が働くようになりました。",
+      "damageSetting": "「ダメージの数字を表示」をオフにしても数字が出ていたのを直しました。",
+      "teraTiles": "テラスタルのマスが置けない場所にできていたのを直しました。"
+    },
+    "v3_2": {
+      "pause": "シングルとストーリーに一時停止ボタンがつきました。押すと敵・出現・時計がすべて止まります。",
+      "placeCancel": "タワーを置いたり動かしたりする途中で、キャンセルボタンかESCでやめられます。支払い済みの配置は返金されます。",
+      "bugReportMail": "バグ報告に返信用のメールを書けます（任意）。",
+      "gameTime": "敵の出現間隔が、倍速でも同じに保たれます。クリアタイムはウェーブが進んでいる間のゲーム時間だけを数えます。",
+      "walletAccount": "お財布と着せ替えがログインしたアカウントにひもづきます。1台で複数のアカウントを使ってもコインが混ざりません。",
+      "otherGames": "「ほかのゲームもどうぞ」から作者のゲーム一覧（siwon.it.kr/games）を開きます。",
+      "status": "こんらんした敵がタワーを攻撃できなくなり、やけどは敵の攻撃を半分にします。こおりとねむりが解けた直後は、少しの間また止まることがありません。",
+      "arenaStatus": "マルチ対戦で、まひは4回に1回攻撃に失敗し、こおりは3秒間きちんと続きます。",
+      "fullTeam": "ポケモンがすでに6匹のとき、入場料20Gだけ取られていたのを直しました。",
+      "evolveRefund": "進化に失敗すると進化の道具の代金が消えていたのを直しました。これからは返金されます。",
+      "sellPrice": "売却の確認画面が、実際にもらえる額より安く表示されていたのを直しました。",
+      "rejoin": "マルチに再接続するとウェーブがずれていたのを直しました。",
+      "offlineLogin": "先にオフラインで遊んだ端末ではじめてログインすると、お財布と着せ替えが0になっていたのを直しました。",
+      "bugReportButton": "低い画面でバグ報告の「送る」が切れていたのと、スマホで入力欄が拡大されていたのを直しました。"
+    },
+    "v3_1": {
+      "tdOnly": "Aegisがタワーディフェンス専用になりました。ポケモンクイズは新しいサイトPokuiz（pokuiz.siwon.it.kr）に移り、ミニポケットは終了しました。",
+      "pve": "マルチにAI対戦ができました。ひとりですぐに始められ、オフラインでも遊べます。レートは変わらず、ごほうびはユーザー対戦の半分です。",
+      "pvp": "ユーザー対戦は人どうしだけで戦います。2人以上集まると始まり、途中で抜けた席はAIが引き継ぎます。",
+      "styleShop": "着せ替えショップができました。ためたコインで称号と名札のふちを買えます。",
+      "scene": "すべての画面の後ろにゲームのマップを敷き、メインメニューとログイン画面を作り直しました。",
+      "resultDelta": "マルチの結果画面でレートの変化が空欄になっていたのを直しました。"
+    },
+    "v2_25": {
+      "uiOverhaul": "UIを全面的に作り直しました。ドットの枠とピクセルフォントで画面全体を描き直しています。",
+      "gameDocs": "資料室ができました。ダメージ計算、確率、コインのたまる場所を1か所にまとめました。メインメニューのヘルプの列から開けます。",
+      "quizKindReward": "クイズの種目でもコインがもらえます。最高正解数に応じてコイン・ほしのかけらをもらえます（模擬試験の1/5、区間ごとに1回）。",
+      "quizRanked": "クイズのランキングは50問を完走したものだけ数えます。10・30問は練習用で、個人記録とコインにはそのまま反映されます。",
+      "mapTooltip": "ゲーム中のポケモン情報が画面の外にはみ出したり、カーソルを離しても残ったりしていたのを直しました。",
+      "typeColor": "同じタイプが画面ごとに違う色で見えていたのを直しました。テラスタルのマスと説明の色がそろいます。",
+      "modalSpacing": "実績・殿堂・ランキング・資料室のタイトルと余白をそろえました。タイトルの下のタブや表がはみ出していたのも直しました。"
+    },
+    "v2_24": {
+      "dupMove": "レベルアップのとき同じわざが何度も出ていたのを直しました。世代ごとに覚えるレベルが違うわざ（例：デオキシスのナイトヘッド Lv5・7・9）が、そのレベルごとに別々に出ていたのが原因で、これからは1つのわざは1回だけ出ます。覚えたわざや断ったわざも、もう出ません。",
+      "waveRecord": "最高ウェーブの記録が5の倍数に切り下げられていたのを直しました（例：64ウェーブ到達 → 60と記録）。これからは到達したウェーブがそのまま残ります。すでに保存された記録は直らず、次のプレイから正確になります。"
+    },
+    "v2_23": {
+      "cardsGuide": "ミニポケットのガイドに2ページ足しました。コイン・ほしのかけらは本編のゴールドを両替したものではなく別にもらえるもので、バトルの計算式（レベル・能力、攻撃/特攻の自動選択、わざのタイプ、行動順）も公開しました。",
+      "guestNotice": "ゲストログインの案内を直しました。ランキングと実績が保存されないのではなく、ほかのブラウザや端末で復元できず、殿堂の記録だけがアカウントについてきません。"
+    },
+    "v2_22": {
+      "quizSpeed": "ポケモンクイズにリアルタイムの早押しと週間ランキング、5つの種目を追加しました。早押しの種目も6つから9つに増えました。",
+      "quizRoomOptions": "早押しの部屋で言語と種目を選べます。パスワードもかけられます。",
+      "roomJoin": "マルチの部屋に入れなかったのを直しました。ロビーの問題4件もいっしょに直しました。"
+    },
+    "v2_21": {
+      "englishLeak": "英語モードで韓国語がそのまま出ていたところを直しました。"
+    },
+    "v2_20": {
+      "mergeProgress": "ミニポケットで、同じカードの合成の進み具合を表示します。",
+      "chunkReload": "更新の直後、開いていたタブでゲームが読み込めなかったのを、自動の再読み込みで直るようにしました。"
+    },
+    "footnote": "すべての変更履歴はリポジトリの docs/CHANGELOG.md にあります。"
+  },
+  "docs": {
+    "title": "資料室",
+    "updated": "最終更新 {date}",
+    "tab": {
+      "single": "シングル・ストーリー",
+      "multi": "マルチ"
+    },
+    "lead": {
+      "single": "タワーディフェンス（シングル・ストーリー）の計算式と数値です。ストーリーモードは難易度の倍率だけが章ごとに違い、ほかはシングルと同じです。",
+      "multi": "マルチプレイの流れとバトルの精算です。"
+    },
+    "single": {
+      "damage": "ダメージ計算",
+      "dmgLevel": "レベル項（全ポケモン固定）",
+      "dmgEff": "タイプ相性",
+      "dmgStab": "タイプ一致",
+      "dmgTera": "テラスタルの一致",
+      "dmgCrit": "急所（確率・倍率）",
+      "dmgRandom": "ダメージの乱数",
+      "dmgEnemy": "敵のわざの威力",
+      "dmgSplash": "敵の範囲攻撃（半径・割合）",
+      "damageFoot": "計算式 = ((2×50÷5+2) × 威力 × 攻撃 ÷ 防御 ÷ 50 + 2) × 相性 × タイプ一致 × 乱数。物理わざは防御で、特殊わざは特防で受けます。シングルは種族値をそのまま使う「全員レベル50」の世界なので、レベル項は固定です。効果がない相性でも、シングルでは0.1倍が入ります。",
+      "growth": "成長",
+      "xpPerLevel": "レベルアップに必要な経験値",
+      "levelGain": "レベルごとの成長（素早さを除く、複利）",
+      "killXp": "撃破の経験値（通常・ボス）",
+      "maxLevel": "最高レベル",
+      "range": "射程",
+      "growthFoot": "攻撃間隔 = 2.0秒 × max(0.2, 1 − 素早さ ÷ 300)。経験値は誰が倒したかに関係なく、ひんしでなくバイト中でもないポケモン全員に同じだけ入ります。",
+      "economy": "ゴールド",
+      "startGold": "最初のゴールド",
+      "pickerCost": "ポケモンくじの入場料",
+      "killGold": "撃破ゴールド（通常・ボス）",
+      "rewardMult": "難易度のごほうび倍率",
+      "economyFoot": "買値 = 269 × (種族値の合計 ÷ 600)^1.5、最低40G。売値 = max(レベル × 20, 買値 × 0.5)。ウェーブ中やバイト中は売れません。撃破ゴールドには難易度のごほうび倍率がかかります。",
+      "enemy": "敵の強さ",
+      "enemyCount": "ウェーブごとの敵の数",
+      "enemyScale": "HP・攻撃の成長",
+      "storyScale": "ストーリーモードの成長（章ごとの倍率0.4～0.7）",
+      "diffMult": "難易度の倍率（HP・攻撃）",
+      "mergeMult": "洞窟 / 合流地点の倍率（HP・攻撃）",
+      "boss": "ボス（HP・能力）",
+      "bossLife": "ボスが通ったときのライフ",
+      "enemyFoot": "W = ウェーブ番号。ボスは3の倍数のウェーブに、通常の敵とは別に加わります。難易度の倍率は、とてもかんたんからエキスパートまでの順です。",
+      "forms": "フォルムチェンジ",
+      "megaCount": "メガシンカ（種）",
+      "gmaxCount": "キョダイマックス（種）",
+      "fusionCount": "合体（組）",
+      "fusionCost": "合体の費用",
+      "dropRate": "ごほうびに出る確率（n = 対象の数）",
+      "formsFoot": "メガストーンとダイキノコはウェーブ終了のごほうびにだけ出て、ストーリーモードには出ません。合体はポケモンの管理画面で行い、素材のポケモンはいなくなります。ゲンシカイキ、ザシアン・ザマゼンタのフォルムチェンジ、イルカマン、オーガポン、テラパゴスはまだ入っていません。"
+    },
+    "multi": {
+      "flow": "流れ",
+      "players": "最大人数",
+      "startLife": "最初のライフ",
+      "flowFoot": "買い物とウェーブを3ラウンド行うごとにバトルが1回あり、ライフが0になると脱落します。最後まで残った1人が優勝です。",
+      "reward": "バトルの精算",
+      "win": "勝利のごほうび",
+      "winStreak": "連勝ボーナス（2・3・4連勝）",
+      "winAlive": "3匹以上が生存",
+      "loseLife": "敗北で減るライフ（n = 相手の残り数）",
+      "loseStreak": "連敗のなぐさめ金（2・3・4・5連敗）",
+      "lowLife": "低ライフの補正（≤20・≤10）",
+      "rewardFoot": "連敗のなぐさめ金と低ライフの補正は重なります。バトル中に切断して戻っても、その間の敗北は累計で精算されるので、途中で抜けてライフの減少を避けることはできません。",
+      "arena": "TFTバトルアリーナ",
+      "board": "ボード",
+      "myZone": "自分の配置列",
+      "aiGrowth": "AIの成長効率（かんたん・ふつう・むずかしい）",
+      "arenaFoot": "タイプ相性とシナジーはシングルと同じです。ダメージの式にはポケモンのレベルがそのまま入り、攻撃間隔は1.3秒 × max(0.4, 1 − 素早さ ÷ 400)です。やけどは毎秒最大HPの1/16、どくは1/8を5秒間減らします。AIも人と同じように成長し（レベルごとに全能力+5%）、難易度によってその速さだけが変わります。",
+      "modes": "AI対戦とユーザー対戦",
+      "endCoins": "ユーザー対戦終了のコイン（1位 → 8位）",
+      "endShards": "ユーザー対戦終了のほしのかけら（1位 / 2～3位 / その他）",
+      "pveRate": "AI対戦のごほうびの割合",
+      "subAi": "抜けた席を引き継ぐAIの難易度（成長効率）",
+      "modesFoot": "AI対戦はこの端末の中だけで進むのでオフラインでも遊べ、レートとマルチ勝利の実績には反映されません。ユーザー対戦は2人以上集まると始まります。途中で抜けた人の席は、ポケモン・ゴールド・ライフをそのまま受け取ったAIが引き継ぎ、抜けた人のレートはその時点の順位で精算されます。レートは人どうしの順位だけで計算します。対戦後にもらえるコインとほしのかけらは、メインメニューの着せ替えショップで称号と名札のふちを買うのに使い、バトルには影響しません。"
+    }
+  },
+  "cosmetics": {
+    "title": "着せ替えショップ",
+    "preview": "今の名札",
+    "previewName": "トレーナー",
+    "tabTitles": "称号",
+    "tabFrames": "ふち",
+    "noTitle": "称号なし",
+    "buy": "買う",
+    "equip": "つける",
+    "unequip": "はずす",
+    "using": "使用中",
+    "bought": "買いました！そのままつけました。",
+    "poorCoins": "コインが足りません。",
+    "poorShards": "ほしのかけらが足りません。",
+    "earnHint": "コインはシングルのウェーブ・クリアとマルチの結果で、ほしのかけらはクリア・マルチ上位・実績でたまります。",
+    "cosmeticOnly": "称号とふちは見た目だけです。バトルには影響しません。",
+    "backupHint": "端末を変えてもコインと買ったものが引き継げるように、バックアップできます。",
+    "backup": "バックアップ",
+    "restore": "バックアップを読み込む",
+    "backupDone": "バックアップしました。",
+    "backupFailed": "バックアップできませんでした。しばらくしてからもう一度試してください。",
+    "restoreNone": "保存されたバックアップがありません。",
+    "restoreConfirm": "バックアップ：コイン{coins} · ほしのかけら{shards}。この端末のコインと着せ替えをこの内容に置き換えますか？",
+    "restoreYes": "置き換える",
+    "restoreNo": "やめる",
+    "restoreDone": "バックアップを読み込みました。",
+    "waveTitleEarned": "称号「{name}」をもらいました。着せ替えでつけられます。",
+    "waveTitle": "{wave}ウェーブを防ぐともらえます",
+    "titles": {
+      "rookie": "新人トレーナー",
+      "bugcatcher": "むしとりしょうねん",
+      "magikarp": "コイキング好き",
+      "rocket": "ロケットだんのしたっぱ",
+      "eevee": "イーブイの執事",
+      "challenger": "ジムチャレンジャー",
+      "slowpoke": "ヤドン級ののんびり",
+      "ace": "エリートトレーナー",
+      "tactician": "配置の達人",
+      "elite4": "四天王",
+      "champion": "チャンピオン",
+      "master": "ポケモンマスター",
+      "wave60": "夜を明かした番人",
+      "wave70": "崩れない壁",
+      "wave80": "終わりを知らぬ者"
+    }
+  },
+  "multiMode": {
+    "pvpOffline": "オフラインモードではユーザー対戦を遊べません。\nAI対戦はオフラインでも遊べます。",
+    "pveSetupTitle": "AI対戦の準備",
+    "aiCount": "AIの数",
+    "aiCountHint": "自分を含めて{n}人で戦います。",
+    "aiDifficulty": "AIの強さ",
+    "diff": {
+      "easy": "弱い",
+      "medium": "ふつう",
+      "hard": "強い",
+      "mixed": "ミックス"
+    },
+    "diffHint": {
+      "easy": "AIがショップと配置を不器用にこなします。はじめてならここから始めましょう。",
+      "medium": "ゲームを知っている人と同じくらいに動きます。",
+      "hard": "主力に集中して育て、相手チームに合わせて陣形を組みます。",
+      "mixed": "弱い・ふつう・強いのAIを混ぜます。"
+    },
+    "start": "ゲーム開始",
+    "starting": "準備中...",
+    "startFailed": "ゲームを始められませんでした。もう一度試してください。",
+    "pveNote": "AI対戦はレートに反映されず、コイン・ほしのかけらのごほうびはユーザー対戦の{pct}%です。"
+  }
+}

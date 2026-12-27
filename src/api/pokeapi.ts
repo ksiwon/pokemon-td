@@ -4,6 +4,7 @@ import pokemonStatsUrl from '../data/pokemonStats.json?url';
 import { EVOLUTION_CHAINS, getFinalEvolutionId, calculateRarity, RARITY_WEIGHTS, Rarity } from '../data/evolution';
 import { GameMove, MoveEffect } from '../types/game';
 import { rng as gameRng } from '../utils/rng';
+import { savedLanguage, type Language } from '../i18n/language';
 
 const API_BASE = 'https://pokeapi.co/api/v2';
 
@@ -25,12 +26,17 @@ const LS_STAT_CACHE_KEY = 'pokeapi_stat_cache_v2';
 const LS_WEIGHTED_LIST_KEY = 'pokeapi_weighted_list_v3';
 
 /** 현지화 언어. 캐시 키가 이미 언어별이라 호출자가 다른 언어를 지정해도 안전하다. */
-export type LangCode = 'ko' | 'en';
+export type LangCode = Language;
 
-const getCurrentLanguage = (): LangCode => {
-  let lang: string | null = null;
-  try { lang = localStorage.getItem('language'); } catch { /* 저장소 차단 — 한국어 */ }
-  return lang === 'en' ? 'en' : 'ko';
+const getCurrentLanguage = (): LangCode => savedLanguage() ?? 'ko';
+
+/**
+ * PokeAPI 의 언어별 글 목록에서 하나를 고른다. 없으면 영어.
+ * 일본어는 'ja' 하나로 정한다. 'ja-hrkt'(가나 표기)는 'ja' 가 비어 있는 항목에만 쓴다.
+ */
+const pickLang = <T extends { language: { name: string } }>(list: T[] | undefined, lang: LangCode): T | undefined => {
+  const of = (code: string) => list?.find(e => e.language.name.toLowerCase() === code);
+  return of(lang) ?? (lang === 'ja' ? of('ja-hrkt') : undefined) ?? of('en');
 };
 
 export interface PokemonAbilityData {
@@ -245,33 +251,23 @@ class PokeAPIService {
     ]);
 
     const s = speciesRes.data;
-    const nameEntry =
-      s.names.find((n: any) => n.language.name === lang) ||
-      s.names.find((n: any) => n.language.name === 'en');
+    const nameEntry = pickLang<any>(s.names, lang);
     const displayName = nameEntry ? nameEntry.name : d.name;
 
     // 도감 설명 / 분류 — 이미 받은 species 응답에서 파생(추가 요청 없음)
-    const flavorEntry =
-      s.flavor_text_entries?.find((e: any) => e.language.name === lang) ||
-      s.flavor_text_entries?.find((e: any) => e.language.name === 'en');
+    const flavorEntry = pickLang<any>(s.flavor_text_entries, lang);
     const flavorText = flavorEntry
       ? String(flavorEntry.flavor_text).replace(/[\f\n\r­]/g, ' ').replace(/\s+/g, ' ').trim()
       : '';
-    const genusEntry =
-      s.genera?.find((g: any) => g.language.name === lang) ||
-      s.genera?.find((g: any) => g.language.name === 'en');
+    const genusEntry = pickLang<any>(s.genera, lang);
     const genus = genusEntry ? genusEntry.genus : '';
 
     const abilities: PokemonAbilityData[] = abilityResponses
       .filter(Boolean)
       .map((abilityRes: any) => {
         const info = abilityRes.data;
-        const nameE =
-          info.names.find((n: any) => n.language.name === lang) ||
-          info.names.find((n: any) => n.language.name === 'en');
-        const descE =
-          info.effect_entries.find((e: any) => e.language.name === lang) ||
-          info.effect_entries.find((e: any) => e.language.name === 'en');
+        const nameE = pickLang<any>(info.names, lang);
+        const descE = pickLang<any>(info.effect_entries, lang);
         return {
           name: info.name,
           displayName: nameE ? nameE.name : info.name,
@@ -354,14 +350,10 @@ class PokeAPIService {
     const res = await axios.get(`${API_BASE}/move/${name}`);
     const d = res.data;
 
-    const nameEntry =
-      d.names.find((n: any) => n.language.name === lang) ||
-      d.names.find((n: any) => n.language.name === 'en');
+    const nameEntry = pickLang<any>(d.names, lang);
     const displayName = nameEntry ? nameEntry.name : d.name;
 
-    const effectEntry =
-      d.effect_entries.find((e: any) => e.language.name === lang) ||
-      d.effect_entries.find((e: any) => e.language.name === 'en');
+    const effectEntry = pickLang<any>(d.effect_entries, lang);
     const effectEntries = [
       effectEntry?.short_effect || effectEntry?.effect || 'No description',
     ];

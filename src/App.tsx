@@ -148,6 +148,7 @@ function App() {
     // 게임 화면을 벗어나면(게임 쪽이 스스로 /story 로 보내는 경우 포함) 입장 표시를 내린다 —
     // 뒤로 가기로 /game 에 다시 들어와도 새 판 준비 없이 그려지지 않게.
     if (location.pathname !== '/game') gameEnteredRef.current = false;
+    window.scrollTo(0, 0); // 아래로 민 메뉴에서 넘어와도 새 화면은 맨 위부터 보인다
   }, [location.pathname]);
 
   // [FIX-ACCOUNT-SCOPE] 지갑·꾸미기를 로그인한 계정에 묶는다(1회 구독). 아래 인증 구독보다 먼저 걸어

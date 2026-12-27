@@ -178,6 +178,11 @@ npm run ui:frames && npm run ui:check
 **Galmuri11** (SIL OFL 1.1, 자체 호스팅 `public/fonts/`). 한글 음절을 커버하는
 도트 폰트가 사실상 이것뿐이라 폴백은 최후 수단이다.
 
+글꼴 목록과 줄바꿈은 `index.css` 의 `--font-ui`, `--word-break` 가 언어마다 정한다. 파일에
+`keep-all` 을 직접 적지 않는다. 한국어와 영어는 띄어쓰기에서, 일본어는 낱말 사이에서 접는다.
+굵은 Galmuri11 에는 가나와 한자가 없고, 브라우저가 굵게 만들어 내면 작은 글자의 획 사이가 메워진다. 그래서
+획 사이 한 칸을 비워 두며 넓힌 `Galmuri11-JP-Bold.woff2` 를 `scripts/make-jp-bold.py` 로 만들어 일본어에서만 쓴다.
+
 크기 표는 위 **타이포** 절에 있다. 13px·12.5px 처럼 4px 격자를 벗어난 값을 쓰면
 도트가 뭉개진다.
 

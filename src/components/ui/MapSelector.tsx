@@ -156,7 +156,7 @@ const GridArea = styled.div`
 const Tip = styled.p`
   width: 100%; max-width: calc(280px * 4 + ${SP.lg} * 3);
   margin: 0 0 ${SP.md}; color: ${C.textSub}; font-size: ${FONT.sm}; line-height: 1.6;
-  word-break: keep-all;
+  word-break: var(--word-break);
 `;
 
 const ResumeSlot = styled.div`
@@ -218,7 +218,7 @@ const CardTitle = styled.h3`
 const CardDesc = styled.p`
   font-size: ${FONT.sm}; color: ${C.textSub};
   margin: 0 0 ${SP.sm};
-  word-break: keep-all;
+  word-break: var(--word-break);
   ${lMedia.phoneSm} { display: none; }
 `;
 

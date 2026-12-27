@@ -30,7 +30,7 @@ export function useDialogue(lines: DialogueLine[], active: boolean, onDone: () =
   const [idx, setIdx] = useState(0);
   const [shown, setShown] = useState(0);
   const line = lines[idx] as DialogueLine | undefined;
-  const text = line ? (language === 'en' && line.textEn ? line.textEn : line.text) : '';
+  const text = line ? line.text[language] : '';
   const typing = shown < text.length;
 
   useEffect(() => {
@@ -47,7 +47,7 @@ export function useDialogue(lines: DialogueLine[], active: boolean, onDone: () =
     else onDone();
   }, [active, typing, text, idx, lines.length, onDone]);
 
-  return { idx, line, typing, advance, text: text.slice(0, shown), name: line ? (language === 'en' ? line.speakerEn : line.speaker) : '' };
+  return { idx, line, typing, advance, text: text.slice(0, shown), name: line ? line.speaker[language] : '' };
 }
 
 /** 스페이스·엔터로 넘긴다. 단추에 초점이 있으면 그 단추가 먼저다. */
@@ -156,7 +156,7 @@ const Words = styled.p`
   font-size:${FONT.xl};
   color:${C.text}; margin:0;
   min-height:3.5em;
-  word-break:keep-all;
+  word-break:var(--word-break);
   @media(max-height:600px){font-size:${FONT.md};}
 `;
 /** 타이핑 커서 — 각진 블록. */

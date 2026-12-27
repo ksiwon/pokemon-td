@@ -269,7 +269,7 @@ const Lead = styled.p`
   ${pixelText}
   margin: 0;
   font-size: ${FONT.sm}; color: ${C.textSub};
-  word-break: keep-all;
+  word-break: var(--word-break);
 `;
 
 const Section = styled.section`
@@ -314,7 +314,7 @@ const Tr = styled.div`
 const Th = styled.span`
   ${pixelText}
   font-size: ${FONT.sm}; color: ${C.textSub};
-  flex: 0 1 auto; word-break: keep-all;
+  flex: 0 1 auto; word-break: var(--word-break);
 `;
 
 /** 값 칸 — 골드로 통일해 눈이 바로 숫자를 찾게 한다. */
@@ -329,7 +329,7 @@ const Foot = styled.p`
   ${pixelText}
   margin: 0;
   font-size: ${FONT.sm}; color: ${C.textDim};
-  word-break: keep-all;
+  word-break: var(--word-break);
 `;
 
 const Updated = styled.div`

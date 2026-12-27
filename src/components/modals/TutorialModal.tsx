@@ -432,7 +432,7 @@ const SlideTitle = styled.h2`
 const SlideDesc = styled.p`
   font-size: ${FONT.sm}; color: ${C.textSub};
   margin: 0 0 ${SP.md}; white-space: pre-line;
-  word-break: keep-all; text-wrap: balance;
+  word-break: var(--word-break); text-wrap: balance;
 
   ${lMedia.phoneSm} { margin: 0 0 ${SP.sm}; }
 `;
@@ -459,7 +459,7 @@ const DetailIcon = styled.span`
 
 const DetailText = styled.span`
   font-size: ${FONT.sm}; color: ${C.text};
-  word-break: keep-all; text-wrap: pretty;
+  word-break: var(--word-break); text-wrap: pretty;
 `;
 
 const Dots = styled.div`

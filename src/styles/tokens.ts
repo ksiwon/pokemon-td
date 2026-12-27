@@ -195,7 +195,8 @@ export const ICON = {
 } as const;
 
 /** 도트 폰트 스택. 한글은 Galmuri11만이 커버하므로 폴백은 최후 수단이다. */
-export const FONT_STACK = `'Galmuri11', 'Apple SD Gothic Neo', sans-serif`;
+/** 값은 index.css 에 있다. 일본어는 굵은 글꼴에 없는 가나와 한자를 메우느라 목록이 다르다. */
+export const FONT_STACK = 'var(--font-ui)';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // 간격 — PX(4) 배수

@@ -255,7 +255,7 @@ const Notice = styled.p`
   font-size: ${FONT.sm};
   line-height: 1.5;
   color: ${C.textDim};
-  word-break: keep-all;
+  word-break: var(--word-break);
 `;
 
 const SubmitButton = styled.button`

@@ -9,7 +9,7 @@ import {
   ModalOverlay, ModalBox, ModalHeader, ModalTitle, ModalCloseBtn,
   ModalScrollBody, MODAL_ACCENT,
 } from '../shared/modal.styles';
-import { useTranslation } from '../../i18n';
+import { useTranslation, LANGUAGES, LANGUAGE_NAMES, type Language } from '../../i18n';
 import { saveService, SETTINGS_CHANGED_EVENT } from '../../services/SaveService';
 import { soundService } from '../../services/SoundService';
 import { sfx } from '../../services/sfx';
@@ -136,10 +136,9 @@ export const Settings: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             </SettingLabel>
             <Select
               value={language}
-              onChange={(e) => setLanguage(e.target.value as 'en' | 'ko')}
+              onChange={(e) => setLanguage(e.target.value as Language)}
             >
-              <option value="ko">한국어</option>
-              <option value="en">English</option>
+              {LANGUAGES.map(l => <option key={l} value={l} lang={l}>{LANGUAGE_NAMES[l]}</option>)}
             </Select>
           </SettingItem>
         </SettingsList>

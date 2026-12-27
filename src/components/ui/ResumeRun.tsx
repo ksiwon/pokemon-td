@@ -19,7 +19,7 @@ export const ResumeRun: React.FC<Props> = ({ kind, onResume, note }) => {
   const { wave, lives, currentMap } = run.state;
   const ch = kind === 'story' ? AEGIS_STORY_CHAPTERS.find(c => c.id === run.story?.chapterId) : null;
   const where = ch
-    ? `${t('storyUI.chapterShort', { n: ch.chapterNumber })} · ${language === 'en' ? ch.titleEn : ch.title}`
+    ? `${t('storyUI.chapterShort', { n: ch.chapterNumber })} · ${ch.title[language]}`
     : t(`mapData.${currentMap}.name`);
   return (
     <Wrap>
@@ -45,4 +45,4 @@ const ResumeBtn = styled.button`
 `;
 const Label = styled.span`${pixelBold} font-size: ${FONT.md}; flex-shrink: 0; ${lMedia.phoneSm} { font-size: ${FONT.sm}; }`;
 const Info = styled.span`font-size: ${FONT.sm}; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;`;
-const Note = styled.p`margin: 0; font-size: ${FONT.sm}; color: ${C.textSub}; word-break: keep-all;`;
+const Note = styled.p`margin: 0; font-size: ${FONT.sm}; color: ${C.textSub}; word-break: var(--word-break);`;

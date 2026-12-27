@@ -12,6 +12,7 @@
 import './workerEnv';
 import { createAIHost } from './host';
 import { pokeAPI } from '../../api/pokeapi';
+import { isLanguage } from '../../i18n/language';
 import type { AIEnvelope, AIReply } from './protocol';
 
 const ctx = self as unknown as {
@@ -21,7 +22,7 @@ const ctx = self as unknown as {
 
 const host = createAIHost({
   async onBoot(req) {
-    localStorage.setItem('language', req.language === 'en' ? 'en' : 'ko');
+    localStorage.setItem('language', isLanguage(req.language) ? req.language : 'ko');
     // 메인 스레드가 이미 받아 둔 스탯표·가중치 목록을 그대로 쓴다(다시 받지 않는다).
     if (req.statCache) localStorage.setItem('pokeapi_stat_cache_v2', req.statCache);
     if (req.weightedList) localStorage.setItem('pokeapi_weighted_list_v3', req.weightedList);

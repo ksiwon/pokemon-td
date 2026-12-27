@@ -64,6 +64,7 @@ import { cosmeticsService } from "../../services/CosmeticsService";
 import { storyProgressService, StoryProgressService } from "../../services/StoryProgressService";
 import { achievementService } from "../../services/AchievementService";
 import { AEGIS_STORY_CHAPTERS } from "../../data/storyChapters";
+import { useLocalizedTowers } from "../../hooks/useLocalNames";
 import { EvolutionConfirmModal } from "../modals/EvolutionConfirmModal";
 import { WorkMilestoneModal } from "../modals/WorkMilestoneModal";
 
@@ -197,21 +198,7 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame, onRetry }) 
   }, [isStoryMode, storyChapterNumber]);
   const { t, language } = useTranslation();
 
-  // [FIX-HOLD] 일시정지 버튼 문구. 번역 키(hud.pause / hud.resume)가 아직 없으면 t 가 키를 그대로 돌려주므로
-  //   그때만 아래 문구를 쓴다 — 키가 들어오면 자동으로 그쪽을 쓴다. 언어가 바뀔 때만 다시 읽는다
-  //   (없는 키를 읽을 때마다 콘솔 경고가 한 줄 남기 때문).
-  const pauseText = useMemo(() => {
-    const pick = (key: string, ko: string, en: string) => {
-      const v = t(key);
-      return v === key ? (language === "ko" ? ko : en) : v;
-    };
-    return {
-      pause:  pick("hud.pause",  "일시정지", "Pause"),
-      resume: pick("hud.resume", "계속하기", "Resume"),
-    };
-  // t 는 렌더마다 새 함수라 deps 에 넣지 않는다 — 결과는 language 에만 달려 있다.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [language]);
+  const pauseText = { pause: t("hud.pause"), resume: t("hud.resume") };
 
   // ── UI state ─────────────────────────────────────────────────
   const [showPicker,        setShowPicker]        = useState(false);
@@ -277,6 +264,7 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame, onRetry }) 
     clerkOrScoutPromptQueue: s.clerkOrScoutPromptQueue || EMPTY_QUEUE,
   })));
   const towers = useSteadyTowers();
+  useLocalizedTowers();
   const setSpeed = useGameStore(s => s.setGameSpeed);
   const setManageTowerId = useGameStore(s => s.setManageTowerId);
 
@@ -1342,7 +1330,7 @@ export const GameLayout: React.FC<GameLayoutProps> = ({ onLeaveGame, onRetry }) 
       {/* 전 모드 보스 연출: 스토리 최종 보스=웅장 컷인 / 그 외 모든 보스=라이트 배너 */}
       <BossCutIn
         chapterNumber={isStoryMode ? storyChapterNumber : null}
-        bossName={isStoryMode ? locationState.bossName : undefined}
+        bossName={isStoryMode ? AEGIS_STORY_CHAPTERS.find(c => c.chapterNumber === storyChapterNumber)?.bossName?.[language] : undefined}
       />
       {isStoryMode && !crashSeen && (() => {
         const ch = AEGIS_STORY_CHAPTERS.find(c => c.id === storyChapterId);
@@ -1854,7 +1842,7 @@ const Lbl = styled.span`
   line-height: 1.3;
   text-align: center;
   width: 100%;
-  word-break: keep-all; overflow-wrap: break-word;
+  word-break: var(--word-break); overflow-wrap: break-word;
   ${lMedia.compact} { text-shadow: 1px 1px 0 ${C.textShadow}; }
 `;
 
@@ -1887,6 +1875,8 @@ const utilBase = css`
   ${focusRing}
   ${focusRing}
   ${lMedia.compact} { min-height: 36px; }
+  /* 폰의 이 칸에는 아이콘과 긴 영어 낱말이 함께 들어가지 않는다 */
+  ${lMedia.compact} { &:lang(en) > span:has(> svg) { display: none; } }
 `;
 
 const HamBtn = styled.button`

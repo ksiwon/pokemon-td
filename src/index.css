@@ -20,6 +20,40 @@
   font-display: swap;
 }
 
+/* 굵은 Galmuri11 에는 가나와 한자가 없어, 획을 넓힌 파일을 따로 만들어 둔다(scripts/make-jp-bold.py).
+   이름이 따로인 까닭: 같은 이름에 넣으면 한국어와 영어 화면에서도 쓰인다. */
+@font-face {
+  font-family: 'Galmuri11 JP';
+  src: url('/fonts/Galmuri11.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+2010-203B, U+2190-21FF, U+2200-22FF, U+3000-30FF, U+4E00-9FFF, U+FF00-FFEF;
+}
+@font-face {
+  font-family: 'Galmuri11 JP';
+  src: url('/fonts/Galmuri11-JP-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+3000-30FF, U+4E00-9FFF, U+FF01-FF60;
+}
+
+:root {
+  --font-ui: 'Galmuri11', 'Apple SD Gothic Neo', sans-serif;
+  /* 한글은 띄어쓰기에서 접는다. 띄어쓰기 없는 긴 글이 칸을 넘칠 때만 가운데서 끊는다 */
+  --word-break: keep-all;
+}
+
+/* 일본어는 띄어쓰기가 없어 keep-all 이면 접히지 않는다. 낱말 사이에서 접고, 못 하는 브라우저는 글자 사이에서 접는다.
+   줄 머리에 「、。っー」 같은 글자가 오지 않게 한다. */
+:root:lang(ja) {
+  --font-ui: 'Galmuri11', 'Galmuri11 JP', 'Hiragino Sans', 'Yu Gothic UI', sans-serif;
+  --word-break: normal;
+  line-break: strict;
+}
+@supports (word-break: auto-phrase) {
+  :root:lang(ja) { --word-break: auto-phrase; }
+}
+
 * {
   margin: 0;
   padding: 0;
@@ -27,7 +61,7 @@
 }
 
 body {
-  font-family: 'Galmuri11', 'Apple SD Gothic Neo', sans-serif;
+  font-family: var(--font-ui);
   font-size: 12px;
   /* 도트 폰트는 안티에일리어싱을 끄지 않으면 가장자리에 회색 반픽셀이 생겨
      흐물흐물해진다. 이전 값은 antialiased 였다. */
@@ -36,8 +70,7 @@ body {
   color: #ffffff;
   background: #232a3d;
   min-height: 100vh;
-  /* 한글은 띄어쓰기에서 접는다. 띄어쓰기 없는 긴 글이 칸을 넘칠 때만 가운데서 끊는다 */
-  word-break: keep-all;
+  word-break: var(--word-break);
   overflow-wrap: break-word;
 }
 

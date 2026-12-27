@@ -79,7 +79,7 @@ export const BossCutIn: React.FC<BossCutInProps> = ({ chapterNumber, bossName })
         <TextCol>
           <Warn><Emoji glyph="⚠" size={16} /> {warnLabel}</Warn>
           <BossName>{bossName}</BossName>
-          {taunt && <Taunt>“{taunt}”</Taunt>}
+          {taunt && <Taunt>{t('boss.quote', { text: taunt })}</Taunt>}
         </TextCol>
       </Band>
     </Root>

@@ -2,8 +2,8 @@
 import React, { createContext, useState, useEffect, ReactNode } from 'react';
 import ko from './translations/ko.json';
 import en from './translations/en.json';
-
-type Language = 'ko' | 'en';
+import ja from './translations/ja.json';
+import { browserLanguage, savedLanguage, type Language } from './language';
 
 interface TranslationContextType {
   language: Language;
@@ -13,7 +13,8 @@ interface TranslationContextType {
 
 export const TranslationContext = createContext<TranslationContextType | undefined>(undefined);
 
-const translations = { ko, en };
+/** 표의 꼴은 한국어가 정한다 — 다른 언어에 빠진 글이 있으면 타입에서 걸린다. */
+const translations: Record<Language, typeof ko> = { ko, en, ja };
 
 /**
  * **지정한 언어로** 번역한다(UI 언어와 무관).
@@ -64,14 +65,7 @@ export const translateIn = (
 };
 
 export const I18nProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [language, setLanguageState] = useState<Language>(() => {
-    // 쿠키·저장소를 막은 브라우저는 읽기만 해도 throw — 여기서 던지면 앱 전체가 오류 화면이 된다.
-    let saved: string | null = null;
-    try { saved = localStorage.getItem('language'); } catch { /* 브라우저 언어로 */ }
-    if (saved === 'en' || saved === 'ko') return saved;
-    const browserLang = navigator.language || (navigator as any).userLanguage;
-    return browserLang && browserLang.toLowerCase().startsWith('ko') ? 'ko' : 'en';
-  });
+  const [language, setLanguageState] = useState<Language>(() => savedLanguage() ?? browserLanguage(navigator.language));
 
   useEffect(() => {
     document.documentElement.lang = language; // 화면 낭독기와 브라우저 번역이 이 값을 본다

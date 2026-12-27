@@ -168,5 +168,5 @@ export const EmptyState = styled.div`
   font-size: ${FONT.sm};
   color: ${C.textDim};
   text-align: center;
-  word-break: keep-all;
+  word-break: var(--word-break);
 `;

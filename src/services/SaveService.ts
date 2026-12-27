@@ -76,10 +76,8 @@ class SaveService {
       // [A6] 조용히 계속 실패하지 않게 — 몇 번 연달아 실패하면 한 번만 알린다(탭당 1회).
       if (++this._failStreak >= SAVE_FAIL_NOTICE_AFTER && !this._failNoticed) {
         this._failNoticed = true;
-        let lang: 'ko' | 'en' = 'ko';
-        try { if (localStorage.getItem('language') === 'en') lang = 'en'; } catch { /* 막힌 저장소 — 한국어 */ }
         Promise.all([import('../components/shared/Toast'), import('../i18n')])
-          .then(([{ showToast }, { translateIn }]) => showToast(translateIn(lang, 'alerts.saveFailed')))
+          .then(([{ showToast }, { translateIn, savedLanguage }]) => showToast(translateIn(savedLanguage() ?? 'ko', 'alerts.saveFailed')))
           .catch(err => console.warn('[SaveService] 저장 실패 안내를 띄우지 못함:', err));
       }
     }

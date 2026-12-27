@@ -156,7 +156,7 @@ const Bubble = styled.div<{ $kind: ToastKind }>`
   font-size: ${FONT.sm};
   text-align: center;
   white-space: pre-line;
-  word-break: keep-all;
+  word-break: var(--word-break);
   animation: ${slideIn} 0.18s ease-out;
   color: ${p => KIND[p.$kind].fg};
 `;

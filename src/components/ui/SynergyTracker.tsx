@@ -242,7 +242,7 @@ export const SynName = styled.div`
 
 export const SynDesc = styled.div`
   font-size: ${FONT.sm}; color: ${C.textDim};
-  word-break: keep-all;
+  word-break: var(--word-break);
 `;
 
 // ── Floating mode only (현재 미사용 — GameLayout이 embedded로만 렌더한다) ──

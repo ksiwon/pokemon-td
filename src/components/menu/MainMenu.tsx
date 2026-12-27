@@ -443,7 +443,7 @@ const OfflineBadge = styled.div`
 
 const OfflineDesc = styled.div`
   ${pixelText}
-  font-size: ${FONT.sm}; color: ${C.textSub}; word-break: keep-all; text-wrap: pretty;
+  font-size: ${FONT.sm}; color: ${C.textSub}; word-break: var(--word-break); text-wrap: pretty;
 `;
 
 // ── 타이틀 ───────────────────────────────────────────────────────────────────
@@ -475,7 +475,7 @@ const HeroTagline = styled.div`
   ${pixelBold}
   ${shadowLg}
   font-size: ${FONT.xxl}; color: ${C.gold}; line-height: 1.2;
-  word-break: keep-all;
+  word-break: var(--word-break);
   ${media.tablet} { font-size: ${FONT.xl}; }
   ${media.mobile} { font-size: ${FONT.lg}; }
   ${lMedia.bigMenu} { font-size: ${FONT.display}; }
@@ -485,7 +485,7 @@ const HeroSub = styled.div`
   ${pixelBold}
   font-size: ${FONT.md}; color: ${C.text};
   margin-top: ${SP.xs};
-  word-break: keep-all;
+  word-break: var(--word-break);
   ${media.mobile} { font-size: ${FONT.sm}; }
 `;
 
@@ -597,7 +597,7 @@ const ModeName = styled.span<{ $big?: boolean }>`
   ${pixelBold}
   ${p => p.$big && shadowLg}
   font-size: ${p => (p.$big ? FONT.xl : FONT.md)}; color: ${C.text}; line-height: 1.2;
-  word-break: keep-all;
+  word-break: var(--word-break);
   ${lMedia.phoneSm} { font-size: ${p => (p.$big ? FONT.md : FONT.sm)}; text-shadow: 1px 1px 0 ${C.ink}; }
 `;
 
@@ -605,7 +605,7 @@ const ModeName = styled.span<{ $big?: boolean }>`
 const ModeDesc = styled.span`
   ${pixelText}
   font-size: ${FONT.sm}; color: ${C.textSub}; line-height: 1.5;
-  word-break: keep-all;
+  word-break: var(--word-break);
   &[data-note] { display: flex; align-items: center; gap: ${SP.xs}; color: ${C.text}; }
   &[data-note] svg { flex-shrink: 0; }
   /* 폰 가로는 설명 줄을 모두 뺀다 — 이유 줄도(data-note 의 display 가 더 구체적이라 같이 적는다).
@@ -666,7 +666,7 @@ const UtilBtn = styled.button`
   /* 얇은 창틀은 테두리가 6px뿐이라 세로 여백을 직접 줘야 한다. */
   padding: ${SP.xs} ${SP.xs};
   font-size: ${FONT.sm}; color: ${C.text};
-  display: flex; align-items: center; justify-content: center; text-align: center; word-break: keep-all;
+  display: flex; align-items: center; justify-content: center; text-align: center; word-break: var(--word-break);
 `;
 
 // 패치노트 미확인 표시 — 텍스트 배치를 건드리지 않도록 절대 위치로 띄운다.

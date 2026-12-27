@@ -18,7 +18,8 @@ import { Emoji } from '../shared/Emoji';
 import { multiplayerService } from '../../services/MultiplayerService';
 import { PlayerGameState, TowerDetail } from '../../types/multiplayer';
 import { authService } from '../../services/AuthService';
-import { useTranslation } from '../../i18n';
+import { useTranslation, LOCALE } from '../../i18n';
+import { useLocalNames } from '../../hooks/useLocalNames';
 import { C, FONT, SP, SCALE } from '../../styles/tokens';
 import { winThin, btnThin, pixelBold, focusRing } from '../../styles/pixel';
 import { lMedia } from '../../utils/responsive.utils';
@@ -34,9 +35,10 @@ interface MultiplayerViewProps {
 
 export const MultiplayerView = ({ roomId, onClose }: MultiplayerViewProps) => {
   useModalEscape(onClose); // ESC 로 닫기(맨 위 모달만)
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const [players, setPlayers] = useState<PlayerGameState[]>([]);
   const [allTowerDetails, setAllTowerDetails] = useState<Map<string, TowerDetail[]>>(new Map());
+  const localNames = useLocalNames([...allTowerDetails.values()].flat().map(d => d.pokemonId));
   const [lastRefreshed, setLastRefreshed] = useState<Date>(new Date());
   const [isRefreshing, setIsRefreshing] = useState(false);
 
@@ -105,7 +107,7 @@ export const MultiplayerView = ({ roomId, onClose }: MultiplayerViewProps) => {
     return b.lives - a.lives;
   });
 
-  const refreshedTimeStr = lastRefreshed.toLocaleTimeString('ko-KR', {
+  const refreshedTimeStr = lastRefreshed.toLocaleTimeString(LOCALE[language], {
     hour: '2-digit', minute: '2-digit', second: '2-digit',
   });
 
@@ -160,9 +162,9 @@ export const MultiplayerView = ({ roomId, onClose }: MultiplayerViewProps) => {
                         <PokemonIconWrapper key={idx}>
                           <PokemonIcon
                             src={tower.sprite}
-                            alt={tower.name}
+                            alt={localNames[tower.pokemonId] ?? tower.name}
                             $isFainted={tower.isFainted}
-                            title={`${tower.name} Lv.${tower.level}${tower.isFainted ? t('multiView.faintedSuffix') : ''}`}
+                            title={`${localNames[tower.pokemonId] ?? tower.name} Lv.${tower.level}${tower.isFainted ? t('multiView.faintedSuffix') : ''}`}
                           />
                           <MiniHpBar>
                             <MiniHpFill

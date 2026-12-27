@@ -422,7 +422,7 @@ const RewardAmount = styled.span<{ $c: string }>`
 `;
 
 const RewardNote = styled.span`
-  font-size: ${FONT.sm}; color: ${C.textDim}; word-break: keep-all;
+  font-size: ${FONT.sm}; color: ${C.textDim}; word-break: var(--word-break);
 `;
 
 const ButtonRow = styled.div`

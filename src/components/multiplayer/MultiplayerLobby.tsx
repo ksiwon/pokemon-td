@@ -395,7 +395,7 @@ export const MultiplayerLobby = ({ onBack, onStartGame }: MultiplayerLobbyProps)
         <Root $map="medium_merge">
           <PageHeader>
             <ScreenBack onClick={() => setLeaveConfirmOpen(true)} label={t('lobby.leave')} />
-            <PageTitle>{currentRoom.name}</PageTitle>
+            <PageTitle>{roomLabel(currentRoom)}</PageTitle>
             <HeaderActions>
               <ActionBtn onClick={() => setShowAchievements(true)}><Emoji glyph="🏅" size={16} /></ActionBtn>
               <ActionBtn onClick={() => setShowHallOfFame(true)}><Emoji glyph="🏆" size={16} /></ActionBtn>
@@ -826,7 +826,7 @@ const ActionRow = styled.div`display: flex; gap: ${SP.sm};`;
 const RoomNote = styled.p`
   ${pixelText}
   margin: ${SP.sm} 0 0;
-  font-size: ${FONT.sm}; color: ${C.textSub}; word-break: keep-all;
+  font-size: ${FONT.sm}; color: ${C.textSub}; word-break: var(--word-break);
 `;
 
 const ToggleReadyBtn = styled.button<{ $ready: boolean }>`
@@ -869,7 +869,7 @@ const ConfirmTitle = styled.h3`
 `;
 const ConfirmText = styled.p`
   font-size: ${FONT.sm}; color: ${C.textSub}; margin: 0 0 ${SP.lg};
-  word-break: keep-all;
+  word-break: var(--word-break);
 `;
 
 const ConfirmBtns = styled.div`display: flex; gap: ${SP.sm};`;

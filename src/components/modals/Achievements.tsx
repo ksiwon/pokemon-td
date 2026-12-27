@@ -447,7 +447,7 @@ const UnlockedMark = styled.span<{ $color: string }>`
 
 const CardDesc = styled.div`
   font-size: ${FONT.sm}; color: ${C.textDim};
-  word-break: keep-all;
+  word-break: var(--word-break);
 `;
 
 const CardBottom = styled.div`display: flex; align-items: center; gap: ${SP.sm}; margin-top: ${SP.xs};`;

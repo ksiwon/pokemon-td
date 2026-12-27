@@ -94,7 +94,7 @@
 - **Wave 50 챌린지**: 싱글 플레이 궁극 목표 — 클리어 시 전당 등록 + 특수 모달
 
 ### 🌍 다국어 및 편의성 지원
-- **한국어 / 영어** 실시간 전환 (React Context 기반 자체 i18n — `I18nProvider`)
+- **한국어 / 영어 / 일본어** 실시간 전환 (React Context 기반 자체 i18n — `I18nProvider`)
 - 게임 내 모든 텍스트, 업적명, 아이템명 번역 지원
 - **플로팅 설정 (Floating Settings)**: 로비, 게임 중 어디서든 화면 내 설정 버튼을 통해 BGM 볼륨, 속도, 언어 즉시 변경 및 **실시간 버그 제보** 가능
 - **오프라인 모드**: Firebase 무료 사용량 초과 등으로 로그인이 불가능할 때, 로그인 화면에서 "오프라인으로 플레이"로 진입하여 **싱글 플레이 / 스토리 모드를 로컬에서 정상 이용** 가능 (멀티플레이·랭킹·전당은 비활성). 모든 데이터는 LocalStorage에 보존
@@ -210,9 +210,11 @@ src/
 ├── i18n/
 │   ├── I18nProvider.tsx     # React Context 기반 i18n 프로바이더 (자체 구현)
 │   ├── index.ts             # I18nProvider / useTranslation re-export
+│   ├── language.ts          # 지원하는 언어와 그 이름, 처음 여는 언어
 │   ├── useTranslation.ts    # t() 훅
 │   └── translations/
 │       ├── en.json          # 영어 번역
+│       ├── ja.json          # 일본어 번역
 │       └── ko.json          # 한국어 번역
 ├── services/
 │   ├── AIPlayer.ts          # AI 봇 로직 (Easy/Medium/Hard)

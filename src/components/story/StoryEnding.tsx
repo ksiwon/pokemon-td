@@ -42,7 +42,7 @@ export const StoryEnding: React.FC<StoryEndingProps> = ({ chapter, stars, withCr
       {talk.idx >= before && (
         <ClearBanner>
           <ClearEyebrow>CHAPTER {String(chapter.chapterNumber).padStart(2, '0')} CLEAR</ClearEyebrow>
-          <ClearTitle>{language === 'en' && chapter.titleEn ? chapter.titleEn : chapter.title}</ClearTitle>
+          <ClearTitle>{chapter.title[language]}</ClearTitle>
           <StarRating stars={stars} />
           {talk.line?.prop && <StoryProp key={talk.idx} spec={talk.line.prop} inline />}
         </ClearBanner>

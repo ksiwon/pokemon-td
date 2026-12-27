@@ -47,11 +47,10 @@ interface StorySelectorProps {
 export const StorySelector: React.FC<StorySelectorProps> = ({ onStart, onResume }) => {
   const navigate = useNavigate();
   const { t, language } = useTranslation();
-  // 언어별 챕터 텍스트 헬퍼 (En 없으면 Ko 폴백)
-  const chTitle = (c: StoryChapter) => (language === 'en' && c.titleEn ? c.titleEn : c.title);
-  const chSub = (c: StoryChapter) => (language === 'en' && c.subtitleEn ? c.subtitleEn : c.subtitle);
-  const chLoc = (c: StoryChapter) => (language === 'en' && c.locationEn ? c.locationEn : c.location);
-  const chBoss = (c: StoryChapter) => (language === 'en' && c.bossNameEn ? c.bossNameEn : c.bossName);
+  const chTitle = (c: StoryChapter) => c.title[language];
+  const chSub = (c: StoryChapter) => c.subtitle[language];
+  const chLoc = (c: StoryChapter) => c.location[language];
+  const chBoss = (c: StoryChapter) => c.bossName?.[language];
   const [progress] = useState(() => storyProgressService.getProgress());
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
   const [showOpening, setShowOpening] = useState(false);
@@ -205,14 +204,10 @@ export const StorySelector: React.FC<StorySelectorProps> = ({ onStart, onResume 
             <SectionLabel>{t('storyUI.openingPreview')}</SectionLabel>
             <PreviewDialogue>
               <PreviewSpeaker>
-                {language === 'en' && selected.openingDialogue[0].speakerEn
-                  ? selected.openingDialogue[0].speakerEn
-                  : selected.openingDialogue[0].speaker}
+                {selected.openingDialogue[0].speaker[language]}
               </PreviewSpeaker>
               <PreviewText>
-                "{language === 'en' && selected.openingDialogue[0].textEn
-                  ? selected.openingDialogue[0].textEn
-                  : selected.openingDialogue[0].text}"
+                {t('storyUI.quote', { text: selected.openingDialogue[0].text[language] })}
               </PreviewText>
             </PreviewDialogue>
           </Section>
@@ -290,7 +285,7 @@ export const StorySelector: React.FC<StorySelectorProps> = ({ onStart, onResume 
                 tabIndex={unlocked ? 0 : -1}
                 onKeyDown={(e) => e.key === 'Enter' && handleSelect(idx)}
                 role="button"
-                aria-label={t('storyUI.chapterAria', { n: ch.chapterNumber, title: ch.title })}
+                aria-label={t('storyUI.chapterAria', { n: ch.chapterNumber, title: chTitle(ch) })}
                 aria-disabled={!unlocked}
               >
                 {/* Map thumbnail */}
@@ -491,7 +486,13 @@ const GlobalProgressFill = styled.div<{ $pct: number }>`
 
 const ResumeSlot = styled.div`
   ${menuScale}
-  &:not(:empty) { padding: ${SP.sm} ${SP.lg}; }
+  /* 좌우 여백은 아래 ChapterList 와 같다 — 줄과 카드의 왼쪽이 맞는다. */
+  &:not(:empty) {
+    padding: ${SP.sm} ${SP.lg};
+    @media (max-width: 900px) { padding: ${SP.sm} ${SP.md}; }
+    @media (min-width: 701px) and (max-width: 1024px) and (orientation: landscape) { padding: ${SP.sm} ${SP.md}; }
+    ${lMedia.phoneSm} { padding: ${SP.sm}; }
+  }
 `;
 
 const MainLayout = styled.div<{ $visible: boolean }>`
@@ -860,7 +861,7 @@ const EmptyText = styled.div`
   color: ${C.textSub};
 `;
 
-const FictionNote = styled.p`margin: 0; font-size: ${FONT.sm}; color: ${C.textDim}; text-align: center;`;
+const FictionNote = styled.p`margin: 0; font-size: ${FONT.sm}; color: ${C.textDim};`;
 
 const EmptyHint = styled.div`
   font-size: ${FONT.sm};

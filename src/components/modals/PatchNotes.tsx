@@ -6,10 +6,9 @@
 //   추려 최근 버전을 보여주는 뷰일 뿐이다. 새 버전을 낼 때:
 //     1) docs/CHANGELOG.md 에 전체 내역을 적는다 (내부 리팩터 포함).
 //     2) 유저에게 보일 항목이 있으면 아래 PATCH_NOTES 맨 앞에 한 항목 추가.
-//     3) 문구는 ko.json / en.json 의 patchNotes.* 에 넣는다. **두 언어 모두.**
+//     3) 문구는 ko · en · ja.json 의 patchNotes.* 에 넣는다. **세 언어 모두.**
 //        i18n에 언어 폴백이 없다(I18nProvider: 키 없으면 키 문자열을 그대로 반환).
-//        en.json을 비워두면 영어 모드에서 'patchNotes.v2_24.dupMove'가 그대로 보인다.
-//        영어 번역을 안 할 거라면 최소한 한국어 문구를 en.json에도 복사해 둘 것.
+//        ko · en · ja 를 모두 채운다. 빠지면 타입과 sim/app/i18n.sim.ts 에서 걸린다.
 //   내부 작업만 있는 버전은 여기 넣지 않는다 (유저에게 빈 항목으로 보인다).
 //
 // 마지막으로 확인한 버전을 localStorage에 기록해, 새 버전이 있으면
@@ -32,7 +31,7 @@ import { winThin, pixelBold } from '../../styles/pixel';
 // 최신 버전이 배열 맨 앞. date는 ISO(YYYY-MM-DD) — 표시 형식은 로케일에 맡긴다.
 // items의 각 원소는 { kind, key }:
 //   kind = 'added' | 'changed' | 'fixed'  (내부 작업 'internal'은 인게임 미표시)
-//   key  = ko.json / en.json 의 patchNotes.<version>.<key> 하위 문구
+//   key  = ko · en · ja.json 의 patchNotes.<version>.<key> 하위 문구
 type PatchKind = 'added' | 'changed' | 'fixed';
 
 type PatchNote = {
@@ -45,6 +44,13 @@ type PatchNote = {
 };
 
 export const PATCH_NOTES: PatchNote[] = [
+  {
+    id: 'v3_9', version: 'v3.9.0', date: '2026-12-27',
+    items: [
+      { kind: 'added', key: 'japanese' },
+      { kind: 'added', key: 'names' },
+    ],
+  },
   {
     id: 'v3_8_4', version: 'v3.8.4', date: '2026-12-27',
     items: [
@@ -392,7 +398,7 @@ const ItemKind = styled.span<{ $kind: PatchKind }>`
 const ItemText = styled.span`
   font-size: ${FONT.sm};
   color: ${C.text};
-  word-break: keep-all;
+  word-break: var(--word-break);
 `;
 
 const Footnote = styled.p`

@@ -247,7 +247,7 @@ const ItemName = styled.h3<{ $isSpecial: boolean }>`
 
 const ItemEffect = styled.p`
   font-size: ${FONT.sm}; color: ${C.textSub}; position: relative; z-index: 1;
-  margin: 0; word-break: keep-all;
+  margin: 0; word-break: var(--word-break);
 `;
 
 const TowerGrid = styled.div`

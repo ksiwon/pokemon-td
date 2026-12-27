@@ -1,0 +1,24 @@
+# Pokemon Aegis
+
+> Pokemon Aegis is a tower defense game where you place Pokémon along a path to stop waves of enemies.
+
+All 1025 species from Generations 1 to 9 are in the game. Your Pokémon level up and evolve during a run, and some can Mega Evolve or Gigantamax. Matching types and generations gives your team synergy bonuses, so it matters which Pokémon you place and where.
+
+In single player you pick one of eight maps and hold out for 50 waves. Story mode has eight chapters set in a Johto where the people have vanished. In versus matches, up to 8 players switch between tower defense and auto battles, and AI opponents can fill the seats.
+
+- Play: https://aegis.siwon.it.kr/
+- Also known as: Aegis, Pokémon Aegis, 포켓몬 아이기스, ポケモンイージス
+- Price: free, no ads or payments
+- Game language: Korean, English and Japanese.
+- Devices: Computer and phone browsers. Phones in landscape
+- Players: Solo, or 2 to 8 in versus
+- Sign-in: Not needed for single player, story or AI matches. Player matches and rankings need a Google or guest sign-in
+
+This is an unofficial, non-profit fan project. Pokémon is a trademark of Nintendo, Creatures Inc. and GAME FREAK inc. The game is not affiliated with or endorsed by Nintendo, GAME FREAK or The Pokémon Company.
+
+## More
+
+- [게임 소개와 하는 방법 (한국어)](https://siwon.it.kr/games/pokemon-aegis)
+- [About the game and how to play (English)](https://siwon.it.kr/en/games/pokemon-aegis)
+- [ゲームの紹介と遊び方 (日本語)](https://siwon.it.kr/ja/games/pokemon-aegis)
+- [Other games by the same developer](https://siwon.it.kr/llms.txt)

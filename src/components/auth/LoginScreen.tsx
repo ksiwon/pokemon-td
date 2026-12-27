@@ -138,7 +138,7 @@ export const LoginScreen = () => {
               <OfflineBtn onClick={handleOfflinePlay} disabled={loading} $highlight={serverLimited}>
                 <BtnIcon><WifiOff size={16} aria-hidden /></BtnIcon>
                 {/* 괄호 안은 한 덩어리로 접는다 */}
-                <span>{t('login.offlinePlay').split(/ (?=\()/).map((part, i, all) => <NoBreak key={i}>{part}{i < all.length - 1 ? ' ' : ''}</NoBreak>)}</span>
+                <span>{t('login.offlinePlay').split(/ (?=[(（])/).map((part, i, all) => <NoBreak key={i}>{part}{i < all.length - 1 ? ' ' : ''}</NoBreak>)}</span>
               </OfflineBtn>
 
               <Notice>{serverLimited ? t('login.offlineHint') : guestMode ? t('login.noticeGuest') : t('login.noticeDefault')}</Notice>
@@ -248,7 +248,7 @@ const FormPanel = styled.div`
 
 /** 로그인 창 — 창틀 안에 담는다. */
 const FormCard = styled.div`
-  word-break: keep-all; text-wrap: pretty; /* 「기기 / 에선」처럼 낱말 가운데서 접히지 않게 */
+  word-break: var(--word-break); text-wrap: pretty; /* 「기기 / 에선」처럼 낱말 가운데서 접히지 않게 */
   ${win('gold')}
   width: 100%; max-width: 400px;
   padding: ${SP.xl};

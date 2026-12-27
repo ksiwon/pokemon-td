@@ -1,4 +1,5 @@
 // src/types/game.ts
+import type { Language } from "../i18n/language";
 
 export type StatusEffectType =
   | "burn"
@@ -290,7 +291,7 @@ export interface GameSettings {
   showDamageNumbers: boolean;
   showGrid: boolean;
   autoSave: boolean;
-  language: "ko" | "en";
+  language: Language;
 }
 
 export interface HighScore {

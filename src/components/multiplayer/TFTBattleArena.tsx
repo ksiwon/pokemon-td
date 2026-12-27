@@ -14,6 +14,7 @@ import { lMedia } from '../../utils/responsive.utils';
 import { GamePokemon, Synergy } from '../../types/game';
 import { useGameStore } from '../../store/gameStore';
 import { useTranslation } from '../../i18n';
+import { useLocalNames } from '../../hooks/useLocalNames';
 import { C, FONT, SP, SCALE, ICON } from '../../styles/tokens';
 import { win, winThin, btn, pixelText, pixelBold, focusRing } from '../../styles/pixel';
 // [SIM-EXTRACT] 전투 순수 로직은 src/game/arenaSim.ts로 이동 — 밸런스 시뮬 하네스와 공유.
@@ -76,6 +77,7 @@ export const TFTBattleArena: React.FC<TFTBattleArenaProps> = ({
   myPosition, phase, battleSeed, battleStartTime, battleResult: battleResultProp, onBattleComplete,
 }) => {
   const { t } = useTranslation();
+  const localNames = useLocalNames([...myTeam, ...opponentTeam].map(d => d.pokemonId));
   const startTime = battleStartTime;
   /** 「준비 완료」를 누른 시각 — 남은 준비 시간을 건너뛴다(AI 대전만. 사람끼리는 두 화면의 시계가 같아야 한다). */
   const readyAtRef = useRef<number | null>(null);
@@ -740,10 +742,10 @@ export const TFTBattleArena: React.FC<TFTBattleArenaProps> = ({
               <BenchGrid>
                 {benchUnits.map(u => (
                   <TowerCard key={u.id} $selected={selectedBenchId === u.id} onClick={() => handleBenchClick(u.id)}>
-                    {u.detail.sprite ? <CardSprite src={u.detail.sprite} /> : <CardFallback>{u.detail.name?.slice(0, 2)}</CardFallback>}
+                    {u.detail.sprite ? <CardSprite src={u.detail.sprite} /> : <CardFallback>{(localNames[u.detail.pokemonId] ?? u.detail.name)?.slice(0, 2)}</CardFallback>}
                     <CardInfo>
                       <CardNameRow>
-                        <CardName>{u.detail.name}</CardName>
+                        <CardName>{localNames[u.detail.pokemonId] ?? u.detail.name}</CardName>
                         <CardLevel>Lv.{u.detail.level}</CardLevel>
                       </CardNameRow>
                       {u.detail.types && (
@@ -753,7 +755,7 @@ export const TFTBattleArena: React.FC<TFTBattleArenaProps> = ({
                       )}
                     </CardInfo>
                     <CardNameSmall>
-                      {u.detail.name}
+                      {localNames[u.detail.pokemonId] ?? u.detail.name}
                       <CardLevelSmall>Lv.{u.detail.level}</CardLevelSmall>
                     </CardNameSmall>
                   </TowerCard>
@@ -772,10 +774,10 @@ export const TFTBattleArena: React.FC<TFTBattleArenaProps> = ({
               <BenchGrid>
                 {sortTeamDeterministic(opponentTeam).map((t, i) => (
                   <TowerCard key={i}>
-                    {t.sprite ? <CardSprite src={t.sprite} alt={t.name} /> : <CardFallback>{t.name?.slice(0, 2)}</CardFallback>}
+                    {t.sprite ? <CardSprite src={t.sprite} alt={localNames[t.pokemonId] ?? t.name} /> : <CardFallback>{(localNames[t.pokemonId] ?? t.name)?.slice(0, 2)}</CardFallback>}
                     <CardInfo>
                       <CardNameRow>
-                        <CardName>{t.name}</CardName>
+                        <CardName>{localNames[t.pokemonId] ?? t.name}</CardName>
                         <CardLevel>Lv.{t.level}</CardLevel>
                       </CardNameRow>
                       {t.types && (
@@ -826,7 +828,7 @@ export const TFTBattleArena: React.FC<TFTBattleArenaProps> = ({
                         const onRight = (u.team === 'my') === (myPosition === 'R');
                         return (
                           <><UnitBody ref={setBodyRef(u.id)} data-face={u.detail.sprite ? (onRight ? -1 : 1) : undefined}>
-                            {u.detail.sprite ? <Sprite src={u.detail.sprite} still={u.fainted} $fainted={u.fainted} $flip={!onRight} /> : <Fallback $team={u.team}>{u.detail.name?.slice(0, 2)}</Fallback>}
+                            {u.detail.sprite ? <Sprite src={u.detail.sprite} still={u.fainted} $fainted={u.fainted} $flip={!onRight} /> : <Fallback $team={u.team}>{(localNames[u.detail.pokemonId] ?? u.detail.name)?.slice(0, 2)}</Fallback>}
                           </UnitBody><Shade $team={u.team} /></>
                         );
                       })()}
@@ -1191,7 +1193,7 @@ const EmptyMsg = styled.div`
 `;
 const Hint = styled.div`
   margin-bottom: ${SP.sm}; font-size: ${FONT.sm}; color: ${C.textSub};
-  word-break: keep-all;
+  word-break: var(--word-break);
   ${LPHONE} { margin-bottom: ${SP.xs}; }
 `;
 

@@ -116,7 +116,7 @@
     "facilityShop": "Friendly Shop",
     "facilityContest": "Contest Hall",
     "freeWithdrawNote": "Max tier — you can withdraw any time.",
-    "lockedUntilFree": "{n} more waves until free withdrawal (you can also withdraw at the 5/10-wave milestones)",
+    "lockedUntilFree": "Waves until free withdrawal: {n} (you can also withdraw at the 5/10-wave milestones)",
     "withdrawBetweenWaves": "You can only withdraw between waves.",
     "placeHint": "Click an empty tile to place {name}.",
     "placeOnEmpty": "Withdrawn Pokémon can only be placed on an empty tile (no swapping).",
@@ -137,9 +137,9 @@
     "badgeOpen": "Open Lv.{n}",
     "badgeContestPrep": "Preparing",
     "badgeContest": "Contest Lv.{n}",
-    "contestPrepNote": "Preparing — {n} waves until placing in the contest. (Entered Pokémon don't attack or gain EXP)",
+    "contestPrepNote": "Preparing — waves until placing in the contest: {n}. (Entered Pokémon don't attack or gain EXP)",
     "contestActiveNote": "On stage for {waves} waves · raises the rate of high-rarity Pokémon in the shop (Lv{tier}). Longer is better (10/15 waves).",
-    "shopLockNote": "Working — {n} waves until the shop opens. (Part-time Pokémon don't attack or gain EXP)",
+    "shopLockNote": "Working — waves until the shop opens: {n}. (Part-time Pokémon don't attack or gain EXP)",
     "shopGradeNote": "{waves} waves worked · longer raises the tier (Lv2:10, Lv3:15 waves). Purchased items go to your bag.",
     "once": "once",
     "equippedTitle": "This Pokémon's Held Item",
@@ -1128,7 +1128,8 @@
     "fiction": "A fan-made story. Its characters and lines have nothing to do with any real person.",
     "worldTitle": "Johto, Where People Vanished",
     "worldSub": "The Captain's Johto Drift · Story Mode",
-    "worldSubShort": "The Captain's Johto Drift"
+    "worldSubShort": "The Captain's Johto Drift",
+    "quote": "\"{text}\""
   },
   "boss": {
     "incoming": "BOSS INCOMING",
@@ -1142,7 +1143,8 @@
       "6": "Graaah— steel does not break.",
       "7": "Freeze where you stand, in the blizzard.",
       "8": "You dare defy the deep-sea dragon?"
-    }
+    },
+    "quote": "“{text}”"
   },
   "synergyData": {
     "baby": {
@@ -1563,6 +1565,10 @@
       "added": "New",
       "changed": "Changed",
       "fixed": "Fixed"
+    },
+    "v3_9": {
+      "japanese": "Added Japanese. Pick it in Settings; Japanese browsers open in Japanese from the start.",
+      "names": "In Japanese, Pokémon, moves and items use their names from the Japanese games. All story dialogue is translated too."
     },
     "v3_8_4": {
       "menu": "On wide monitors, the title screen, menus, map select, story list and multiplayer lobby are now shown larger.",

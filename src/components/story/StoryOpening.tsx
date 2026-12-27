@@ -28,7 +28,6 @@ export const StoryOpening: React.FC<StoryOpeningProps> = ({ chapter, onComplete,
   const [waited, setWaited] = useState(false);
   const [phase, setPhase] = useState<'title' | 'dialogue'>('title');
   const bgSrc = mapBackgroundById(chapter.mapId);
-  const en = language === 'en';
   const no = `CHAPTER ${String(chapter.chapterNumber).padStart(2, '0')}`;
 
   // 그림은 제목이 떠 있는 동안 뒤에서 받는다 — 늦어지면 기다리지 않고 넘어간다.
@@ -60,7 +59,7 @@ export const StoryOpening: React.FC<StoryOpeningProps> = ({ chapter, onComplete,
       {phase === 'dialogue' && (
         <TopInfo>
           <ChapterBadge>{no}</ChapterBadge>
-          <LocationText>{en && chapter.locationEn ? chapter.locationEn : chapter.location}</LocationText>
+          <LocationText>{chapter.location[language]}</LocationText>
         </TopInfo>
       )}
 
@@ -69,8 +68,8 @@ export const StoryOpening: React.FC<StoryOpeningProps> = ({ chapter, onComplete,
       {phase === 'title' ? (
         <TitleScreen>
           <ChapterBadge>{no}</ChapterBadge>
-          <TitleName>{en && chapter.titleEn ? chapter.titleEn : chapter.title}</TitleName>
-          <TitleSub>{en && chapter.subtitleEn ? chapter.subtitleEn : chapter.subtitle}</TitleSub>
+          <TitleName>{chapter.title[language]}</TitleName>
+          <TitleSub>{chapter.subtitle[language]}</TitleSub>
           <LoadingBar role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label={t('storyUI.loadingImages', { progress })}>
             <LoadingFill $pct={progress} $accent={chapter.theme.primary} />
           </LoadingBar>
@@ -106,7 +105,7 @@ const TitleName = styled.h1`
   ${pixelBold}
   font-size:clamp(28px,6vw,56px); color:${C.text}; margin:0;
   text-shadow:${SCALE}px ${SCALE}px 0 ${C.textShadow};
-  word-break:keep-all;
+  word-break:var(--word-break);
 `;
 const TitleSub = styled.div`${pixelText} font-size:${FONT.md}; color:${C.textSub};`;
 /** 진행 게이지 — 파인 트랙 + 각진 단색 막대. */

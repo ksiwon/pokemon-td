@@ -59,7 +59,7 @@ function answer(yes: boolean): void {
 const Message = styled.p`
   ${pixelText}
   margin: 0 0 ${SP.lg}; font-size: ${FONT.md}; color: ${C.text};
-  text-align: center; white-space: pre-line; word-break: keep-all;
+  text-align: center; white-space: pre-line; word-break: var(--word-break);
 `;
 const Row = styled.div`display: flex; gap: ${SP.sm}; justify-content: center;`;
 const Button = styled.button<{ $v: 'plain' | 'gold' }>`

@@ -155,7 +155,7 @@ const Chip = styled.button<{ $on: boolean; $wide?: boolean }>`
 
 const Hint = styled.p`
   ${pixelText}
-  margin: 0; font-size: ${FONT.sm}; color: ${C.textDim}; word-break: keep-all;
+  margin: 0; font-size: ${FONT.sm}; color: ${C.textDim}; word-break: var(--word-break);
 `;
 
 /** 고른 옵션의 설명 한 줄 — 폰 가로에서는 자리가 없어 뺀다. */

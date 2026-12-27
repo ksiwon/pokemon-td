@@ -265,7 +265,7 @@ const ItemName = styled.span<{ $dim?: boolean }>`
   ${pixelBold}
   flex: 1; min-width: 0;
   font-size: ${FONT.md}; color: ${p => (p.$dim ? C.textSub : C.gold)};
-  word-break: keep-all;
+  word-break: var(--word-break);
   ${media.mobile} { font-size: ${FONT.sm}; }
 `;
 
@@ -307,7 +307,7 @@ const Footnote = styled.p`
   ${pixelText}
   margin: ${SP.md} 0 0;
   font-size: ${FONT.sm}; color: ${C.textDim}; line-height: 1.7;
-  word-break: keep-all;
+  word-break: var(--word-break);
   & + & { margin-top: ${SP.xs}; }
 `;
 
@@ -321,5 +321,5 @@ const BackupText = styled.span`
   ${pixelText}
   flex: 1 1 200px; min-width: 0;
   font-size: ${FONT.sm}; color: ${C.textSub}; line-height: 1.6;
-  word-break: keep-all;
+  word-break: var(--word-break);
 `;

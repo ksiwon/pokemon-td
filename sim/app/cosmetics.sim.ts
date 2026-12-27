@@ -154,14 +154,14 @@ describe('꾸미기 상점', () => {
     expect(cosmetics.get()).toEqual({ titles: ['ace'], frames: [DEFAULT_FRAME, 'teal'], title: 'ace', frame: 'teal' });
   });
 
-  it('품목표: id 가 겹치지 않고, 가격이 오름차순이며, 모든 칭호에 한/영 이름이 있다', () => {
+  it('품목표: id 가 겹치지 않고, 가격이 오름차순이며, 모든 칭호에 세 언어 이름이 있다', () => {
     expect(new Set(TITLES.map(t => t.id)).size).toBe(TITLES.length);
     expect(new Set(FRAMES.map(f => f.id)).size).toBe(FRAMES.length);
     expect(FRAMES[0]).toEqual({ id: DEFAULT_FRAME, price: 0 });
     for (const list of [TITLES, FRAMES]) {
       for (let i = 1; i < list.length; i++) expect(list[i].price).toBeGreaterThanOrEqual(list[i - 1].price);
     }
-    for (const lang of ['ko', 'en']) {
+    for (const lang of ['ko', 'en', 'ja']) {
       const dict = JSON.parse(readFileSync(new URL(`../../src/i18n/translations/${lang}.json`, import.meta.url), 'utf8'));
       const all = [...TITLES, ...WAVE_TITLES];
       for (const t of all) expect(dict.cosmetics.titles[t.id], `${lang} cosmetics.titles.${t.id}`).toBeTruthy();

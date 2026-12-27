@@ -473,6 +473,8 @@ const TabButton = styled.button<{ $isActive: boolean }>`
   display: flex; align-items: center; justify-content: center; gap: ${SP.xs};
   white-space: nowrap;
   ${focusRing}
+  /* 폰의 이 칸에는 아이콘과 긴 영어 낱말이 함께 들어가지 않는다 */
+  ${lMedia.compact} { &:lang(en) > span:has(> svg) { display: none; } }
 `;
 
 const ItemsContainer = styled.div`
@@ -510,7 +512,7 @@ const ItemName = styled.div`
   ${pixelBold}
   font-size: ${FONT.hud}; color: ${C.text};
   display: flex; align-items: center; gap: ${SP.xs}; flex-wrap: wrap;
-  word-break: keep-all; min-width: 0;
+  word-break: var(--word-break); min-width: 0;
 `;
 
 /** 가격 — 테두리 없는 골드 글자. 배지로 감싸면 가격표가 된다. */
@@ -524,7 +526,7 @@ const PriceBadge = styled.span`
 /* 설명 (두 번째 줄) */
 const ItemDesc = styled.div`
   font-size: ${FONT.hud}; color: ${C.textDim};
-  word-break: keep-all;
+  word-break: var(--word-break);
 `;
 
 const UsableTag = styled.span`
