@@ -1876,7 +1876,7 @@ const utilBase = css`
   ${focusRing}
   ${lMedia.compact} { min-height: 36px; }
   /* 폰의 이 칸에는 아이콘과 긴 영어 낱말이 함께 들어가지 않는다 */
-  ${lMedia.compact} { &:lang(en) > span:has(> svg) { display: none; } }
+  ${lMedia.compact} { &:lang(en) > span:has(> svg) { display: none !important; } }
 `;
 
 const HamBtn = styled.button`

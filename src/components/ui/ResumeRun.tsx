@@ -26,7 +26,7 @@ export const ResumeRun: React.FC<Props> = ({ kind, onResume, note }) => {
       <ResumeBtn type="button" onClick={() => onResume(run)}>
         <Play size={ICON.md} aria-hidden />
         <Label>{t('resume.button')}</Label>
-        <Info>{where} · {t('resume.info', { wave, lives })}</Info>
+        <Info><Where>{where}</Where><State>{` · ${t('resume.info', { wave, lives })}`}</State></Info>
       </ResumeBtn>
       {note && <Note>{t('resume.overwriteNote')}</Note>}
     </Wrap>
@@ -44,5 +44,8 @@ const ResumeBtn = styled.button`
   ${lMedia.phoneSm} { padding: ${SP.xs} ${SP.sm}; }
 `;
 const Label = styled.span`${pixelBold} font-size: ${FONT.md}; flex-shrink: 0; ${lMedia.phoneSm} { font-size: ${FONT.sm}; }`;
-const Info = styled.span`font-size: ${FONT.sm}; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;`;
+const Info = styled.span`display: flex; min-width: 0; font-size: ${FONT.sm}; white-space: pre;`;
+/* 자리가 모자라면 이름만 줄고, 웨이브와 라이프는 늘 다 보인다 */
+const Where = styled.span`min-width: 0; overflow: hidden; text-overflow: ellipsis;`;
+const State = styled.span`flex-shrink: 0;`;
 const Note = styled.p`margin: 0; font-size: ${FONT.sm}; color: ${C.textSub}; word-break: var(--word-break);`;
