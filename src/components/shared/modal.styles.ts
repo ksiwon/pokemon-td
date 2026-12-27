@@ -24,7 +24,7 @@
 import styled, { keyframes, css } from 'styled-components';
 import { lMedia, media } from '../../utils/responsive.utils';
 import { C, FONT, SCALE, SP } from '../../styles/tokens';
-import { win, btn, btnThin, pixelText, pixelBold, WinColor, BtnColor, FRAME_W, shadowLg, focusRing } from '../../styles/pixel';
+import { win, btn, btnThin, MENU_ZOOM, pixelText, pixelBold, WinColor, BtnColor, FRAME_W, shadowLg, focusRing } from '../../styles/pixel';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // ① 애니메이션 — DS UI의 움직임은 짧고 딱 끊긴다
@@ -135,6 +135,7 @@ const MAX_W: Record<ModalSize, string> = {
  * $accent  : 창틀 색 (기본 plain)
  * $scroll  : true → 단순 스크롤, false → flex 레이아웃(헤더/본문/푸터 분리)
  * $animate : 'fadeIn' | 'slideUp' (기본 'fadeIn')
+ * $menu    : 메뉴에서 여는 창 → 넓은 화면에서 메뉴와 같은 4/3배. 경기 중에 열면 그대로다.
  *
  * 창틀(border-image)이 이미 사방 FRAME_W 만큼 안쪽 여백을 만든다. 내용에
  * padding을 더 주면 창이 헐거워지므로, 각 섹션이 좌우 여백만 책임진다.
@@ -144,6 +145,7 @@ export const ModalBox = styled.div<{
   $accent?:  WinColor;
   $scroll?:  boolean;
   $animate?: 'fadeIn' | 'slideUp';
+  $menu?:    boolean;
 }>`
   ${p => win(p.$accent ?? MODAL_ACCENT.neutral)}
   ${pixelText}
@@ -162,6 +164,10 @@ export const ModalBox = styled.div<{
   ${media.mobile}  { max-height: min(96vh, 100%); }
   ${lMedia.phone}  { max-height: min(94vh, 100%); }
   ${lMedia.phoneSm}{ max-height: min(97vh, 100%); }
+  ${p => p.$menu && css`${lMedia.bigMenu} {
+    zoom: ${MENU_ZOOM}; --text-md: 15px; max-height: min(calc(90vh / ${MENU_ZOOM}), 100%);
+    [data-game] & { zoom: 1; --text-md: 16px; max-height: min(90vh, 100%); }
+  }`}
 `;
 
 // ═══════════════════════════════════════════════════════════════════════════════

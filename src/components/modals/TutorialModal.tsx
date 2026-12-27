@@ -271,7 +271,7 @@ export const TutorialModal: React.FC<TutorialModalProps> = ({ mode, onClose, onP
 
   return (
     <AnimatedOverlay $exiting={exiting} onClick={() => close()}>
-      <AnimatedModalBox $exiting={exiting} $size="sm" $accent={accentWin} onClick={e => e.stopPropagation()}>
+      <AnimatedModalBox $menu $exiting={exiting} $size="sm" $accent={accentWin} onClick={e => e.stopPropagation()}>
         <TopBar $accent={accent} />
 
         <Header>

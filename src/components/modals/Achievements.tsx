@@ -121,7 +121,7 @@ export const AchievementsPanel: React.FC<{ onClose: () => void }> = ({ onClose }
 
   return (
     <ModalOverlay onClick={onClose}>
-      <ModalBox $size="lg" $accent={MODAL_ACCENT.gold} onClick={(e) => e.stopPropagation()}>
+      <ModalBox $menu $size="lg" $accent={MODAL_ACCENT.gold} onClick={(e) => e.stopPropagation()}>
         {/* ── 헤더 ── */}
         <ModalHeader>
           <HeaderTop>

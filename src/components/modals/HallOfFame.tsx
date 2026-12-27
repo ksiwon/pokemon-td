@@ -99,7 +99,7 @@ export const HallOfFame = ({ onClose }: HallOfFameProps) => {
 
   return (
     <ModalOverlay onClick={onClose}>
-      <ModalBox $size="lg" $accent={MODAL_ACCENT.gold} onClick={e => e.stopPropagation()}>
+      <ModalBox $menu $size="lg" $accent={MODAL_ACCENT.gold} onClick={e => e.stopPropagation()}>
 
         {/* ── 헤더 ── */}
         <HeaderSection>

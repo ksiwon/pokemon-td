@@ -50,6 +50,7 @@ export const PATCH_NOTES: PatchNote[] = [
     items: [
       { kind: 'changed', key: 'menu' },
       { kind: 'fixed', key: 'toast' },
+      { kind: 'fixed', key: 'resume' },
     ],
   },
   {
@@ -263,7 +264,7 @@ export const PatchNotes: React.FC<PatchNotesProps> = ({ onClose }) => {
 
   return (
     <ModalOverlay onClick={onClose}>
-      <ModalBox $size="md" $accent={MODAL_ACCENT.cyan} $animate="slideUp" onClick={e => e.stopPropagation()}>
+      <ModalBox $menu $size="md" $accent={MODAL_ACCENT.cyan} $animate="slideUp" onClick={e => e.stopPropagation()}>
         <ModalHeader>
           <ModalTitle><Emoji glyph="📖" size={18} /> {t('patchNotes.title')}</ModalTitle>
           <ModalCloseBtn onClick={onClose}>✕</ModalCloseBtn>

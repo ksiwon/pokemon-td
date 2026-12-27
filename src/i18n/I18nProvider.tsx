@@ -74,6 +74,7 @@ export const I18nProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   });
 
   useEffect(() => {
+    document.documentElement.lang = language; // 화면 낭독기와 브라우저 번역이 이 값을 본다
     try { localStorage.setItem('language', language); } catch { /* 저장소 차단 — 이 탭에서만 유지 */ }
   }, [language]);
 

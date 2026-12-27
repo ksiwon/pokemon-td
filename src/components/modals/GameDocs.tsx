@@ -194,7 +194,7 @@ export const GameDocs = ({ onClose, initialTab = 'single' }: GameDocsProps) => {
 
   return (
     <ModalOverlay onClick={onClose}>
-      <ModalBox $size="md" $accent="gold" onClick={e => e.stopPropagation()}>
+      <ModalBox $menu $size="md" $accent="gold" onClick={e => e.stopPropagation()}>
         <ModalHeader>
           <ModalTitle>{t('docs.title')}</ModalTitle>
           <ModalCloseBtn onClick={onClose}>✕</ModalCloseBtn>

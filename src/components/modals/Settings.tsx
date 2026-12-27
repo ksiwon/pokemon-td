@@ -57,7 +57,7 @@ export const Settings: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   return (
     <>
       <ModalOverlay onClick={onClose}>
-      <ModalBox $size="sm" $accent={MODAL_ACCENT.cyan} onClick={(e) => e.stopPropagation()}>
+      <ModalBox $menu $size="sm" $accent={MODAL_ACCENT.cyan} onClick={(e) => e.stopPropagation()}>
 
         <ModalHeader>
           <ModalTitle><Emoji glyph="⚙️" size={16} /> {t('settings.title')}</ModalTitle>

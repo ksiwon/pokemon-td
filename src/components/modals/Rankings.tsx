@@ -77,7 +77,7 @@ export const Rankings = ({ onClose, initialTab = 'ap' }: RankingsProps) => {
 
   return (
     <ModalOverlay onClick={onClose}>
-      <ModalBox $size="md" $accent={MODAL_ACCENT.cyan} onClick={(e) => e.stopPropagation()}>
+      <ModalBox $menu $size="md" $accent={MODAL_ACCENT.cyan} onClick={(e) => e.stopPropagation()}>
 
         <ModalHeader>
           <ModalTitle><Emoji glyph="🏆" size={16} /> {t('rankings.title')}</ModalTitle>

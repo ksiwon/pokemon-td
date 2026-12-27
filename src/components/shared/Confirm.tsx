@@ -39,7 +39,7 @@ export function ConfirmHost() {
   if (!ask) return null;
   return (
     <ModalOverlay $zIndex={5000}>
-      <ModalPlainBox $size="sm" $accent={MODAL_ACCENT.gold} style={{ margin: 'auto' }} role="alertdialog" aria-modal="true" aria-describedby="confirm-message">
+      <ModalPlainBox $menu $size="sm" $accent={MODAL_ACCENT.gold} style={{ margin: 'auto' }} role="alertdialog" aria-modal="true" aria-describedby="confirm-message">
         <Message id="confirm-message">{ask.message}</Message>
         <Row>
           <Button $v="plain" autoFocus onClick={() => answer(false)}>{t('common.cancel')}</Button>

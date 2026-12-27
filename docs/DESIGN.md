@@ -156,7 +156,7 @@ npm run ui:frames && npm run ui:check
 
 **넓은 화면의 메뉴는 통째로 4/3배로 그린다**(`pixel.ts` 의 `menuScale`, 폭 1600·높이 880 이상).
 12px 글자가 16px, 16px 제목이 20px, 24px 제목이 32px, 창틀 도트 3px 가 4px 로 떨어진다.
-상단 바와 본문에만 걸고 바탕 맵과 떠 있는 창에는 걸지 않는다. 스프라이트는 `unscale` 로
+상단 바와 본문, 메뉴에서 여는 창(`ModalBox $menu`)에 걸고 바탕 맵에는 걸지 않는다. 스프라이트는 `unscale` 로
 1배에 둔다. 새 메뉴 화면이 `ScreenTopBar`·`ScreenBody` 를 쓰면 저절로 따라온다.
 
 **아이콘 크기는 `ICON`(12/16/20/24)을 쓴다.** 아이콘은 글자가 아니다. 이 토큰이

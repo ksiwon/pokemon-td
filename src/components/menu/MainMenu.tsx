@@ -47,6 +47,7 @@ import { Settings } from '../modals/Settings';
 import { NamePlate } from '../shared/NamePlate';
 import { useCosmetics } from '../../hooks/useCosmetics';
 import { ResumeRun } from '../ui/ResumeRun';
+import { useSavedRun } from '../../hooks/useSavedRun';
 import type { SavedRun } from '../../services/RunSaveService';
 import { showToast } from '../shared/Toast';
 import { useWallet } from '../../hooks/useWallet';
@@ -62,6 +63,8 @@ export const MainMenu: React.FC<{ onResume: (run: SavedRun) => void }> = ({ onRe
   const wallet = useWallet();
   /** 끼운 칭호·테두리 — 상단 이름표에 바로 보인다. */
   const look = useCosmetics();
+  const savedSingle = useSavedRun('single'), savedStory = useSavedRun('story');
+  const hasRun = !!savedSingle || !!savedStory;
   const [showShop, setShowShop] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showAchievements, setShowAchievements] = useState(false);
@@ -166,7 +169,7 @@ export const MainMenu: React.FC<{ onResume: (run: SavedRun) => void }> = ({ onRe
         </TopBar>
 
         {/* ── 본문 ── */}
-        <Main>
+        <Main $tight={hasRun}>
           {/* [FREE-TIER] 오프라인 안내 — 상태 알림이지 화면의 주인공이 아니다. 얇은 띠 한 줄로 둔다. */}
           {isOffline && (
             <OfflineStrip>
@@ -177,7 +180,7 @@ export const MainMenu: React.FC<{ onResume: (run: SavedRun) => void }> = ({ onRe
 
           {/* 타이틀 — 엠블럼(그림 안에 게임 이름이 있다)과 한 줄 소개. 랜딩이 '게임의 첫 화면'으로
               읽히게 하는 자리다. 상단 바의 글자 로고는 뺐다 — 같은 이름이 두 번 나오면 둘 다 장식이 된다. */}
-          <Hero>
+          <Hero data-hero>
             <HeroEmblem src="/images/pokemon-aegis.webp" alt="" />
             <HeroText>
               <HeroTagline>{t('login.brandTagline')}</HeroTagline>
@@ -187,8 +190,10 @@ export const MainMenu: React.FC<{ onResume: (run: SavedRun) => void }> = ({ onRe
 
           {/* 위계는 두 단 — 위 줄(큰 버튼·금색 창틀)이 타워 디펜스의 두 주력 모드, 아래 줄(작은 버튼·파랑 창틀)이
               나머지 셋. 색은 '어느 단인가'만 말한다 — 같은 줄 안에서 색을 갈라 쓰면 다섯이 다섯 가지 무게로 읽힌다. */}
-          <ResumeRun kind="single" onResume={onResume} />
-          <ResumeRun kind="story" onResume={onResume} />
+          <ResumeRow>
+            <ResumeRun kind="single" onResume={onResume} />
+            <ResumeRun kind="story" onResume={onResume} />
+          </ResumeRow>
           <TopGrid>
             <PrimaryBtn $c="gold" onClick={handleSinglePlay}>
               <SpritePortrait id={FACE.single} size="lg" />
@@ -394,7 +399,7 @@ const SignOutBtn = styled.button`
  * 좁은 화면에서는 내용이 화면보다 길어질 수 있다. 그때 가운데 정렬을 유지하면
  * 넘친 부분이 위아래로 잘리고 스크롤로도 닿지 못하므로 위 정렬로 되돌린다.
  */
-const Main = styled(ScreenBody)`
+const Main = styled(ScreenBody)<{ $tight: boolean }>`
   justify-content: center;
   ${media.mobile}   { justify-content: flex-start; }
   ${lMedia.phoneSm} { justify-content: flex-start; }
@@ -402,6 +407,24 @@ const Main = styled(ScreenBody)`
   @media (min-width: 769px) and (max-height: 780px) { padding-top: ${SP.md}; padding-bottom: ${SP.md}; }
   @media (min-width: 1600px) and (min-height: 880px) and (max-height: 1100px) { padding-top: ${SP.sm}; padding-bottom: ${SP.sm}; }
   @media (min-width: 1600px) and (min-height: 880px) and (max-height: 1000px) { gap: ${SP.md}; }
+  /* 「이어하기」 줄이 붙은 때 — 글자는 그대로 두고 간격과 엠블럼을 줄여 한 화면에 든다. */
+  ${p => p.$tight && css`
+    @media (min-width: 769px) and (min-height: 521px) and (max-height: 860px),
+           (min-width: 1600px) and (min-height: 880px) and (max-height: 1100px) {
+      gap: ${SP.sm}; padding-top: ${SP.xs}; padding-bottom: ${SP.xs};
+      > [data-hero] { margin: 0; }
+    }
+    @media (min-width: 769px) and (min-height: 521px) and (max-height: 860px) { > [data-hero] img { width: 112px; height: 112px; } }
+    @media (min-width: 1600px) and (min-height: 880px) and (max-height: 1000px) { > [data-hero] img { width: 88px; height: 88px; } }
+  `}
+`;
+
+/** 「이어하기」 — 싱글과 스토리가 다 있으면 나란히 놓는다. 좁은 세로 화면에서만 쌓는다. */
+const ResumeRow = styled.div`
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: ${SP.sm};
+  &:empty { display: none; }
+  ${media.tablet}   { grid-auto-flow: row; }
+  ${lMedia.phoneSm} { grid-auto-flow: column; }
 `;
 
 // [FREE-TIER] 오프라인 안내 — 얇은 띠. 두꺼운 빨간 창이던 시절엔 화면에서 가장 먼저 읽혔다.
@@ -415,7 +438,7 @@ const OfflineStrip = styled.div`
 const OfflineBadge = styled.div`
   ${pixelText}
   font-weight: 700; flex-shrink: 0;
-  font-size: ${FONT.sm}; color: ${C.red};
+  font-size: ${FONT.sm}; color: ${C.text};
 `;
 
 const OfflineDesc = styled.div`

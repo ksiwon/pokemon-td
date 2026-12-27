@@ -511,7 +511,7 @@ export const MultiplayerLobby = ({ onBack, onStartGame }: MultiplayerLobbyProps)
           <ModalOverlay onClick={() => setKickConfirm({ open: false, player: null })}>
             <ConfirmModal onClick={e => e.stopPropagation()}>
               <ConfirmIcon style={{ color: C.red }}><Emoji glyph="🚫" size={24} /></ConfirmIcon>
-              <ConfirmTitle style={{ color: C.red }}>{t('lobby.kickConfirmTitle')}</ConfirmTitle>
+              <ConfirmTitle>{t('lobby.kickConfirmTitle')}</ConfirmTitle>
               <ConfirmText>
                 {t('lobby.kickConfirmMsg', { name: kickConfirm.player.userName })}
               </ConfirmText>
@@ -520,7 +520,6 @@ export const MultiplayerLobby = ({ onBack, onStartGame }: MultiplayerLobbyProps)
                   {t('lobby.kickConfirmNo')}
                 </CancelModalBtn>
                 <LeaveModalBtn
-                  style={{ background: `${C.red}26`, borderColor: `${C.red}66`, color: C.red }}
                   onClick={handleKickPlayer}
                 >
                   {t('lobby.kickConfirmYes')}
@@ -800,7 +799,7 @@ const KickBtn = styled.button`
   ${pixelBold}
   flex-shrink: 0;
   width: 24px; height: 24px; padding: 0;
-  color: ${C.red};
+  color: ${C.text};
   font-size: ${FONT.sm};
   display: flex; align-items: center; justify-content: center;
   ${focusRing}
@@ -866,7 +865,7 @@ const ConfirmModal = styled.div`
 const ConfirmIcon = styled.div`font-size: 32px; line-height: 1; margin-bottom: ${SP.md}; color: ${C.red};`;
 const ConfirmTitle = styled.h3`
   ${pixelBold}
-  font-size: ${FONT.sm}; color: ${C.red}; margin: 0 0 ${SP.sm};
+  font-size: ${FONT.sm}; color: ${C.text}; margin: 0 0 ${SP.sm};
 `;
 const ConfirmText = styled.p`
   font-size: ${FONT.sm}; color: ${C.textSub}; margin: 0 0 ${SP.lg};
@@ -887,7 +886,7 @@ const LeaveModalBtn = styled.button`
   ${btn('red')}
   ${pixelBold}
   flex: 1; padding: ${SP.sm};
-  color: ${C.red}; font-size: ${FONT.sm};
+  color: ${C.text}; font-size: ${FONT.sm};
   ${focusRing}
 `;
 

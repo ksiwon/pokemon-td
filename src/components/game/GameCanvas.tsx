@@ -1050,7 +1050,7 @@ const ShopGhostBtn = styled.button`
 `;
 const ShopLockNote = styled.div`
   ${winThin('red')}
-  font-size: ${FONT.sm}; color: ${C.red};
+  font-size: ${FONT.sm}; color: ${C.text};
   text-shadow: 1px 1px 0 ${C.textShadow};
   margin-bottom: ${SP.sm};
 `;

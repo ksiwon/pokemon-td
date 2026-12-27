@@ -808,7 +808,7 @@ const BossName = styled.div`
   ${winThin('red')}
   ${pixelBold}
   font-size: ${FONT.sm};
-  color: ${C.red};
+  color: ${C.text};
   padding: ${SP.xs} ${SP.sm};
 `;
 
