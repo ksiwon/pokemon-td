@@ -169,8 +169,8 @@ export const FONT = {
   sm:      '12px',
   /** 인게임 오른쪽 칸과 맵 위 알림. 12px, 넓은 화면(lMedia.big)에서는 GamePane 이 16px 로 올린다 */
   hud:     'var(--hud-text, 12px)',
-  /** 16px — 카드 제목·강조 본문 */
-  md:      '16px',
+  /** 16px — 카드 제목·강조 본문. 크게 그리는 메뉴에서는 menuScale 이 20px 로 떨어지게 맞춘다 */
+  md:      'var(--text-md, 16px)',
   /** 20px — 화면·패널 제목 */
   lg:      '20px',
   /** 24px — 큰 제목·주요 수치 */

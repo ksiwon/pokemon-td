@@ -1508,7 +1508,7 @@ const GamePane = styled.div`
   min-height: 0;
 
   /* 넓은 화면 — 맵 옆 빈 곳을 오른쪽 칸에 준다. 안의 글(FONT.hud)도 함께 커진다 */
-  ${lMedia.big} { grid-template-columns: minmax(0, 1fr) 300px; --hud-text: ${FONT.md}; }
+  ${lMedia.big} { grid-template-columns: minmax(0, 1fr) 300px; --hud-text: 16px; }
 
   /* 태블릿 가로 (iPad 등, ≤1024px) */
   ${lMedia.tablet} { grid-template-columns: minmax(0, 1fr) 180px; }

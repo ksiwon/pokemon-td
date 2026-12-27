@@ -21,7 +21,7 @@ import React from 'react';
 import styled from 'styled-components';
 import { ChevronLeft } from 'lucide-react';
 import { C, FONT, ICON, SP, SCALE } from '../../styles/tokens';
-import { hudBar, btnThin, pixelText, pixelBold, focusRing, backdrop, BackdropTone } from '../../styles/pixel';
+import { hudBar, menuScale, btnThin, pixelText, pixelBold, focusRing, backdrop, BackdropTone } from '../../styles/pixel';
 import { media } from '../../utils/responsive.utils';
 
 /**
@@ -51,6 +51,7 @@ export const Screen = styled.div<{ $map?: string; $tone?: BackdropTone }>`
  */
 export const ScreenTopBar = styled.header`
   ${hudBar}
+  ${menuScale}
   display: grid;
   grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
   align-items: center;
@@ -123,6 +124,7 @@ export const ScreenBack: React.FC<{ onClick: () => void; label: string }> = ({ o
  * 아래 여백이 위보다 큰 건 스크롤 끝에서 마지막 항목이 화면 밑변에 붙지 않게 하려는 것.
  */
 export const ScreenBody = styled.main<{ $narrow?: boolean }>`
+  ${menuScale}
   flex: 1;
   width: 100%;
   /* 읽는 화면(퀴즈 문제·속도전)은 한 줄이 길면 눈이 되돌아오기 힘들어 좁게 쓴다. */

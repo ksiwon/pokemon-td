@@ -13,7 +13,7 @@ import type { SavedRun } from "../../services/RunSaveService";
 import { Screen, ScreenBack, ScreenTitle, ScreenTopBar, EmptyState } from "../shared/screen";
 import { DiffBadge, DiffSwatch, DIFFICULTIES, diffColor, type MapDifficulty } from "../shared/DiffBadge";
 import { C, FONT, SP, SCALE } from "../../styles/tokens";
-import { btnThin, pixelBold, shadowLg, focusRing } from "../../styles/pixel";
+import { btnThin, menuScale, pixelBold, shadowLg, focusRing } from "../../styles/pixel";
 
 export const MapSelector: React.FC<{ onSelect: (mapId: string) => void; onResume: (run: SavedRun) => void }> = ({ onSelect, onResume }) => {
   const { t } = useTranslation();
@@ -118,6 +118,7 @@ const Root = Screen;
 // ─── Filter bar ───────────────────────────────────────────────────────────────
 
 const FilterBar = styled.div`
+  ${menuScale}
   display: flex; align-items: center; gap: ${SP.sm}; flex-wrap: wrap;
   padding: ${SP.md} ${SP.lg};
   border-bottom: ${SCALE}px solid ${C.ink};
@@ -144,6 +145,7 @@ const FilterPill = styled.button<{ $active: boolean }>`
 // ─── Grid area ────────────────────────────────────────────────────────────────
 
 const GridArea = styled.div`
+  ${menuScale}
   flex: 1; padding: ${SP.xl} ${SP.lg} ${SP.xxl}; overflow-y: auto;
   display: flex; flex-direction: column; align-items: center;
   ${media.mobile}   { padding: ${SP.lg} ${SP.md} ${SP.xl}; }

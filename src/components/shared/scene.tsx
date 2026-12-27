@@ -16,7 +16,7 @@
 import React, { useMemo } from 'react';
 import styled, { css, keyframes } from 'styled-components';
 import { C, FONT, SP, SCALE } from '../../styles/tokens';
-import { backdrop, LANDING_MAP, pixelBold, shadowLg } from '../../styles/pixel';
+import { backdrop, LANDING_MAP, pixelBold, shadowLg, unscale } from '../../styles/pixel';
 import { LiveSprite } from './LiveSprite';
 import { media, lMedia } from '../../utils/responsive.utils';
 
@@ -101,12 +101,14 @@ const Lane = styled.div<{ $anchor: 'viewport' | 'parent' }>`
   overflow: hidden;
   pointer-events: none; user-select: none;
 
-  /* 내용이 화면을 가득 채우는 자리에서는 버튼 틈으로 다리만 보여 지저분하다 — 여유가 있을 때만 세운다. */
+  /* 메뉴 맨 아래 칸에 닿지 않을 만큼 높은 화면에만 세운다(「이어하기」 한 줄이 더 붙은 때까지 셈한 값). */
   ${p => p.$anchor === 'viewport' && css`
-    @media (max-height: 759px) { display: none; }
+    @media (max-height: 979px) { display: none; }
+    @media (min-width: 1600px) and (max-height: 1239px) { display: none; }
     ${media.tablet} { display: none; }
   `}
   ${lMedia.phoneSm} { display: none; }
+  ${p => p.$anchor === 'parent' && unscale}
 `;
 
 const Walker = styled.div<{ $loop: number }>`
@@ -147,6 +149,7 @@ const Portrait = styled.span<{ $size: 'sm' | 'md' | 'lg' }>`
   border: ${SCALE}px solid ${C.ink};
   box-shadow: inset 0 ${SCALE}px 0 ${C.ink};
   > span {
+    ${unscale}
     position: absolute; left: 50%; top: 50%;
     /* 테두리 안쪽 기준 가운데. 스프라이트는 아래쪽에 서 있으므로 살짝 올려 잡는다. */
     margin: -${SPRITE / 2 + SCALE}px 0 0 -${SPRITE / 2}px;

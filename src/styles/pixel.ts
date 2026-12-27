@@ -9,6 +9,7 @@
 
 import { css, keyframes } from 'styled-components';
 import { C, SCALE, SP, FONT_STACK } from './tokens';
+import { lMedia } from '../utils/responsive.utils';
 import { mapBackgroundById } from '../data/maps';
 
 /** 창틀 PNG의 나인슬라이스 모서리 크기(art px). 생성기의 NORMAL/THIN과 맞춘다. */
@@ -30,6 +31,18 @@ export type BtnColor = WinColor;
  * 삐져나온다. PNG 가 오면 fill 이 같은 색으로 위를 덮어 그림은 달라지지 않는다.
  */
 const backing = (fill: string) => css`background: ${fill} padding-box;`;
+
+/**
+ * 넓은 화면(lMedia.bigMenu)에서 메뉴 화면의 덩어리를 4/3배로 그린다.
+ *
+ * 12px 글자가 16px, 24px 제목이 32px, 창틀 도트 3px 가 4px 로 떨어진다. 1280px 화면과 비슷한 비율이 된다.
+ * 값이 4/3보다 조금 큰 것은 테두리 두께가 내림되기 때문이다(3.9999px 는 3px 로 그려진다).
+ * 바탕(맵)과 떠 있는 창에는 걸지 않는다. 안쪽의 vh·vw 도 함께 커지므로 쓰는 자리는 나눠 준다.
+ * 1배로 두어야 하는 스프라이트에는 unscale 을 건다.
+ */
+export const MENU_ZOOM = 1.3334;
+export const menuScale = css`${lMedia.bigMenu} { zoom: ${MENU_ZOOM}; --text-md: 15px; }`;
+export const unscale = css`${lMedia.bigMenu} { zoom: 0.75; }`;
 
 const FRAME_COLORS: WinColor[] = ['plain', 'red', 'teal', 'gold', 'blue', 'purple', 'green', 'cyan', 'navy'];
 /** 브라우저가 받은 그림을 버리지 않게 붙들어 둔다. */

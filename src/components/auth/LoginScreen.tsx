@@ -9,7 +9,7 @@ import { useTranslation } from '../../i18n';
 import { Emoji } from '../shared/Emoji';
 import { ChevronLeft, WifiOff } from 'lucide-react';
 import { C, FONT, SP, SCALE, ICON } from '../../styles/tokens';
-import { win, winThin, btn, btnThin, sunken, backdrop, LANDING_MAP, pixelText, pixelBold, shadowLg, focusRing } from '../../styles/pixel';
+import { win, winThin, btn, btnThin, menuScale, MENU_ZOOM, sunken, backdrop, LANDING_MAP, pixelText, pixelBold, shadowLg, focusRing } from '../../styles/pixel';
 
 export const LoginScreen = () => {
   const { t } = useTranslation();
@@ -166,6 +166,7 @@ const Root = styled(Screen)`
 
 const SettingsBtn = styled.button`
   ${btnThin('plain')}
+  ${menuScale}
   ${pixelBold}
   position: fixed; top: ${SP.lg}; right: ${SP.lg}; z-index: 100;
   display: flex; align-items: center; gap: ${SP.xs};
@@ -178,10 +179,12 @@ const SettingsBtn = styled.button`
 `;
 
 const Layout = styled.div`
+  ${menuScale}
   flex: 1; display: grid; grid-template-columns: 1fr 1fr; min-height: 100vh;
   ${media.tablet} { grid-template-columns: 1fr; }
   /* 폰 가로는 높이가 모자란다. 폭이 좁아도 로고를 왼쪽에 두어 창이 한 화면에 들어오게 한다 */
   ${lMedia.phoneSm} { grid-template-columns: 1fr 1fr; min-height: 100dvh; }
+  ${lMedia.bigMenu} { min-height: calc(100vh / ${MENU_ZOOM}); }
 `;
 
 /**

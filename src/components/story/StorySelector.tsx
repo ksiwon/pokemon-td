@@ -24,7 +24,7 @@ import { StoryOpening } from './StoryOpening';
 import { useTranslation } from '../../i18n';
 import { TypeBadge } from '../shared/TypeBadge';
 import { C, FONT, SP, SCALE, ICON } from '../../styles/tokens';
-import { winThin, btn, sunken, backdrop, pixelBold, shadowLg, focusRing } from '../../styles/pixel';
+import { winThin, btn, menuScale, sunken, backdrop, pixelBold, shadowLg, focusRing } from '../../styles/pixel';
 
 export interface StoryStartData {
   mapId: string;
@@ -490,10 +490,12 @@ const GlobalProgressFill = styled.div<{ $pct: number }>`
 `;
 
 const ResumeSlot = styled.div`
+  ${menuScale}
   &:not(:empty) { padding: ${SP.sm} ${SP.lg}; }
 `;
 
 const MainLayout = styled.div<{ $visible: boolean }>`
+  ${menuScale}
   flex: 1;
   display: grid;
   grid-template-columns: 1fr 360px;
@@ -881,6 +883,7 @@ const IntroOverlay = styled.div`
 `;
 
 const IntroTitle = styled.div`
+  ${menuScale}
   ${pixelBold}
   font-size: ${FONT.display};
   color: ${C.gold};
@@ -889,6 +892,7 @@ const IntroTitle = styled.div`
 `;
 
 const IntroSub = styled.div`
+  ${menuScale}
   font-size: ${FONT.sm};
   color: ${C.textSub};
   margin-top: ${SP.md};

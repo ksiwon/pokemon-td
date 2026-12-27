@@ -1564,6 +1564,10 @@
       "changed": "Changed",
       "fixed": "Fixed"
     },
+    "v3_8_4": {
+      "menu": "On wide monitors, the title screen, menus, map select, story list and multiplayer lobby are now shown larger.",
+      "toast": "Notices that used red text now use white text, so they are easier to read."
+    },
     "v3_8_3": {
       "login": "On phones held sideways, the sign-in window and game intro now fit on one screen.",
       "wide": "On wide monitors, text in the in-game shop, buttons and notices over the map is larger."

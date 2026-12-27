@@ -399,7 +399,9 @@ const Main = styled(ScreenBody)`
   ${media.mobile}   { justify-content: flex-start; }
   ${lMedia.phoneSm} { justify-content: flex-start; }
   /* 낮은 데스크톱 창(1280×720) — 위아래 여백을 줄여 책장 맨 아랫줄까지 한 화면에 든다. */
-  @media (min-width: 769px) and (max-height: 740px) { padding-top: ${SP.md}; padding-bottom: ${SP.md}; }
+  @media (min-width: 769px) and (max-height: 780px) { padding-top: ${SP.md}; padding-bottom: ${SP.md}; }
+  @media (min-width: 1600px) and (min-height: 880px) and (max-height: 1100px) { padding-top: ${SP.sm}; padding-bottom: ${SP.sm}; }
+  @media (min-width: 1600px) and (min-height: 880px) and (max-height: 1000px) { gap: ${SP.md}; }
 `;
 
 // [FREE-TIER] 오프라인 안내 — 얇은 띠. 두꺼운 빨간 창이던 시절엔 화면에서 가장 먼저 읽혔다.
@@ -436,7 +438,8 @@ const HeroEmblem = styled.img`
   width: 168px; height: 168px; object-fit: contain; flex-shrink: 0;
   ${media.tablet} { width: 120px; height: 120px; }
   ${media.mobile} { width: 152px; height: 152px; }
-  @media (min-width: 769px) and (max-height: 740px) { width: 136px; height: 136px; }
+  @media (min-width: 769px) and (max-height: 780px) { width: 136px; height: 136px; }
+  @media (min-width: 1600px) and (min-height: 880px) and (max-height: 1000px) { width: 112px; height: 112px; }
 `;
 
 const HeroText = styled.div`
@@ -452,6 +455,7 @@ const HeroTagline = styled.div`
   word-break: keep-all;
   ${media.tablet} { font-size: ${FONT.xl}; }
   ${media.mobile} { font-size: ${FONT.lg}; }
+  ${lMedia.bigMenu} { font-size: ${FONT.display}; }
 `;
 
 const HeroSub = styled.div`

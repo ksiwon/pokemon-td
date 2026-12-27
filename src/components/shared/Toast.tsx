@@ -20,7 +20,7 @@ import { useSyncExternalStore } from 'react';
 import styled, { keyframes } from 'styled-components';
 import { lMedia } from '../../utils/responsive.utils';
 import { C, FONT, SP } from '../../styles/tokens';
-import { winThin, pixelBold } from '../../styles/pixel';
+import { winThin, pixelBold, menuScale, MENU_ZOOM } from '../../styles/pixel';
 
 export type ToastKind = 'error' | 'success' | 'info';
 
@@ -113,9 +113,9 @@ const slideIn = keyframes`
   to   { opacity: 1; transform: translateY(0)     scale(1);    }
 `;
 
-/** 종류별 창틀 색과 글자색. 창틀이 정체성을 지고 면은 고정이다. */
+/** 종류별 창틀 색과 글자색. 창틀이 정체성을 지고 면은 고정이다. 빨강은 글자로 쓰면 읽기 어려워 창틀에만 쓴다. */
 const KIND = {
-  error:   { win: 'red',   fg: C.red   },
+  error:   { win: 'red',   fg: C.text  },
   success: { win: 'green', fg: C.green },
   info:    { win: 'blue',  fg: C.blue  },
 } as const;
@@ -141,6 +141,9 @@ const Layer = styled.div`
   pointer-events: none;
   width: max-content;
   max-width: min(92vw, 460px);
+  /* 메뉴와 경기 화면 어느 쪽에서 떠도 둘레의 글자와 크기가 맞게 한다 */
+  ${menuScale}
+  ${lMedia.big} { zoom: ${MENU_ZOOM}; }
 
   ${lMedia.phone} { top: 8px; gap: 6px; }
 `;
