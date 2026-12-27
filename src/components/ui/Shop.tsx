@@ -468,7 +468,7 @@ const TabButton = styled.button<{ $isActive: boolean }>`
   ${pixelBold}
   flex: 1; position: relative; min-width: 0;
   padding: ${SP.xs} 2px;
-  font-size: ${FONT.sm};
+  font-size: ${FONT.hud};
   color: ${p => p.$isActive ? C.gold : C.textSub};
   display: flex; align-items: center; justify-content: center; gap: ${SP.xs};
   white-space: nowrap;
@@ -508,7 +508,7 @@ const ItemTop = styled.div`
 
 const ItemName = styled.div`
   ${pixelBold}
-  font-size: ${FONT.sm}; color: ${C.text};
+  font-size: ${FONT.hud}; color: ${C.text};
   display: flex; align-items: center; gap: ${SP.xs}; flex-wrap: wrap;
   word-break: keep-all; min-width: 0;
 `;
@@ -517,19 +517,19 @@ const ItemName = styled.div`
 const PriceBadge = styled.span`
   ${pixelBold}
   flex-shrink: 0;
-  font-size: ${FONT.sm}; color: ${C.gold};
+  font-size: ${FONT.hud}; color: ${C.gold};
   white-space: nowrap;
 `;
 
 /* 설명 (두 번째 줄) */
 const ItemDesc = styled.div`
-  font-size: ${FONT.sm}; color: ${C.textDim};
+  font-size: ${FONT.hud}; color: ${C.textDim};
   word-break: keep-all;
 `;
 
 const UsableTag = styled.span`
   ${pixelBold}
-  font-size: ${FONT.sm}; color: ${C.green};
+  font-size: ${FONT.hud}; color: ${C.green};
   white-space: nowrap;
 `;
 
@@ -542,7 +542,7 @@ const EvolutionTab = styled.div`
 const CategorySection = styled.div`display:flex;flex-direction:column;gap:${SP.xs};`;
 const CategoryTitle   = styled.div`
   ${pixelBold}
-  font-size: ${FONT.sm}; color: ${C.gold};
+  font-size: ${FONT.hud}; color: ${C.gold};
   padding-bottom: ${SP.xs};
   border-bottom: ${SCALE}px solid ${C.ink};
   display: flex; align-items: center; gap: ${SP.xs};

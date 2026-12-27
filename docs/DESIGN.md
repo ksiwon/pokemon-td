@@ -142,6 +142,7 @@ npm run ui:frames && npm run ui:check
 | 토큰 | 값 | 쓰는 곳 |
 |---|---|---|
 | `FONT.sm` | 12px | 본문·라벨. 도트 폰트 하한 |
+| `FONT.hud` | 12px, 넓은 화면은 16px | 인게임 오른쪽 칸, 맵 위 알림 |
 | `FONT.md` | 16px | 화면 제목·카드 제목·강조 본문 |
 | `FONT.lg` | 20px | 패널 제목 |
 | `FONT.xl` | 24px | 큰 제목·주요 수치 |
@@ -468,6 +469,7 @@ ${motionSafe(css`animation: ${flash} 600ms ease-out;`)}
 
 | | 패널 폭 | 액션 버튼 |
 |---|---|---|
+| 넓은 화면 (`lMedia.big`) | 300px | `btn()` 12px 창틀, 높이 96. 칸의 글과 맵 위 알림은 `FONT.hud`(16px) |
 | 데스크탑 | 216px | `btn()` 12px 창틀, 높이 80 |
 | 태블릿 가로 (≤1024) | 180px | 같음. 라벨 뒤 보유 수(`LblSub`)는 숨김 |
 | 폰 가로 (≤768) | 152px | `btnThin()` 6px 창틀, 높이 48, 아이콘 숨김 |

@@ -167,6 +167,8 @@ export const TYPE_COLOR: Record<string, string> = {
 export const FONT = {
   /** 12px — 본문·라벨. 도트 폰트 하한 */
   sm:      '12px',
+  /** 인게임 오른쪽 칸과 맵 위 알림. 12px, 넓은 화면(lMedia.big)에서는 GamePane 이 16px 로 올린다 */
+  hud:     'var(--hud-text, 12px)',
   /** 16px — 카드 제목·강조 본문 */
   md:      '16px',
   /** 20px — 화면·패널 제목 */

@@ -180,6 +180,8 @@ const SettingsBtn = styled.button`
 const Layout = styled.div`
   flex: 1; display: grid; grid-template-columns: 1fr 1fr; min-height: 100vh;
   ${media.tablet} { grid-template-columns: 1fr; }
+  /* 폰 가로는 높이가 모자란다. 폭이 좁아도 로고를 왼쪽에 두어 창이 한 화면에 들어오게 한다 */
+  ${lMedia.phoneSm} { grid-template-columns: 1fr 1fr; min-height: 100dvh; }
 `;
 
 /**
@@ -192,6 +194,7 @@ const BrandPanel = styled.div`
   padding: ${SP.xxl} ${SP.xl} ${SP.xxl};
   position: relative; text-align: center;
   ${media.tablet} { display: none; }
+  ${lMedia.phoneSm} { display: flex; padding: 44px ${SP.sm} ${SP.sm}; } /* 위는 「설정」 자리 */
 `;
 
 const BrandLogo = styled.img`
@@ -199,6 +202,7 @@ const BrandLogo = styled.img`
   height: 300px; object-fit: contain;
   margin-bottom: ${SP.sm};
   ${lMedia.tablet} { height: 200px; }
+  ${lMedia.phoneSm} { height: 136px; margin-bottom: 0; }
 `;
 
 /** 맨바닥(맵) 위의 글자 — 16px 굵은 글자 + 그림자로 받친다. */
@@ -215,6 +219,7 @@ const BrandFeatures = styled.div`
   padding: ${SP.sm} ${SP.md};
   margin-top: ${SP.lg};
   text-align: left;
+  ${lMedia.phoneSm} { grid-template-columns: auto; gap: 0; margin-top: ${SP.xs}; padding: ${SP.xs} ${SP.sm}; }
 `;
 
 const Feature = styled.div`
@@ -234,7 +239,7 @@ const FormPanel = styled.div`
   ${media.tablet}   { padding: ${SP.xxl} ${SP.lg}; }
   /* 키가 작은 폰에서는 창이 화면 위끝까지 온다. 오른쪽 위 「설정」의 자리를 비운다 */
   ${media.mobile}   { padding-top: 56px; }
-  ${lMedia.phoneSm} { padding: ${SP.xl} ${SP.md}; }
+  ${lMedia.phoneSm} { padding: ${SP.sm}; }
 `;
 
 /** 로그인 창 — 창틀 안에 담는다. */
@@ -243,7 +248,7 @@ const FormCard = styled.div`
   ${win('gold')}
   width: 100%; max-width: 400px;
   padding: ${SP.xl};
-  ${lMedia.phoneSm} { padding: ${SP.md}; }
+  ${lMedia.phoneSm} { padding: 0 ${SP.sm}; }
 `;
 
 const MobileLogo = styled.img`
@@ -251,7 +256,7 @@ const MobileLogo = styled.img`
   display: none; height: 120px; object-fit: contain;
   margin: 0 auto ${SP.lg};
   ${media.tablet}   { display: block; }
-  ${lMedia.phoneSm} { height: 52px; margin-bottom: ${SP.md}; }
+  ${lMedia.phoneSm} { display: none; }
 `;
 
 const FormHeading = styled.h2`
@@ -264,7 +269,8 @@ const FormHeading = styled.h2`
 const FormSubheading = styled.p`
   font-size: ${FONT.sm}; color: ${C.textSub};
   margin: 0 0 ${SP.xl};
-  ${lMedia.phoneSm} { margin-bottom: ${SP.md}; }
+  ${lMedia.phoneSm} { margin-bottom: ${SP.sm}; }
+  ${lMedia.phone}   { display: none; } /* 로고가 바로 옆에 있다. 게스트 이름 칸까지 한 화면에 */
 `;
 
 const GoogleBtn = styled.button`
@@ -275,6 +281,7 @@ const GoogleBtn = styled.button`
   color: ${C.text}; font-size: ${FONT.sm};
   margin-bottom: ${SP.md};
   ${focusRing}
+  ${lMedia.phoneSm} { ${btnThin('blue')} min-height: 44px; margin-bottom: 0; }
 `;
 
 const GoogleLetter = styled.div`
@@ -286,7 +293,7 @@ const GoogleLetter = styled.div`
   text-shadow: none;
 `;
 
-const OrRow = styled.div`display: flex; align-items: center; gap: ${SP.md}; margin: ${SP.md} 0;`;
+const OrRow = styled.div`display: flex; align-items: center; gap: ${SP.md}; margin: ${SP.md} 0; ${lMedia.phoneSm} { margin: ${SP.xs} 0; }`;
 const OrLine = styled.div`flex: 1; height: ${SCALE}px; background: ${C.divider};`;
 /** uppercase 를 걷어낸 자리 — 번역된 '또는' 그대로. */
 const NoBreak = styled.span`display: inline-block; white-space: pre-wrap;`;
@@ -296,6 +303,7 @@ const OrText = styled.span`font-size: ${FONT.sm}; color: ${C.textDim};`;
 const GhostBtn = styled(GoogleBtn)`
   ${btn('plain')}
   margin-bottom: 0;
+  ${lMedia.phoneSm} { ${btnThin('plain')} }
 `;
 
 /** 버튼 왼쪽 아이콘 자리 — Google 「G」 칸과 같은 24×24. 세 버튼(구글·게스트·오프라인)의 높이·글자 시작점이 같아진다. */
@@ -331,6 +339,7 @@ const ConfirmBtn = styled.button`
   width: 100%; padding: ${SP.sm};
   color: ${C.text}; font-size: ${FONT.sm};
   ${focusRing}
+  ${lMedia.phoneSm} { ${btnThin('green')} min-height: 44px; }
 `;
 
 /** 글자 링크 모양의 버튼 — 예전엔 span 이라 키보드로 닿지 않았고, 화살표는 '←' 글자였다. */
@@ -341,6 +350,7 @@ const CancelLink = styled.button`
   font-size: ${FONT.sm}; color: ${C.textDim}; cursor: pointer;
   @media (hover: hover) { &:hover { color: ${C.text}; } }
   ${focusRing}
+  ${lMedia.phoneSm} { margin-top: 0; }
 `;
 
 const ErrorBox = styled.div`
@@ -375,10 +385,11 @@ const OfflineBtn = styled.button<{ $highlight?: boolean }>`
   font-size: ${FONT.sm};
   color: ${p => (p.$highlight ? C.gold : C.text)};
   ${focusRing}
+  ${lMedia.phoneSm} { ${p => btnThin(p.$highlight ? 'gold' : 'plain')} min-height: 44px; margin-top: ${SP.sm}; }
 `;
 
 const Notice = styled.div`
   margin-top: ${SP.xl}; font-size: ${FONT.sm}; color: ${C.textDim};
   text-align: center;
-  ${lMedia.phoneSm} { margin-top: ${SP.md}; }
+  ${lMedia.phoneSm} { margin-top: ${SP.sm}; }
 `;

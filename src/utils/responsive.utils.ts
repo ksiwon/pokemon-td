@@ -49,6 +49,8 @@ export const lMedia = {
   phone:   `@media (max-width: 768px) and (orientation: landscape)`,
   /** 폰 가로 모드 — 높이 기준 (세로높이 ≤ 520px, 대부분의 스마트폰 가로) */
   phoneSm: `@media (orientation: landscape) and (max-height: 520px)`,
+  /** 넓은 화면. 오른쪽 칸을 300px 로 넓혀도 맵(최대 1440px)이 줄지 않는 크기만 */
+  big: `@media (min-width: 1600px) and (min-aspect-ratio: 5/3), (min-width: 1760px)`,
   /**
    * 인게임 촘촘 모드 — 폭(≤768) **또는** 높이(≤520)가 모자란 가로 화면.
    * 요즘 폰은 가로로 눕히면 폭이 812~932px이라 `phone`(폭 기준)에 걸리지 않고 태블릿

@@ -1564,6 +1564,10 @@
       "changed": "Changed",
       "fixed": "Fixed"
     },
+    "v3_8_3": {
+      "login": "On phones held sideways, the sign-in window and game intro now fit on one screen.",
+      "wide": "On wide monitors, text in the in-game shop, buttons and notices over the map is larger."
+    },
     "v3_8_2": {
       "frames": "Fixed windows turning see-through and overlapping the text behind them on slow connections.",
       "reward": "Fixed the Go Back button being covered on phones when choosing a Pokémon for a reward. The bottom of the Settings and Achievements windows is no longer covered either.",

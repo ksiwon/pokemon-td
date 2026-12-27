@@ -1507,6 +1507,9 @@ const GamePane = styled.div`
   flex: 1;
   min-height: 0;
 
+  /* 넓은 화면 — 맵 옆 빈 곳을 오른쪽 칸에 준다. 안의 글(FONT.hud)도 함께 커진다 */
+  ${lMedia.big} { grid-template-columns: minmax(0, 1fr) 300px; --hud-text: ${FONT.md}; }
+
   /* 태블릿 가로 (iPad 등, ≤1024px) */
   ${lMedia.tablet} { grid-template-columns: minmax(0, 1fr) 180px; }
   /* 폰 가로는 세로가 모자라 맵이 높이로 정해진다 — 기둥이 180px 이어도 맵이 줄지 않는다.
@@ -1769,7 +1772,7 @@ const ShopHdr = styled.div`
 
 const ShopHdrTitle = styled.span`
   ${pixelBold}
-  font-size: ${FONT.sm};
+  font-size: ${FONT.hud};
   color: ${C.gold};
   display: inline-flex; align-items: center; gap: ${SP.xs};
 `;
@@ -1812,7 +1815,7 @@ const DsBtn = styled.button<{ $v: keyof typeof BTN_COLOR; $pulse?: boolean }>`
   ${p => btn(BTN_COLOR[p.$v])}
   ${pixelBold}
   color: ${C.text};
-  font-size: ${FONT.sm};
+  font-size: ${FONT.hud};
   display: flex; flex-direction: column;
   align-items: center; justify-content: center;
   gap: 2px; height: 80px; width: 100%;
@@ -1822,6 +1825,8 @@ const DsBtn = styled.button<{ $v: keyof typeof BTN_COLOR; $pulse?: boolean }>`
   outline: none; appearance: none; -webkit-appearance: none;
   ${focusRing}
   ${focusRing}
+
+  ${lMedia.big} { height: 96px; }
 
   ${p => p.$pulse && css`
     & > * { animation: ${attn} 0.9s steps(1, end) infinite; }
@@ -1845,7 +1850,7 @@ const Ico = styled.span`
 `;
 
 const Lbl = styled.span`
-  font-size: ${FONT.sm};
+  font-size: ${FONT.hud};
   line-height: 1.3;
   text-align: center;
   width: 100%;
@@ -1875,7 +1880,7 @@ const utilBase = css`
   ${pixelBold}
   flex: 1; min-height: 40px; min-width: 0;
   display: flex; align-items: center; justify-content: center; gap: ${SP.xs};
-  font-size: ${FONT.sm};
+  font-size: ${FONT.hud};
   color: ${C.text};
   touch-action: manipulation;
   outline: none; appearance: none; -webkit-appearance: none;

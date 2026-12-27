@@ -891,7 +891,7 @@ const EvolutionToast = styled.div`
   position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
   z-index: 1000;
   animation: slideInDown 0.3s ease-out;
-  color: ${C.purple}; font-size: ${FONT.sm};
+  color: ${C.purple}; font-size: ${FONT.hud};
   display: flex; align-items: center; gap: ${SP.sm};
 `;
 
@@ -920,7 +920,7 @@ const PlacementButton = styled.button`
   ${pixelBold}
   min-height: calc(${SP.xxl} + ${SP.md});
   display: flex; align-items: center; gap: ${SP.xs};
-  color: ${C.text}; font-size: ${FONT.sm};
+  color: ${C.text}; font-size: ${FONT.hud};
   white-space: nowrap;
   ${focusRing}
 `;
