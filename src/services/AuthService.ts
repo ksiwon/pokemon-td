@@ -12,6 +12,8 @@ import { auth, googleProvider, db } from '../config/firebase';
 import { quotaGuard } from './QuotaGuard';
 import { User } from '../types/multiplayer';
 import { AuthReadyGate } from './authReadyGate';
+import { followDefaultName } from '../utils/defaultName';
+import type { Language, Localized } from '../i18n/language';
 
 /**
  * [FIX-AUTH-READY] 첫 로그인 상태가 이 시간 안에 정해지지 않으면 그때 값(대개 null)으로 "준비됨" 처리.
@@ -150,7 +152,7 @@ class AuthService {
    * Firebase를 전혀 호출하지 않는 로컬 유저를 생성하여 싱글/스토리 모드를 이용하게 한다.
    * 멀티플레이/랭킹/전당 등 서버 기능은 비활성화된다.
    */
-  enterOfflineMode(nickname?: string): void {
+  enterOfflineMode(nickname?: string, defaultName = false): void {
     // 표시명 기본값은 호출부(LoginScreen)가 t('login.defaultOfflineName')로 넘긴다.
     // 여기 'Player'는 그마저 없을 때의 최후 폴백이라 언어 중립으로 둔다.
     const name = nickname?.trim() || this.currentUser?.displayName || 'Player';
@@ -167,6 +169,7 @@ class AuthService {
       photoURL: '',
       rating: 0,
       createdAt: Date.now(),
+      defaultName,
     };
     this._isOffline = true;
     this.currentUser = offlineUser;
@@ -174,6 +177,15 @@ class AuthService {
       localStorage.setItem(this.OFFLINE_KEY, JSON.stringify(offlineUser));
     } catch { /* ignore */ }
     this.notifyListeners(offlineUser);
+  }
+
+  /** 이름을 정하지 않은 오프라인 유저의 이름을 고른 언어로 맞춘다. */
+  followLanguage(names: Localized, lang: Language): void {
+    const next = this._isOffline && this.currentUser ? followDefaultName(this.currentUser, names, lang) : null;
+    if (!next) return;
+    this.currentUser = next;
+    try { localStorage.setItem(this.OFFLINE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+    this.notifyListeners(next);
   }
 
   /** localStorage에 저장된 오프라인 세션을 복원(앱 시작 시 1회). */

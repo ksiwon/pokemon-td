@@ -339,7 +339,7 @@ const FusionInfo = styled.div`
   margin-bottom: ${SP.md};
   text-align: center;
   font-size: ${FONT.sm};
-  color: ${C.purple};
+  color: ${C.text};
 `;
 
 const EmptyMessage = styled.p`
@@ -405,7 +405,7 @@ const badgeBase = css`
 const FaintedBadge = styled.div`
   ${badgeBase}
   right: 0;
-  background: ${C.red};
+  background: ${C.redFill};
 `;
 
 const WorkBadge = styled.div`

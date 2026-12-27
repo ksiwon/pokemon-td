@@ -24,7 +24,7 @@ import { saveService } from "./services/SaveService";
 import { startAccountScope } from "./services/accountScope";
 import { pokeAPI } from './api/pokeapi';
 import { getMapById } from './data/maps';
-import { useTranslation } from './i18n';
+import { translateIn, useTranslation } from './i18n';
 import { onChunkLoadError } from './utils/chunkReload';
 
 /** 멀티 퇴장 정리를 기다려 주는 상한(ms). 넘으면 정리는 백그라운드에 맡기고 화면부터 뺀다. */
@@ -133,7 +133,13 @@ function App() {
   const navigate = useNavigate();
   const location = useLocation();
   const resetGame = useGameStore((state) => state.reset);
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
+
+  // 이름을 정하지 않은 오프라인 유저의 「플레이어」는 언어를 따라간다.
+  useEffect(() => {
+    const name = (l: typeof language) => translateIn(l, 'login.defaultOfflineName');
+    authService.followLanguage({ ko: name('ko'), en: name('en'), ja: name('ja') }, language);
+  }, [language]);
 
   // [FIX-AUTH-READY] 인증 구독은 1회만 건다([QUOTA-FIX]) — 콜백이 최신 location(로그인 화면의 state.from)을
   //   읽을 수 있게 ref 에 담아 둔다. deps 를 늘려 재구독하지 않기 위해서다.

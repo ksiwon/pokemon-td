@@ -46,7 +46,10 @@ type PatchNote = {
 export const PATCH_NOTES: PatchNote[] = [
   {
     id: 'v3_9_1', version: 'v3.9.1', date: '2026-12-27',
-    items: [{ kind: 'fixed', key: 'red' }],
+    items: [
+      { kind: 'fixed', key: 'red' },
+      { kind: 'fixed', key: 'name' },
+    ],
   },
   {
     id: 'v3_9', version: 'v3.9.0', date: '2026-12-27',

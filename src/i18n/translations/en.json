@@ -1567,7 +1567,8 @@
       "fixed": "Fixed"
     },
     "v3_9_1": {
-      "red": "Red text that was hard to read on dark panels is now white: lives, defeats, eliminations, fainted Pokémon, and the game over title."
+      "red": "Red and purple text that was hard to read on dark panels is now white: lives, defeats, eliminations, fainted Pokémon, the game over title, and fusion instructions.",
+      "name": "The default offline name, Player, now follows the language you choose."
     },
     "v3_9": {
       "japanese": "Added Japanese. Pick it in Settings; Japanese browsers open in Japanese from the start.",

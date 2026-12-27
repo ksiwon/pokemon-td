@@ -8,6 +8,8 @@ export interface User {
   photoURL: string;
   rating: number;
   createdAt: number;
+  /** 오프라인에서 이름을 정하지 않았다 — 이름이 고른 언어를 따라간다(utils/defaultName.ts). */
+  defaultName?: boolean;
 }
 
 export interface HallOfFameEntry {

@@ -272,6 +272,8 @@ const StandingRow = styled.div<{ $isMe?: boolean }>`
   display: flex; align-items: center; gap: ${SP.sm};
   padding: ${SP.xs} ${SP.sm};
   background: ${p => (p.$isMe ? C.panel : 'transparent')};
+  /* 내 줄은 왼쪽 보라 띠로 알린다. 보라 글은 이 바탕에서 3.73:1 이라 쓰지 않는다. */
+  ${p => p.$isMe && `box-shadow: inset ${SP.xs} 0 0 ${C.purple};`}
   border-bottom: 2px solid ${C.ink};
   &:last-child { border-bottom: none; }
 `;
@@ -279,10 +281,10 @@ const StandingRank = styled.div`
   ${pixelBold}
   color: ${C.textDim}; font-size: ${FONT.sm}; min-width: 24px;
 `;
-const StandingName = styled.div<{ $isMe?: boolean }>`
+const StandingName = styled.div`
   ${pixelBold}
   flex: 1; font-size: ${FONT.sm};
-  color: ${p => (p.$isMe ? C.purple : C.text)};
+  color: ${C.text};
 `;
 const StandingLives = styled.div`
   ${pixelBold}
@@ -395,7 +397,7 @@ const RoundSummaryModal: React.FC<RoundSummaryModalProps> = ({ gameState, myUser
           {sortedPlayers.map((player, idx) => (
             <StandingRow key={player.userId} $isMe={player.userId === myUserId}>
               <StandingRank>{idx < 3 ? <Emoji glyph={idx === 0 ? '🥇' : idx === 1 ? '🥈' : '🥉'} size={15} /> : t('multiGameOver.rankSuffix', { rank: idx + 1 })}</StandingRank>
-              <StandingName $isMe={player.userId === myUserId}>
+              <StandingName>
                 {seatName(player.userName, t)}{player.userId === myUserId ? t('battle.meBracket') : ''}{!player.isAlive ? <> <Emoji glyph="💀" size={11} /></> : ''}
               </StandingName>
               <StandingLives><Emoji glyph="❤️" size={12} /> {player.lives}</StandingLives>

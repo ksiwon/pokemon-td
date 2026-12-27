@@ -453,7 +453,7 @@ const TabContainer = styled.div<{ $embedded?: boolean }>`
 /** 미사용 갯수 배지 — 원이 아니라 네모. 도트 UI에 정원은 없다. */
 const TabBadge = styled.span`
   position: absolute; top: -6px; right: -4px;
-  background: ${C.red}; color: ${C.text};
+  background: ${C.redFill}; color: ${C.text};
   border: 2px solid ${C.ink};
   min-width: 18px; height: 18px; padding: 0 2px;
   ${pixelBold}
@@ -629,7 +629,7 @@ const FaintedLabel = styled.p`
 const PRICE_COLOR: Record<string, string> = {
   candy:  C.gold,
   revive: C.text,
-  exp:    C.purple,
+  exp:    C.text,
   evolve: C.green,
 };
 const PriceLabel = styled.p<{ $type: "candy"|"revive"|"exp"|"evolve" }>`
