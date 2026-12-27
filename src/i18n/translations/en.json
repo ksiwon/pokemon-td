@@ -396,9 +396,9 @@
     "bugEmail": "Reply email (optional)",
     "bugEmailPlaceholder": "I'll write once it's fixed",
     "bugEmailInvalid": "That doesn't look like an email address.",
-    "bugNotice": "The developer is a grad student, so fixes may take a while. Leave your email if you'd like to hear back once it's fixed.",
-    "bugReportSuccess": "Sent. I'll read it and fix it.\nReplies may be slow — I'm a grad student.",
-    "bugReportSuccessEmail": "Sent. I'll let you know at {email} once it's fixed.\nReplies may be slow — I'm a grad student.",
+    "bugNotice": "I make this on my own, so fixes may take a while. Leave your email if you'd like to hear back once it's fixed.",
+    "bugReportSuccess": "Sent. I'll read it and fix it.\nReplies may be slow — I make this on my own.",
+    "bugReportSuccessEmail": "Sent. I'll let you know at {email} once it's fixed.\nReplies may be slow — I make this on my own.",
     "bugReportFail": "Failed to send bug report. Please contact us directly at getosukuri@gmail.com.",
     "dangerZone": "Danger Zone"
   },
@@ -1568,7 +1568,8 @@
     },
     "v3_9_1": {
       "red": "Red and purple text that was hard to read on dark panels is now white: lives, defeats, eliminations, fainted Pokémon, the game over title, and fusion instructions.",
-      "name": "The default offline name, Player, now follows the language you choose."
+      "name": "The default offline name, Player, now follows the language you choose.",
+      "bugnote": "Reworded the note in the bug report window."
     },
     "v3_9": {
       "japanese": "Added Japanese. Pick it in Settings; Japanese browsers open in Japanese from the start.",

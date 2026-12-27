@@ -248,7 +248,7 @@ const FieldError = styled.span`
   color: ${C.text};
 `;
 
-/** 대학원생 안내 — 폼 맨 위, 흐린 글씨로 */
+/** 늦을 수 있다는 안내 — 폼 맨 위, 흐린 글씨로 */
 const Notice = styled.p`
   ${pixelText}
   margin: 0;

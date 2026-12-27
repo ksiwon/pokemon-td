@@ -49,6 +49,7 @@ export const PATCH_NOTES: PatchNote[] = [
     items: [
       { kind: 'fixed', key: 'red' },
       { kind: 'fixed', key: 'name' },
+      { kind: 'changed', key: 'bugnote' },
     ],
   },
   {
