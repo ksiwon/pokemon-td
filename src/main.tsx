@@ -7,6 +7,7 @@ import { I18nProvider } from './i18n'
 import { BrowserRouter } from 'react-router-dom'
 import { initSentry, captureError } from './utils/sentry'
 import { reloadForNewDeploy } from './utils/chunkReload'
+import { preloadFrames } from './styles/pixel'
 
 // [STALE-CHUNK] 새 배포로 사라진 청크를 요청했을 때(= 배포 중 열어둔 탭) 조용히 최신 버전으로 다시 들어온다.
 //   Vite가 모든 동적 import를 __vitePreload로 감싸므로, 이 이벤트 하나로 라우트 청크뿐 아니라
@@ -22,6 +23,10 @@ window.addEventListener('vite:preloadError', (e) => {
 // 전역 onerror/unhandledrejection은 Sentry 자체 핸들러가 수집하므로
 // 아래 수동 리스너에서는 중복 보고하지 않는다.
 initSentry()
+
+// 첫 화면이 다 뜬 뒤에 창틀 그림을 받아 둔다.
+if (document.readyState === 'complete') preloadFrames()
+else window.addEventListener('load', preloadFrames, { once: true })
 
 // [OFFLINE-FIX] 렌더 단계에서 예기치 못한 오류가 나도 화이트스크린 대신 안내 + 새로고침을 보여준다.
 //   (Firebase 등 초기화 실패의 최종 안전망. 모듈-로드 throw는 firebase.ts/AuthService 방어로 별도 차단.)

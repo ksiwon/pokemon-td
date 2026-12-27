@@ -31,6 +31,22 @@ export type BtnColor = WinColor;
  */
 const backing = (fill: string) => css`background: ${fill} padding-box;`;
 
+const FRAME_COLORS: WinColor[] = ['plain', 'red', 'teal', 'gold', 'blue', 'purple', 'green', 'cyan', 'navy'];
+/** 브라우저가 받은 그림을 버리지 않게 붙들어 둔다. */
+const frames: HTMLImageElement[] = [];
+/**
+ * 창틀을 미리 받는다(36장, 합쳐 4KB 남짓). 창틀은 그 창이 처음 뜰 때에야 받기 시작해서,
+ * 느린 회선에서는 잠깐 떴다 사라지는 알림이 테두리 없이 보였다.
+ */
+export const preloadFrames = () => {
+  if (frames.length) return;
+  for (const kind of ['win', 'btn']) for (const color of FRAME_COLORS) for (const thin of ['', '-thin']) {
+    const img = new Image();
+    img.src = `/images/ui/${kind}-${color}${thin}.png`;
+    frames.push(img);
+  }
+};
+
 /**
  * 창·패널 — 검은 외곽선 + 액센트 띠 2겹 + 안쪽 그림자 + 보라회색 채움.
  *

@@ -240,6 +240,7 @@ const FormPanel = styled.div`
   /* 키가 작은 폰에서는 창이 화면 위끝까지 온다. 오른쪽 위 「설정」의 자리를 비운다 */
   ${media.mobile}   { padding-top: 56px; }
   ${lMedia.phoneSm} { padding: ${SP.sm}; }
+  ${lMedia.phone}   { padding: ${SP.xs} ${SP.sm}; }
 `;
 
 /** 로그인 창 — 창틀 안에 담는다. */
@@ -248,7 +249,7 @@ const FormCard = styled.div`
   ${win('gold')}
   width: 100%; max-width: 400px;
   padding: ${SP.xl};
-  ${lMedia.phoneSm} { padding: 0 ${SP.sm}; }
+  ${lMedia.phoneSm} { padding: 0 ${SP.sm} ${SP.sm}; }
 `;
 
 const MobileLogo = styled.img`
